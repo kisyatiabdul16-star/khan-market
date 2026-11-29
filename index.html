@@ -2292,11 +2292,10 @@ async function loadSellerProducts() {
     }
 
     const { data: stores, error: storeError } = await supabaseClient
-      .from("stores")
-      .select("id")
-      .eq("owner_id", userData.user.id);
+  .from("stores")
+  .select("id");
 
-    if (storeError) throw storeError;
+if (storeError) throw storeError;
 
     if (!stores || stores.length === 0) {
       sellerInventoryProducts = [];
