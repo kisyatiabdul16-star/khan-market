@@ -2733,6 +2733,46 @@ function renderTransferProductAvailability() {
   });
 }
 
+function updateTransferRemoveButtons() {
+  const container = document.getElementById("transfer-items");
+  if (!container) return;
+
+  const rows = container.querySelectorAll(".transfer-item-row");
+
+  rows.forEach(row => {
+    let removeButton = row.querySelector(".transfer-remove-item");
+
+    // Keep at least one product row.
+    if (rows.length <= 1) {
+      if (removeButton) removeButton.remove();
+      return;
+    }
+
+    if (removeButton) return;
+
+    removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "transfer-remove-item";
+    removeButton.dataset.i18n = "transferRemoveItem";
+    removeButton.textContent = t("transferRemoveItem");
+
+    removeButton.addEventListener("click", () => {
+      const currentRows = container.querySelectorAll(
+        ".transfer-item-row"
+      );
+
+      if (currentRows.length <= 1) return;
+
+      row.remove();
+
+      updateTransferRemoveButtons();
+      renderTransferProductAvailability();
+    });
+
+    row.appendChild(removeButton);
+  });
+}
+
 function addSellerTransferItemRow() {
   const container = document.getElementById("transfer-items");
   const firstRow = container?.querySelector(".transfer-item-row");
@@ -2755,6 +2795,9 @@ function addSellerTransferItemRow() {
 
   if (!productSelect || !quantityInput) return;
 
+  // Remove any cloned Remove button.
+  newRow.querySelector(".transfer-remove-item")?.remove();
+
   // Reset the cloned row.
   productSelect.value = "";
   quantityInput.value = "";
@@ -2762,38 +2805,19 @@ function addSellerTransferItemRow() {
   quantityInput.setCustomValidity("");
   quantityInput.oninput = null;
 
-  if (availability) {
-    availability.textContent = "";
-  }
-
-  if (quantityError) {
-    quantityError.textContent = "";
-  }
+  if (availability) availability.textContent = "";
+  if (quantityError) quantityError.textContent = "";
 
   // Apply the current language direction.
   const rtl = currentLanguage === "ar";
   newRow.dir = rtl ? "rtl" : "ltr";
   productSelect.dir = rtl ? "rtl" : "ltr";
 
-  // Connect product selection to stock availability.
   productSelect.onchange = renderTransferProductAvailability;
 
-  // Create the Remove Item button.
-  const removeButton = document.createElement("button");
-  removeButton.type = "button";
-  removeButton.className = "transfer-remove-item";
-  removeButton.dataset.i18n = "transferRemoveItem";
-  removeButton.textContent = t("transferRemoveItem");
-
-  removeButton.addEventListener("click", () => {
-    newRow.remove();
-    renderTransferProductAvailability();
-  });
-
-  newRow.appendChild(removeButton);
   container.appendChild(newRow);
 
-  // Refresh availability for the new row.
+  updateTransferRemoveButtons();
   renderTransferProductAvailability();
 }
 
