@@ -2733,6 +2733,350 @@ function renderTransferProductAvailability() {
   });
 }
 
+let transferDraftNeedsReview = false;
+let transferPendingRequestId = null;
+
+async function submitSellerInventoryTransfer() {
+  const button = document.getElementById("transfer-submit");
+  const message = document.getElementById("transfer-create-message");
+
+  const storeSelect = document.getElementById("seller-store-select");
+  const sourceSelect = document.getElementById("transfer-source");
+  const destinationSelect = document.getElementById("transfer-destination");
+  const notesInput = document.getElementById("transfer-notes");
+
+  if (
+    !button ||
+    !message ||
+    !storeSelect ||
+    !sourceSelect ||
+    !destinationSelect
+  ) {
+    console.error("TRANSFER SUBMIT: Required form elements are missing.");
+    return;
+  }
+
+  const showMessage = key => {
+    message.textContent = t(key);
+  };
+
+  // Prevent another submission while an incomplete draft needs review.
+  if (transferDraftNeedsReview) {
+    showMessage("transferDraftNeedsAttention");
+    return;
+  }
+
+  // Prevent duplicate clicks.
+  if (button.disabled) return;
+
+  const storeId = storeSelect.value;
+  const sourceId = sourceSelect.value;
+  const destinationId = destinationSelect.value;
+
+  // Validate selected store.
+  if (!storeId) {
+    showMessage("selectStore");
+    return;
+  }
+
+  // Validate both locations.
+  if (!sourceId || !destinationId) {
+    showMessage("transferSelectLocation");
+    return;
+  }
+
+  if (sourceId === destinationId) {
+    showMessage("transferSameLocation");
+    return;
+  }
+
+  // Confirm both locations belong to the selected store and are active.
+  const sourceLocation = sellerInventoryLocations.find(
+    location =>
+      String(location.id) === String(sourceId) &&
+      String(location.store_id) === String(storeId) &&
+      location.is_active === true
+  );
+
+  const destinationLocation = sellerInventoryLocations.find(
+    location =>
+      String(location.id) === String(destinationId) &&
+      String(location.store_id) === String(storeId) &&
+      location.is_active === true
+  );
+
+  if (!sourceLocation || !destinationLocation) {
+    showMessage("transferSelectLocation");
+    return;
+  }
+
+  const rows = [
+    ...document.querySelectorAll(
+      "#transfer-items .transfer-item-row"
+    )
+  ];
+
+  if (rows.length === 0) {
+    showMessage("transferNoItems");
+    return;
+  }
+
+  // Collect and aggregate quantities for duplicate product selections.
+  const transferItems = new Map();
+
+  for (const row of rows) {
+    const productSelect = row.querySelector(".transfer-product");
+    const quantityInput = row.querySelector(".transfer-quantity");
+    const quantityError = row.querySelector(".transfer-quantity-error");
+
+    if (!productSelect || !quantityInput) {
+      showMessage("transferSubmitError");
+      return;
+    }
+
+    if (!productSelect.value) {
+      showMessage("transferSelectProduct");
+      return;
+    }
+
+    const product = sellerInventoryProducts.find(
+      item =>
+        String(item.id) === String(productSelect.value) &&
+        String(item.store_id) === String(storeId)
+    );
+
+    if (!product) {
+      showMessage("transferSelectProduct");
+      return;
+    }
+
+    const quantity = Number(quantityInput.value);
+
+    if (
+      quantityInput.value.trim() === "" ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      if (quantityError) {
+        quantityError.textContent = t("transferInvalidQuantity");
+      }
+
+      quantityInput.setCustomValidity(
+        t("transferInvalidQuantity")
+      );
+
+      quantityInput.reportValidity();
+      return;
+    }
+
+    quantityInput.setCustomValidity("");
+
+    const productId = String(product.id);
+    const previousQuantity = transferItems.get(productId) || 0;
+    const totalQuantity = previousQuantity + quantity;
+
+    if (!Number.isSafeInteger(totalQuantity)) {
+      showMessage("transferInvalidQuantity");
+      return;
+    }
+
+    transferItems.set(productId, totalQuantity);
+  }
+
+  // Recheck current available stock at the selected source location.
+  for (const [productId, quantity] of transferItems) {
+    const product = sellerInventoryProducts.find(
+      item =>
+        String(item.id) === productId &&
+        String(item.store_id) === String(storeId)
+    );
+
+    const balance = getProductInventoryBalance(product, sourceId);
+
+    // Unknown balance must never be treated as zero or available stock.
+    if (!balance) {
+      showMessage("transferSubmitError");
+      return;
+    }
+
+    if (quantity > balance.available) {
+      showMessage("transferQuantityExceedsAvailable");
+      return;
+    }
+  }
+
+  // Disable the button while processing.
+  button.disabled = true;
+  button.textContent = t("transferSubmitting");
+  showMessage("transferSubmitting");
+
+  let transferId = null;
+
+  try {
+    if (!crypto.randomUUID) {
+      throw new Error("Secure request ID generation is unavailable.");
+    }
+
+    // Reuse the same request ID if the previous creation response was lost.
+    if (!transferPendingRequestId) {
+      transferPendingRequestId = crypto.randomUUID();
+    }
+
+    // STEP 1: Create transfer draft.
+    const { data: createData, error: createError } =
+      await supabaseClient.rpc(
+        "seller_create_inventory_transfer",
+        {
+          p_store_id: storeId,
+          p_source_location_id: sourceId,
+          p_destination_location_id: destinationId,
+          p_request_id: transferPendingRequestId,
+          p_notes: notesInput?.value.trim() || null
+        }
+      );
+
+    if (createError) throw createError;
+
+    if (!createData?.[0]?.transfer_id) {
+      throw new Error("Transfer creation returned no transfer ID.");
+    }
+
+    transferId = createData[0].transfer_id;
+
+    // STEP 2: Add every selected product to the draft.
+    for (const [productId, quantity] of transferItems) {
+      const { data: itemData, error: itemError } =
+        await supabaseClient.rpc(
+          "seller_add_inventory_transfer_item",
+          {
+            p_transfer_id: transferId,
+            p_product_id: Number(productId),
+            p_quantity: quantity
+          }
+        );
+
+      if (itemError) throw itemError;
+
+      if (!itemData?.[0]?.item_id) {
+        throw new Error("Transfer item creation returned no item ID.");
+      }
+    }
+
+    // STEP 3: Submit the completed transfer.
+    const { data: submitData, error: submitError } =
+      await supabaseClient.rpc(
+        "seller_submit_inventory_transfer",
+        {
+          p_transfer_id: transferId
+        }
+      );
+
+    if (submitError) throw submitError;
+
+    if (!submitData?.[0]?.transfer_id) {
+      throw new Error("Transfer submission returned no transfer ID.");
+    }
+
+    // Submission confirmed by the backend.
+    transferDraftNeedsReview = false;
+    transferPendingRequestId = null;
+
+    showMessage("transferSubmitSuccess");
+
+    // Clear the form only after confirmed submission.
+    const container = document.getElementById("transfer-items");
+    const firstRow = container?.querySelector(".transfer-item-row");
+
+    if (container && firstRow) {
+      container.querySelectorAll(".transfer-item-row").forEach(
+        (row, index) => {
+          if (index > 0) row.remove();
+        }
+      );
+
+      const productSelect = firstRow.querySelector(".transfer-product");
+      const quantityInput = firstRow.querySelector(".transfer-quantity");
+
+      const availability = firstRow.querySelector(
+        ".transfer-product-availability"
+      );
+
+      const quantityError = firstRow.querySelector(
+        ".transfer-quantity-error"
+      );
+
+      if (productSelect) {
+        productSelect.value = "";
+      }
+
+      if (quantityInput) {
+        quantityInput.value = "";
+        quantityInput.removeAttribute("max");
+        quantityInput.setCustomValidity("");
+      }
+
+      if (availability) availability.textContent = "";
+      if (quantityError) quantityError.textContent = "";
+    }
+
+    if (notesInput) {
+      notesInput.value = "";
+    }
+
+    updateTransferRemoveButtons();
+
+    // Refresh history separately from the successful submission.
+    try {
+      await loadSellerTransfers();
+    } catch (refreshError) {
+      console.error("TRANSFER HISTORY REFRESH ERROR:", refreshError);
+    }
+
+    // Refresh inventory separately.
+    try {
+      await loadSellerProducts();
+      loadSellerTransferForm();
+    } catch (refreshError) {
+      console.error("TRANSFER INVENTORY REFRESH ERROR:", refreshError);
+    }
+
+    renderTransferProductAvailability();
+
+  } catch (error) {
+    console.error("TRANSFER SUBMISSION ERROR:", error);
+
+    if (transferId) {
+      // A draft exists. Do not silently create another one.
+      transferDraftNeedsReview = true;
+
+      message.textContent =
+        `${t("transferDraftNeedsAttention")} (${transferId.slice(0, 8)})`;
+    } else {
+      // Keep the request ID so a retry can safely replay creation.
+      showMessage("transferSubmitError");
+    }
+
+  } finally {
+    button.disabled = false;
+    button.textContent = t("transferSubmit");
+  }
+}
+
+// Event delegation ensures the listener works even if this script
+// executes before the Submit button is available in the document.
+document.addEventListener("click", event => {
+  const target = event.target;
+
+  if (!(target instanceof Element)) return;
+
+  const submitButton = target.closest("#transfer-submit");
+
+  if (!submitButton) return;
+
+  submitSellerInventoryTransfer();
+});
+    
+
 function updateTransferRemoveButtons() {
   const container = document.getElementById("transfer-items");
   if (!container) return;
