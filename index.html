@@ -5372,9 +5372,138 @@ loadProducts();
 </div>
 <!-- END SELLER SUPPORT CENTER -->
 
-      <div id="seller-products">
+<div id="seller-products">
   <p data-i18n="emptySellerProducts">Bidhaa zako zitaonekana hapa.</p>
 </div>
+
+<!-- WAREHOUSE TRANSFERS -->
+<section id="seller-warehouse-transfers">
+
+  <hr>
+
+  <h3 data-i18n="transferTitle">Warehouse Transfers</h3>
+
+  <!-- TRANSFER OVERVIEW -->
+  <div id="transfer-overview">
+
+    <div class="seller-card">
+      <strong data-i18n="transferDraft">Draft</strong>
+      <p id="transfer-draft-count">0</p>
+    </div>
+
+    <div class="seller-card">
+      <strong data-i18n="transferRequested">Requested</strong>
+      <p id="transfer-requested-count">0</p>
+    </div>
+
+    <div class="seller-card">
+      <strong data-i18n="transferApproved">Approved</strong>
+      <p id="transfer-approved-count">0</p>
+    </div>
+
+    <div class="seller-card">
+      <strong data-i18n="transferInTransit">In Transit</strong>
+      <p id="transfer-in-transit-count">0</p>
+    </div>
+
+    <div class="seller-card">
+      <strong data-i18n="transferReceived">Received</strong>
+      <p id="transfer-received-count">0</p>
+    </div>
+
+  </div>
+
+  <hr>
+
+  <!-- CREATE TRANSFER -->
+  <div id="transfer-create-card" class="seller-card">
+
+    <h4 data-i18n="transferCreate">Create Transfer</h4>
+
+    <label for="transfer-source" data-i18n="transferFrom">
+      Source Location
+    </label>
+    <select id="transfer-source">
+      <option value="" data-i18n="transferSelectLocation">
+        Select Location
+      </option>
+    </select>
+
+    <label for="transfer-destination" data-i18n="transferTo">
+      Destination Location
+    </label>
+    <select id="transfer-destination">
+      <option value="" data-i18n="transferSelectLocation">
+        Select Location
+      </option>
+    </select>
+
+    <hr>
+
+    <h4 data-i18n="transferProduct">Product</h4>
+
+    <div id="transfer-items">
+
+      <div class="transfer-item-row">
+
+        <label data-i18n="transferProduct">Product</label>
+        <select class="transfer-product">
+          <option value="" data-i18n="transferSelectProduct">
+            Select Product
+          </option>
+        </select>
+
+        <label data-i18n="transferQuantity">Quantity</label>
+        <input
+          type="number"
+          class="transfer-quantity"
+          min="1"
+          step="1"
+        >
+
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      id="transfer-add-item"
+      data-i18n="transferAddItem">
+      Add Item
+    </button>
+
+    <label for="transfer-notes" data-i18n="transferNotes">
+      Notes
+    </label>
+    <textarea id="transfer-notes"></textarea>
+
+    <button
+      type="button"
+      id="transfer-submit"
+      data-i18n="transferSubmit">
+      Submit Transfer
+    </button>
+
+    <p id="transfer-create-message"></p>
+
+  </div>
+
+  <hr>
+
+  <!-- TRANSFER HISTORY -->
+  <div id="transfer-history-card">
+
+    <h4 data-i18n="transferHistory">Transfer History</h4>
+
+    <div id="transfer-history">
+      <p data-i18n="transferLoading">
+        Loading warehouse transfers...
+      </p>
+    </div>
+
+  </div>
+
+</section>
 
 <hr>
 
