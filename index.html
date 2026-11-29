@@ -2733,6 +2733,82 @@ function renderTransferProductAvailability() {
   });
 }
 
+function addSellerTransferItemRow() {
+  const container = document.getElementById("transfer-items");
+  const firstRow = container?.querySelector(".transfer-item-row");
+
+  if (!container || !firstRow) {
+    console.error("TRANSFER ERROR: Product row not found.");
+    return;
+  }
+
+  const newRow = firstRow.cloneNode(true);
+
+  const productSelect = newRow.querySelector(".transfer-product");
+  const quantityInput = newRow.querySelector(".transfer-quantity");
+  const availability = newRow.querySelector(
+    ".transfer-product-availability"
+  );
+  const quantityError = newRow.querySelector(
+    ".transfer-quantity-error"
+  );
+
+  if (!productSelect || !quantityInput) return;
+
+  // Reset the cloned row.
+  productSelect.value = "";
+  quantityInput.value = "";
+  quantityInput.removeAttribute("max");
+  quantityInput.setCustomValidity("");
+  quantityInput.oninput = null;
+
+  if (availability) {
+    availability.textContent = "";
+  }
+
+  if (quantityError) {
+    quantityError.textContent = "";
+  }
+
+  // Apply the current language direction.
+  const rtl = currentLanguage === "ar";
+  newRow.dir = rtl ? "rtl" : "ltr";
+  productSelect.dir = rtl ? "rtl" : "ltr";
+
+  // Connect product selection to stock availability.
+  productSelect.onchange = renderTransferProductAvailability;
+
+  // Create the Remove Item button.
+  const removeButton = document.createElement("button");
+  removeButton.type = "button";
+  removeButton.className = "transfer-remove-item";
+  removeButton.dataset.i18n = "transferRemoveItem";
+  removeButton.textContent = t("transferRemoveItem");
+
+  removeButton.addEventListener("click", () => {
+    newRow.remove();
+    renderTransferProductAvailability();
+  });
+
+  newRow.appendChild(removeButton);
+  container.appendChild(newRow);
+
+  // Refresh availability for the new row.
+  renderTransferProductAvailability();
+}
+
+// Connect the Add Item button.
+const addTransferItemButton = document.getElementById(
+  "transfer-add-item"
+);
+
+if (addTransferItemButton) {
+  addTransferItemButton.addEventListener(
+    "click",
+    addSellerTransferItemRow
+  );
+}
+
     
 async function loadSellerProducts() {
   const container = document.getElementById("seller-products");
