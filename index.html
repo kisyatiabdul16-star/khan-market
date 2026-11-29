@@ -2496,6 +2496,7 @@ function loadSellerTransferForm() {
 
   sourceSelect.dir = rtl ? "rtl" : "ltr";
   destinationSelect.dir = rtl ? "rtl" : "ltr";
+  sourceSelect.onchange = renderTransferProductAvailability;
 
   // Reset a select using an existing translation key.
   function resetSelect(select, translationKey) {
@@ -2520,6 +2521,7 @@ function loadSellerTransferForm() {
 
     resetSelect(productSelect, "transferSelectProduct");
     productSelect.dir = rtl ? "rtl" : "ltr";
+    productSelect.onchange = renderTransferProductAvailability;
   });
 
   // Get currently selected store.
@@ -2573,6 +2575,7 @@ function loadSellerTransferForm() {
       productSelect.appendChild(option);
     });
   });
+ renderTransferProductAvailability(); 
 }
 
 function renderTransferProductAvailability() {
