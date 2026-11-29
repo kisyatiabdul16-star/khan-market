@@ -6072,7 +6072,10 @@ message.textContent = "";
 } 
 document.getElementById("seller-store-select").addEventListener("change", async () => {
   const storeId = document.getElementById("seller-store-select").value;
-  loadSellerWallet();
+
+loadSellerTransferForm();
+
+loadSellerWallet();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
