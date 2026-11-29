@@ -7590,10 +7590,11 @@ await loadSellerOrders();
 await loadSellerSalesDashboard();
 await loadSellerAdvancedAnalytics();
 await loadSellerReports();
- await loadSellerSettings();
-  await loadSellerSupportCenter();  
-    await loadSellerNotifications();
+await loadSellerSettings();
+await loadSellerSupportCenter();
+await loadSellerNotifications();
 await loadSellerStores();
+await loadSellerTransfers();
 } else {
   sellerInfo.hidden = true;
   sellerToggle.textContent = t("openSeller");
