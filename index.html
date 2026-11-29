@@ -2578,8 +2578,10 @@ function loadSellerTransferForm() {
  renderTransferProductAvailability(); 
 }
 
+
 function renderTransferProductAvailability() {
   const sourceSelect = document.getElementById("transfer-source");
+
   const rows = document.querySelectorAll(
     "#transfer-items .transfer-item-row"
   );
@@ -2590,6 +2592,7 @@ function renderTransferProductAvailability() {
 
   rows.forEach(row => {
     const productSelect = row.querySelector(".transfer-product");
+    const quantityInput = row.querySelector(".transfer-quantity");
 
     if (!productSelect) return;
 
@@ -2603,11 +2606,25 @@ function renderTransferProductAvailability() {
       row.appendChild(availability);
     }
 
+    const quantityError = row.querySelector(
+      ".transfer-quantity-error"
+    );
+
     const productId = productSelect.value;
 
+    // Reset validation when product or location is missing.
     if (!sourceLocationId || !productId) {
       availability.textContent =
         `${t("inventoryAvailable")}: —`;
+
+      if (quantityInput) {
+        quantityInput.removeAttribute("max");
+      }
+
+      if (quantityError) {
+        quantityError.textContent = "";
+      }
+
       return;
     }
 
@@ -2618,6 +2635,15 @@ function renderTransferProductAvailability() {
     if (!product) {
       availability.textContent =
         `${t("inventoryAvailable")}: —`;
+
+      if (quantityInput) {
+        quantityInput.removeAttribute("max");
+      }
+
+      if (quantityError) {
+        quantityError.textContent = "";
+      }
+
       return;
     }
 
@@ -2626,12 +2652,87 @@ function renderTransferProductAvailability() {
       sourceLocationId
     );
 
+    // Do not treat an unknown balance as zero stock.
+    if (!balance) {
+      availability.textContent =
+        `${t("inventoryAvailable")}: —`;
+
+      if (quantityInput) {
+        quantityInput.removeAttribute("max");
+      }
+
+      if (quantityError) {
+        quantityError.textContent = "";
+      }
+
+      return;
+    }
+
+    // Display actual available stock.
     availability.textContent =
-      `${t("inventoryAvailable")}: ${
-        balance ? balance.available : "—"
-      }`;
+      `${t("inventoryAvailable")}: ${balance.available}`;
+
+    if (!quantityInput) return;
+
+    // Set the maximum quantity based on available stock.
+    quantityInput.max = String(balance.available);
+
+    // Validate the entered quantity.
+    const validateQuantity = () => {
+      const value = quantityInput.value;
+
+      if (value === "") {
+        if (quantityError) quantityError.textContent = "";
+        quantityInput.setCustomValidity("");
+        return;
+      }
+
+      const quantity = Number(value);
+
+      if (
+        !Number.isSafeInteger(quantity) ||
+        quantity <= 0
+      ) {
+        if (quantityError) {
+          quantityError.textContent =
+            t("transferInvalidQuantity");
+        }
+
+        quantityInput.setCustomValidity(
+          t("transferInvalidQuantity")
+        );
+
+        return;
+      }
+
+      if (quantity > balance.available) {
+        if (quantityError) {
+          quantityError.textContent =
+            t("transferQuantityExceedsAvailable");
+        }
+
+        quantityInput.setCustomValidity(
+          t("transferQuantityExceedsAvailable")
+        );
+
+        return;
+      }
+
+      if (quantityError) {
+        quantityError.textContent = "";
+      }
+
+      quantityInput.setCustomValidity("");
+    };
+
+    // Revalidate whenever quantity changes.
+    quantityInput.oninput = validateQuantity;
+
+    // Validate an existing value after stock changes.
+    validateQuantity();
   });
 }
+
     
 async function loadSellerProducts() {
   const container = document.getElementById("seller-products");
