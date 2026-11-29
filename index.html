@@ -2467,6 +2467,113 @@ async function loadSellerTransfers() {
       (error?.message ? " " + error.message : "");
   }
 }
+
+function loadSellerTransferForm() {
+  const sourceSelect = document.getElementById("transfer-source");
+  const destinationSelect = document.getElementById("transfer-destination");
+  const storeSelect = document.getElementById("seller-store-select");
+
+  const itemRows = document.querySelectorAll(
+    "#transfer-items .transfer-item-row"
+  );
+
+  // Required HTML elements must exist.
+  if (!sourceSelect || !destinationSelect || !storeSelect) {
+    console.error("TRANSFER FORM ERROR: Required form elements not found.");
+    return;
+  }
+
+  // Apply the current language direction.
+  const rtl = currentLanguage === "ar";
+
+  const transferSection = document.getElementById(
+    "seller-warehouse-transfers"
+  );
+
+  if (transferSection) {
+    transferSection.dir = rtl ? "rtl" : "ltr";
+  }
+
+  sourceSelect.dir = rtl ? "rtl" : "ltr";
+  destinationSelect.dir = rtl ? "rtl" : "ltr";
+
+  // Reset a select using an existing translation key.
+  function resetSelect(select, translationKey) {
+    select.replaceChildren();
+
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = t(translationKey);
+
+    select.appendChild(placeholder);
+  }
+
+  // Reset warehouse selectors.
+  resetSelect(sourceSelect, "transferSelectLocation");
+  resetSelect(destinationSelect, "transferSelectLocation");
+
+  // Reset all product selectors.
+  itemRows.forEach(row => {
+    const productSelect = row.querySelector(".transfer-product");
+
+    if (!productSelect) return;
+
+    resetSelect(productSelect, "transferSelectProduct");
+    productSelect.dir = rtl ? "rtl" : "ltr";
+  });
+
+  // Get currently selected store.
+  const storeId = storeSelect.value;
+
+  // Do not populate data when no store is selected.
+  if (!storeId) return;
+
+  // 1. Get active locations belonging to selected store.
+  const locations = sellerInventoryLocations.filter(location =>
+    String(location.store_id) === String(storeId) &&
+    location.is_active === true
+  );
+
+  // 2. Populate source and destination locations.
+  locations.forEach(location => {
+    [sourceSelect, destinationSelect].forEach(select => {
+      const option = document.createElement("option");
+
+      option.value = String(location.id);
+      option.textContent = location.location_name;
+
+      select.appendChild(option);
+    });
+  });
+
+  // 3. Get products belonging to selected store.
+  const products = sellerInventoryProducts.filter(product =>
+    String(product.store_id) === String(storeId)
+  );
+
+  // 4. Populate every product selection row.
+  itemRows.forEach(row => {
+    const productSelect = row.querySelector(".transfer-product");
+
+    if (!productSelect) return;
+
+    products.forEach(product => {
+      const option = document.createElement("option");
+
+      option.value = String(product.id);
+
+      const productName =
+        typeof product.Name === "string" &&
+        product.Name.trim() !== ""
+          ? product.Name.trim()
+          : t("unnamedProduct");
+
+      option.textContent = productName;
+
+      productSelect.appendChild(option);
+    });
+  });
+}
     
 
 async function loadSellerProducts() {
@@ -2808,6 +2915,7 @@ if (searchInput) {
 
 renderSellerOrders();
 }
+    
     
 async function loadSellerSalesDashboard() {
   const salesElement = document.getElementById("seller-total-sales");
