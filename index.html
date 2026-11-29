@@ -2574,8 +2574,62 @@ function loadSellerTransferForm() {
     });
   });
 }
-    
 
+function renderTransferProductAvailability() {
+  const sourceSelect = document.getElementById("transfer-source");
+  const rows = document.querySelectorAll(
+    "#transfer-items .transfer-item-row"
+  );
+
+  if (!sourceSelect) return;
+
+  const sourceLocationId = sourceSelect.value;
+
+  rows.forEach(row => {
+    const productSelect = row.querySelector(".transfer-product");
+
+    if (!productSelect) return;
+
+    let availability = row.querySelector(
+      ".transfer-product-availability"
+    );
+
+    if (!availability) {
+      availability = document.createElement("p");
+      availability.className = "transfer-product-availability";
+      row.appendChild(availability);
+    }
+
+    const productId = productSelect.value;
+
+    if (!sourceLocationId || !productId) {
+      availability.textContent =
+        `${t("inventoryAvailable")}: —`;
+      return;
+    }
+
+    const product = sellerInventoryProducts.find(
+      item => String(item.id) === String(productId)
+    );
+
+    if (!product) {
+      availability.textContent =
+        `${t("inventoryAvailable")}: —`;
+      return;
+    }
+
+    const balance = getProductInventoryBalance(
+      product,
+      sourceLocationId
+    );
+
+    availability.textContent =
+      `${t("inventoryAvailable")}: ${
+        balance ? balance.available : "—"
+      }`;
+  });
+}
+    
 async function loadSellerProducts() {
   const container = document.getElementById("seller-products");
 
@@ -3529,6 +3583,7 @@ inventoryAvailable: "Stock Inayoweza Kuuzwa",
     // WAREHOUSE TRANSFERS
 transferTitle: "Uhamishaji wa Bidhaa Kati ya Maghala",
 transferCreate: "Tengeneza Uhamishaji",
+  unnamedProduct: "Bidhaa isiyo na jina",  
 transferFrom: "Eneo la Kuanzia",
 transferTo: "Eneo la Kwenda",
 transferSelectLocation: "Chagua Eneo",
@@ -3923,6 +3978,7 @@ inventoryAvailable: "Available Stock",
     inventoryImageAlt: "Product image",
    // WAREHOUSE TRANSFERS
 transferTitle: "Warehouse Transfers",
+   unnamedProduct: "Unnamed product", 
 transferCreate: "Create Transfer",
 transferFrom: "Source Location",
 transferTo: "Destination Location",
@@ -4318,6 +4374,7 @@ inventoryAvailable: "Stock disponible à la vente",
     // WAREHOUSE TRANSFERS
 transferTitle: "Transferts entre entrepôts",
 transferCreate: "Créer un transfert",
+  unnamedProduct: "Produit sans nom",  
 transferFrom: "Emplacement source",
 transferTo: "Emplacement de destination",
 transferSelectLocation: "Sélectionner un emplacement",
@@ -4712,6 +4769,7 @@ inventoryAvailable: "المخزون المتاح للبيع",
     // WAREHOUSE TRANSFERS
 transferTitle: "نقل المخزون بين المستودعات",
 transferCreate: "إنشاء عملية نقل",
+ unnamedProduct: "منتج بدون اسم",   
 transferFrom: "موقع المصدر",
 transferTo: "موقع الوجهة",
 transferSelectLocation: "اختر الموقع",
