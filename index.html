@@ -2273,6 +2273,202 @@ function handleInventorySort(value) {
   renderSellerInventory();
 }
 
+async function loadSellerTransfers() {
+  const history = document.getElementById("transfer-history");
+
+  if (!history) return;
+
+  const countElements = {
+    draft: "transfer-draft-count",
+    requested: "transfer-requested-count",
+    approved: "transfer-approved-count",
+    in_transit: "transfer-in-transit-count",
+    received: "transfer-received-count"
+  };
+
+  const transferStatusKeys = {
+    draft: "transferDraft",
+    requested: "transferRequested",
+    approved: "transferApproved",
+    in_transit: "transferInTransit",
+    received: "transferReceived",
+    cancelled: "transferCancelled"
+  };
+
+  // Support Arabic RTL.
+  const rtl = currentLanguage === "ar";
+
+  history.dir = rtl ? "rtl" : "ltr";
+
+  // Reset overview counts.
+  Object.values(countElements).forEach(elementId => {
+    const element = document.getElementById(elementId);
+
+    if (element) {
+      element.textContent = "0";
+    }
+  });
+
+  history.textContent = t("transferLoading");
+
+  try {
+    // 1. Verify authenticated user.
+    const { data: userData, error: userError } =
+      await supabaseClient.auth.getUser();
+
+    if (userError) throw userError;
+
+    if (!userData?.user) {
+      history.textContent = t("loginRequired");
+      return;
+    }
+
+    // 2. Load transfers permitted by Supabase RLS.
+    const { data: transfers, error: transferError } =
+      await supabaseClient
+        .from("inventory_transfers")
+        .select(`
+          id,
+          store_id,
+          source_location_id,
+          destination_location_id,
+          status,
+          notes,
+          created_at,
+          requested_at,
+          approved_at,
+          shipped_at,
+          received_at
+        `)
+        .order("created_at", { ascending: false });
+
+    if (transferError) throw transferError;
+
+    const transferRows = transfers || [];
+
+    // 3. Calculate overview counts.
+    const counts = {
+      draft: 0,
+      requested: 0,
+      approved: 0,
+      in_transit: 0,
+      received: 0
+    };
+
+    transferRows.forEach(transfer => {
+      if (
+        Object.prototype.hasOwnProperty.call(
+          counts,
+          transfer.status
+        )
+      ) {
+        counts[transfer.status]++;
+      }
+    });
+
+    Object.entries(countElements).forEach(
+      ([status, elementId]) => {
+        const element = document.getElementById(elementId);
+
+        if (element) {
+          element.textContent = String(counts[status]);
+        }
+      }
+    );
+
+    // 4. Handle empty history.
+    history.replaceChildren();
+
+    if (transferRows.length === 0) {
+      history.textContent = t("transferNoTransfers");
+      return;
+    }
+
+    // 5. Load warehouse location names.
+    const storeIds = [
+      ...new Set(transferRows.map(item => item.store_id))
+    ];
+
+    const { data: locations, error: locationError } =
+      await supabaseClient
+        .from("inventory_locations")
+        .select("id, store_id, location_name")
+        .in("store_id", storeIds);
+
+    if (locationError) throw locationError;
+
+    const locationMap = new Map(
+      (locations || []).map(location => [
+        location.id,
+        location.location_name
+      ])
+    );
+
+    // 6. Render transfer history.
+    transferRows.forEach(transfer => {
+      const card = document.createElement("div");
+      card.className = "seller-card";
+
+      const title = document.createElement("h4");
+
+      title.textContent =
+        `${t("transferReference")}: ${transfer.id.slice(0, 8)}`;
+
+      const status = document.createElement("p");
+
+      const statusKey =
+        transferStatusKeys[transfer.status];
+
+      status.textContent =
+        `${t("transferStatus")}: ${
+          statusKey ? t(statusKey) : transfer.status
+        }`;
+
+      const source = document.createElement("p");
+
+      source.textContent =
+        `${t("transferFrom")}: ${
+          locationMap.get(transfer.source_location_id) ||
+          transfer.source_location_id
+        }`;
+
+      const destination = document.createElement("p");
+
+      destination.textContent =
+        `${t("transferTo")}: ${
+          locationMap.get(transfer.destination_location_id) ||
+          transfer.destination_location_id
+        }`;
+
+      card.append(
+        title,
+        status,
+        source,
+        destination
+      );
+
+      if (transfer.notes) {
+        const notes = document.createElement("p");
+
+        notes.textContent =
+          `${t("transferNotes")}: ${transfer.notes}`;
+
+        card.appendChild(notes);
+      }
+
+      history.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("SELLER TRANSFERS ERROR:", error);
+
+    history.textContent =
+      t("transferError") +
+      (error?.message ? " " + error.message : "");
+  }
+}
+    
+
 async function loadSellerProducts() {
   const container = document.getElementById("seller-products");
 
