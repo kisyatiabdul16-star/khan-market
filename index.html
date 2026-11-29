@@ -2797,17 +2797,14 @@ function addSellerTransferItemRow() {
   renderTransferProductAvailability();
 }
 
-// Connect the Add Item button.
-const addTransferItemButton = document.getElementById(
-  "transfer-add-item"
-);
+// Connect Add Item using event delegation.
+document.addEventListener("click", event => {
+  const addButton = event.target.closest("#transfer-add-item");
 
-if (addTransferItemButton) {
-  addTransferItemButton.addEventListener(
-    "click",
-    addSellerTransferItemRow
-  );
-}
+  if (!addButton) return;
+
+  addSellerTransferItemRow();
+});
 
     
 async function loadSellerProducts() {
