@@ -3268,10 +3268,10 @@ if (storeError) throw storeError;
     if (imageError) {
       console.error("SELLER IMAGE ERROR:", imageError);
     }
+sellerInventoryImages = images || [];
 
-    sellerInventoryImages = images || [];
-
-    renderSellerInventory();
+renderSellerInventory();
+loadSellerTransferForm();
 
   } catch (error) {
     console.error("SELLER INVENTORY ERROR:", error);
