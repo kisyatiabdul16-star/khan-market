@@ -692,6 +692,302 @@ footer {
     gap: 12px;
   }
 }
+
+/* =========================================================
+   KHAN MARKET — MODERN EXPERIENCE LAYER
+   Visual-only refresh: preserves existing IDs and workflows.
+   ========================================================= */
+:root {
+  --green: #0b5138 !important;
+  --green-dark: #073d2c !important;
+  --green-light: #e8f3ed !important;
+  --gold: #d9ad58 !important;
+  --background: #f4f7f5 !important;
+  --text: #172b22 !important;
+  --muted: #68786f !important;
+  --border: #e1e9e3 !important;
+  --shadow: 0 10px 28px rgba(12, 47, 32, .07) !important;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  background: #f4f7f5 !important;
+  color: #172b22 !important;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; }
+button { min-height: 42px; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+  outline: 3px solid rgba(217, 173, 88, .75);
+  outline-offset: 2px;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding: 14px 22px !important;
+  background: linear-gradient(115deg, #073d2c 0%, #0b5138 65%, #146044 100%) !important;
+  border-bottom: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 8px 24px rgba(5, 36, 24, .18) !important;
+}
+.top { max-width: 1280px !important; }
+header h1 {
+  font-size: clamp(22px, 3vw, 29px) !important;
+  font-weight: 800;
+  letter-spacing: -.8px !important;
+}
+header p { font-size: 13px; letter-spacing: .2px; }
+header .lang {
+  min-width: 104px;
+  border-radius: 999px !important;
+  border: 1px solid rgba(217,173,88,.8) !important;
+  font-weight: 700;
+}
+main { max-width: 1280px !important; padding: 30px 22px !important; }
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(28px, 5vw, 58px) !important;
+  border-radius: 26px !important;
+  background: linear-gradient(118deg, #e3f1e8 0%, #f4f3e9 58%, #f8ecd2 100%) !important;
+  border: 1px solid #dce9df !important;
+  box-shadow: 0 14px 34px rgba(13, 67, 43, .07);
+}
+.hero:after {
+  content: "";
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  right: -65px;
+  top: -90px;
+  border: 35px solid rgba(11,81,56,.06);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.hero h2 {
+  max-width: 720px;
+  font-size: clamp(26px, 4vw, 38px) !important;
+  letter-spacing: -1px;
+  line-height: 1.18 !important;
+}
+.hero p { max-width: 650px; font-size: 16px; }
+#search, #category-filter {
+  min-height: 52px;
+  border: 1px solid #dce6df !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  color: #20382b;
+  box-shadow: 0 5px 16px rgba(16, 54, 35, .045) !important;
+}
+#search { padding: 15px 18px !important; }
+#category-filter {
+  width: 100%;
+  max-width: 320px;
+  padding: 12px 15px;
+  margin: 0 0 22px;
+  font-size: 15px;
+}
+#heading {
+  margin: 12px 0 18px !important;
+  font-size: 24px;
+  letter-spacing: -.4px;
+}
+.products {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important;
+  gap: 18px !important;
+}
+.card {
+  padding: 13px !important;
+  border: 1px solid #e3eae5 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 5px 18px rgba(15, 48, 32, .045) !important;
+}
+.card:hover {
+  transform: translateY(-5px);
+  border-color: #c8ddcf !important;
+  box-shadow: 0 16px 32px rgba(15, 48, 32, .10) !important;
+}
+.card img {
+  aspect-ratio: 4 / 3;
+  max-height: none !important;
+  object-fit: cover;
+  border-radius: 13px !important;
+  background: #f1f5f2;
+}
+.card h3 { line-height: 1.35; }
+.price { color: #0b6846 !important; }
+button {
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+button:hover { box-shadow: 0 6px 14px rgba(7,61,44,.14); }
+.cart {
+  margin-top: 34px !important;
+  padding: 24px !important;
+  border-radius: 20px !important;
+  border: 1px solid #e0e9e2 !important;
+}
+.checkout {
+  background: linear-gradient(110deg, #d9ad58, #e8c77f) !important;
+  color: #263a2d !important;
+}
+.checkout:hover { background: #d2a34b !important; }
+
+#seller-section {
+  max-width: 1280px !important;
+  margin: 42px auto 48px !important;
+  padding: clamp(18px, 3vw, 34px) !important;
+  border: 1px solid #e0e9e2 !important;
+  border-radius: 26px !important;
+  background: #f8faf8 !important;
+  box-shadow: 0 14px 38px rgba(13, 53, 35, .07) !important;
+}
+.seller-heading {
+  text-align: left !important;
+  padding: 8px 4px 22px;
+  margin-bottom: 18px !important;
+  border-bottom: 1px solid #e3ebe5;
+}
+.seller-heading h2 {
+  color: #073d2c !important;
+  font-size: clamp(25px, 3vw, 32px) !important;
+  letter-spacing: -.8px;
+}
+.seller-heading p:first-of-type {
+  display: inline-flex;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #e7f2eb;
+  color: #0b6846 !important;
+  font-size: 11px !important;
+  letter-spacing: 1.2px !important;
+}
+.seller-heading p:last-of-type { max-width: 720px; }
+#seller-account, .seller-card, #seller-wallet {
+  padding: 22px !important;
+  margin: 16px 0 !important;
+  border: 1px solid #e1e9e3 !important;
+  border-radius: 18px !important;
+  background: #fff !important;
+  box-shadow: 0 5px 18px rgba(13, 53, 35, .045) !important;
+}
+#seller-account h3, .seller-card h3, #seller-wallet h3 {
+  color: #103f2d !important;
+  letter-spacing: -.35px;
+}
+#seller-section label {
+  color: #344b3d !important;
+  font-size: 14px;
+  font-weight: 650 !important;
+}
+#seller-section input:not([type="checkbox"]):not([type="file"]),
+#seller-section textarea,
+#seller-section select {
+  min-height: 46px;
+  padding: 12px 14px !important;
+  border: 1px solid #d9e3dc !important;
+  border-radius: 11px !important;
+  background: #fbfdfb !important;
+  color: #20382b;
+}
+#seller-section input:focus, #seller-section textarea:focus, #seller-section select:focus {
+  border-color: #5a9a76 !important;
+  outline: 3px solid rgba(90,154,118,.14) !important;
+}
+.seller-account-buttons { gap: 9px !important; }
+.seller-account-buttons button, #register-store, #add-product, #seller-toggle {
+  background: #0b6846 !important;
+  color: #fff !important;
+}
+.seller-account-buttons button:hover, #register-store:hover, #add-product:hover, #seller-toggle:hover {
+  background: #073d2c !important;
+}
+#seller-toggle {
+  border-radius: 14px !important;
+  min-height: 52px;
+  box-shadow: 0 8px 18px rgba(11,104,70,.15);
+}
+#seller-info[hidden] { display: none !important; }
+#seller-info:not([hidden]) {
+  display: flex !important;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+}
+#seller-info > .seller-card, #seller-info > #seller-wallet {
+  margin: 0 !important;
+}
+#seller-products { gap: 16px !important; }
+.sales-summary {
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+  gap: 13px !important;
+}
+.sales-card, .wallet-card {
+  border: 1px solid #e3ebe5 !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, #fff, #f7faf8) !important;
+  box-shadow: 0 4px 14px rgba(13,53,35,.035) !important;
+}
+.sales-card p { color: #0b6846 !important; }
+.analytics-section {
+  padding: 17px;
+  margin: 14px 0;
+  border: 1px solid #e5ece7;
+  border-radius: 14px;
+  background: #fbfdfb;
+}
+#seller-notifications-center, #seller-settings { background: #fff !important; }
+.notification-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: #f0f6f2;
+}
+.wallet-summary { gap: 13px !important; }
+.wallet-card p { color: #0b5138 !important; }
+.wallet-transaction-item {
+  border-radius: 12px !important;
+  border-color: #e3ebe5 !important;
+}
+#wallet-withdraw-button { background: #0b6846 !important; }
+footer {
+  margin-top: 46px;
+  padding: 28px 18px !important;
+  background: #073d2c !important;
+  color: #d8e9df !important;
+  border: 0 !important;
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  header { padding: 12px 14px !important; }
+  .top { align-items: center; }
+  main { padding: 18px 13px !important; }
+  .hero { border-radius: 20px !important; }
+  #category-filter { max-width: none; }
+  .products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 11px !important; }
+  .card { padding: 10px !important; }
+  .card h3 { font-size: 15px; }
+  #seller-section { margin: 24px 10px !important; padding: 15px !important; border-radius: 20px !important; }
+  #seller-account, .seller-card, #seller-wallet { padding: 16px !important; }
+  .sales-summary { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .wallet-summary { grid-template-columns: 1fr 1fr !important; }
+}
+@media (max-width: 390px) {
+  .products { grid-template-columns: 1fr 1fr !important; }
+  .wallet-summary, .sales-summary { grid-template-columns: 1fr !important; }
+  header h1 { font-size: 20px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
 </style>
 
 </head>
@@ -733,7 +1029,7 @@ footer {
 <p class="note" id="note">Bei ni za mfano. Oda halisi na malipo ya mtandaoni bado hayajaunganishwa.</p>
 </section>
 </main>
-<footer>© 2026 Khan Market Tanzania</footer>
+
   <script 
   src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -9131,6 +9427,7 @@ async function saveStockAdjustment() {
 </script>
 
 <!-- Trigger GitHub Pages redeployment -->
+<footer>© 2026 Khan Market Tanzania</footer>
 </body>
 </html>
 
