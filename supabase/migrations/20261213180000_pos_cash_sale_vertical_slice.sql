@@ -518,6 +518,22 @@ BEGIN
   IF p_cash_received<v_sale.total_amount THEN RAISE EXCEPTION 'INSUFFICIENT_CASH_RECEIVED'; END IF;
   v_change := p_cash_received-v_sale.total_amount;
 
+  -- Lock legacy product rows first, matching inventory adjustment lock order.
+  -- The marketplace checkout still decrements products.stock; maintain it as a compatibility projection.
+  PERFORM 1
+  FROM public.products p
+  JOIN (SELECT DISTINCT l.product_id FROM private.business_sale_lines l WHERE l.sale_id=v_sale.id) q
+    ON q.product_id=p.id
+  WHERE p.store_id=v_sale.store_id
+  ORDER BY p.id
+  FOR UPDATE OF p;
+
+  IF EXISTS (
+    SELECT 1 FROM private.business_sale_lines l
+    JOIN public.products p ON p.id=l.product_id AND p.store_id=l.store_id
+    WHERE l.sale_id=v_sale.id AND (p.archived_at IS NOT NULL OR p.stock IS NULL)
+  ) THEN RAISE EXCEPTION 'POS_PRODUCT_NOT_SELLABLE_OR_LEGACY_STOCK_UNSET'; END IF;
+
   -- Lock stock rows in stable product order to prevent deadlocks and overselling.
   FOR v_line IN
     SELECT l.product_id,sum(l.quantity)::bigint AS quantity
@@ -535,6 +551,13 @@ BEGIN
     IF v_balance.available_units IS NULL OR v_balance.available_units<v_line.quantity
        OR v_balance.on_hand_units<v_line.quantity
     THEN RAISE EXCEPTION 'INSUFFICIENT_AVAILABLE_STOCK'; END IF;
+
+    -- Keep legacy checkout stock in sync until marketplace checkout uses the ledger directly.
+    UPDATE public.products
+    SET stock=stock-v_line.quantity
+    WHERE id=v_line.product_id AND store_id=v_sale.store_id
+      AND archived_at IS NULL AND stock IS NOT NULL AND stock>=v_line.quantity;
+    IF NOT FOUND THEN RAISE EXCEPTION 'LEGACY_STOCK_COMPATIBILITY_MISMATCH'; END IF;
 
     UPDATE public.inventory_balances
     SET on_hand_units=on_hand_units-v_line.quantity,updated_at=pg_catalog.now()
