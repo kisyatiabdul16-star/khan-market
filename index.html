@@ -843,6 +843,11 @@ footer {
   #seller-section *,#seller-section *:before,#seller-section *:after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
 }
 
+.team-member-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px;margin:10px 0;border:1px solid #e2ebe5;border-radius:12px;background:#f8fbf9}
+#seller-team-management .team-member-row span{flex:1 1 220px;overflow-wrap:anywhere;font-size:13px;color:#334b3d}
+#seller-team-management .team-member-row select{width:auto;min-width:145px;flex:1 1 145px}
+#seller-team-management .team-member-row button{flex:0 1 auto}
+@media(max-width:600px){#seller-team-management .team-member-row>*{width:100%;}.team-member-row{align-items:stretch}}
 </style>
 
 </head>
@@ -4481,6 +4486,37 @@ let currentLanguage =
 
 const translations = {
   sw: {
+    teamManagementTitle: "👥 Usimamizi wa Timu",
+    teamManagementIntro: "Alika watumiaji wenye akaunti ya Khan Market na wape majukumu yanayofaa.",
+    teamInviteEmail: "Barua pepe ya mwanachama",
+    teamInviteEmailPlaceholder: "mfano@barua.com",
+    teamRole: "Jukumu",
+    roleWarehouse: "Mfanyakazi wa ghala",
+    roleInventoryManager: "Msimamizi wa inventory",
+    roleAuditor: "Mkaguzi",
+    teamInviteButton: "Tuma mwaliko",
+    teamMembersTitle: "Wanachama wa duka",
+    teamInvitationsTitle: "Mialiko yangu ya timu",
+    teamInvitationsIntro: "Kubali mialiko ya kujiunga na maduka.",
+    teamPrivacyNote: "Wafanyakazi hawaoni taarifa za oda za wateja isipokuwa wawe na ruhusa maalum.",
+    teamInviteSuccess: "Mwaliko umetumwa. Mwanachama lazima aukubali.",
+    teamInviteError: "Mwaliko haukutumwa: ",
+    teamNoMembers: "Bado hakuna wanachama wa timu.",
+    teamNoInvitations: "Hakuna mialiko inayosubiri.",
+    teamAccept: "Kubali",
+    teamAccepted: "Mwaliko umekubaliwa.",
+    teamAcceptError: "Imeshindikana kukubali mwaliko: ",
+    teamRoleSaved: "Jukumu limebadilishwa.",
+    teamSuspended: "Mwanachama amesimamishwa.",
+    teamReactivated: "Mwanachama amerejeshwa.",
+    teamActionError: "Imeshindikana kusimamia mwanachama: ",
+    teamSetRole: "Badilisha jukumu",
+    teamSuspend: "Simamisha",
+    teamReactivate: "Rejesha",
+    teamPending: "Anasubiri",
+    teamActive: "Hai",
+    teamSuspendedLabel: "Amesimamishwa",
+    teamLoadError: "Imeshindikana kupakia timu: ",
     tag: "Soko lako la kidijitali Tanzania",
     welcome: "Karibu Khan Market!",
     filterOrders: "Chuja oda:",
@@ -4946,6 +4982,37 @@ txAdjustmentDebit: "Marekebisho ya kupunguza"
   },
   
   en: {
+    teamManagementTitle: "👥 Team Management",
+    teamManagementIntro: "Invite existing Khan Market accounts and assign appropriate roles.",
+    teamInviteEmail: "Member email",
+    teamInviteEmailPlaceholder: "name@example.com",
+    teamRole: "Role",
+    roleWarehouse: "Warehouse staff",
+    roleInventoryManager: "Inventory manager",
+    roleAuditor: "Auditor",
+    teamInviteButton: "Send invitation",
+    teamMembersTitle: "Store members",
+    teamInvitationsTitle: "My team invitations",
+    teamInvitationsIntro: "Accept invitations to join stores.",
+    teamPrivacyNote: "Staff cannot view customer order details unless explicitly authorized.",
+    teamInviteSuccess: "Invitation sent. The member must accept it.",
+    teamInviteError: "Invitation failed: ",
+    teamNoMembers: "No team members yet.",
+    teamNoInvitations: "No pending invitations.",
+    teamAccept: "Accept",
+    teamAccepted: "Invitation accepted.",
+    teamAcceptError: "Could not accept invitation: ",
+    teamRoleSaved: "Role updated.",
+    teamSuspended: "Member suspended.",
+    teamReactivated: "Member reactivated.",
+    teamActionError: "Could not update member: ",
+    teamSetRole: "Change role",
+    teamSuspend: "Suspend",
+    teamReactivate: "Reactivate",
+    teamPending: "Invited",
+    teamActive: "Active",
+    teamSuspendedLabel: "Suspended",
+    teamLoadError: "Could not load team: ",
     tag: "Your digital marketplace in Tanzania",
     welcome: "Welcome to Khan Market!",
     filterOrders: "Filter orders:",
@@ -5408,6 +5475,37 @@ txAdjustmentDebit: "Debit adjustment"
   },
   
   fr: {
+    teamManagementTitle: "👥 Gestion de l’équipe",
+    teamManagementIntro: "Invitez des comptes Khan Market existants et attribuez les rôles appropriés.",
+    teamInviteEmail: "E-mail du membre",
+    teamInviteEmailPlaceholder: "nom@exemple.com",
+    teamRole: "Rôle",
+    roleWarehouse: "Personnel d’entrepôt",
+    roleInventoryManager: "Responsable des stocks",
+    roleAuditor: "Auditeur",
+    teamInviteButton: "Envoyer l’invitation",
+    teamMembersTitle: "Membres du magasin",
+    teamInvitationsTitle: "Mes invitations d’équipe",
+    teamInvitationsIntro: "Acceptez les invitations à rejoindre des magasins.",
+    teamPrivacyNote: "Le personnel ne voit pas les détails des commandes clients sans autorisation explicite.",
+    teamInviteSuccess: "Invitation envoyée. Le membre doit l’accepter.",
+    teamInviteError: "Échec de l’invitation : ",
+    teamNoMembers: "Aucun membre pour le moment.",
+    teamNoInvitations: "Aucune invitation en attente.",
+    teamAccept: "Accepter",
+    teamAccepted: "Invitation acceptée.",
+    teamAcceptError: "Impossible d’accepter l’invitation : ",
+    teamRoleSaved: "Rôle mis à jour.",
+    teamSuspended: "Membre suspendu.",
+    teamReactivated: "Membre réactivé.",
+    teamActionError: "Impossible de modifier le membre : ",
+    teamSetRole: "Modifier le rôle",
+    teamSuspend: "Suspendre",
+    teamReactivate: "Réactiver",
+    teamPending: "Invité",
+    teamActive: "Actif",
+    teamSuspendedLabel: "Suspendu",
+    teamLoadError: "Impossible de charger l’équipe : ",
     tag: "Votre marché numérique en Tanzanie",
     welcome: "Bienvenue sur Khan Market !",
     filterOrders: "Filtrer les commandes :",
@@ -5869,6 +5967,37 @@ txAdjustmentDebit: "Ajustement débiteur"
   },
 
   ar: {
+    teamManagementTitle: "👥 إدارة الفريق",
+    teamManagementIntro: "ادعُ أصحاب حسابات Khan Market الحالية وحدد لهم الأدوار المناسبة.",
+    teamInviteEmail: "البريد الإلكتروني للعضو",
+    teamInviteEmailPlaceholder: "name@example.com",
+    teamRole: "الدور",
+    roleWarehouse: "موظف مستودع",
+    roleInventoryManager: "مدير المخزون",
+    roleAuditor: "مدقق",
+    teamInviteButton: "إرسال الدعوة",
+    teamMembersTitle: "أعضاء المتجر",
+    teamInvitationsTitle: "دعوات فريقي",
+    teamInvitationsIntro: "اقبل الدعوات للانضمام إلى المتاجر.",
+    teamPrivacyNote: "لا يمكن للموظفين عرض تفاصيل طلبات العملاء دون صلاحية صريحة.",
+    teamInviteSuccess: "تم إرسال الدعوة. يجب على العضو قبولها.",
+    teamInviteError: "فشل إرسال الدعوة: ",
+    teamNoMembers: "لا يوجد أعضاء في الفريق بعد.",
+    teamNoInvitations: "لا توجد دعوات معلقة.",
+    teamAccept: "قبول",
+    teamAccepted: "تم قبول الدعوة.",
+    teamAcceptError: "تعذر قبول الدعوة: ",
+    teamRoleSaved: "تم تحديث الدور.",
+    teamSuspended: "تم إيقاف العضو.",
+    teamReactivated: "تمت إعادة تفعيل العضو.",
+    teamActionError: "تعذر تحديث العضو: ",
+    teamSetRole: "تغيير الدور",
+    teamSuspend: "إيقاف",
+    teamReactivate: "إعادة تفعيل",
+    teamPending: "مدعو",
+    teamActive: "نشط",
+    teamSuspendedLabel: "موقوف",
+    teamLoadError: "تعذر تحميل الفريق: ",
     tag: "سوقك الرقمي في تنزانيا",
     welcome: "مرحباً بك في خان ماركت!",
     filterOrders: "تصفية الطلبات:",
@@ -6622,6 +6751,7 @@ loadProducts();
     <nav id="seller-quick-nav" aria-label="Seller dashboard navigation">
       <a href="#seller-profile-card" data-i18n="sellerProfileTitle">Wasifu</a>
       <a href="#seller-store-management" data-i18n="myStores">Maduka</a>
+      <a href="#seller-team-management" data-i18n="teamManagementTitle">Timu</a>
       <a href="#seller-product-create" data-i18n="addProduct">Ongeza bidhaa</a>
       <a href="#seller-product-management" data-i18n="myProducts">Bidhaa</a>
       <a href="#seller-sales-dashboard" data-i18n="salesDashboardTitle">Mauzo</a>
@@ -6758,6 +6888,28 @@ loadProducts();
 </div>
 
       <p id="seller-store-message" role="status"></p>
+    </div>
+    <div id="seller-invitations" class="seller-card" hidden>
+      <h3 data-i18n="teamInvitationsTitle">Mialiko yangu ya timu</h3>
+      <p data-i18n="teamInvitationsIntro">Kubali mialiko ya kujiunga na maduka.</p>
+      <div id="seller-invitation-list" aria-live="polite"></div>
+    </div>
+    <div id="seller-team-management" class="seller-card" hidden>
+      <h3 data-i18n="teamManagementTitle">👥 Usimamizi wa Timu</h3>
+      <p data-i18n="teamManagementIntro">Alika watumiaji wenye akaunti ya Khan Market na wape majukumu yanayofaa.</p>
+      <label for="team-invite-email" data-i18n="teamInviteEmail">Barua pepe ya mwanachama</label>
+      <input id="team-invite-email" type="email" autocomplete="email" data-i18n-placeholder="teamInviteEmailPlaceholder" placeholder="mfano@barua.com">
+      <label for="team-invite-role" data-i18n="teamRole">Jukumu</label>
+      <select id="team-invite-role">
+        <option value="warehouse_staff" data-i18n="roleWarehouse">Mfanyakazi wa ghala</option>
+        <option value="inventory_manager" data-i18n="roleInventoryManager">Msimamizi wa inventory</option>
+        <option value="auditor" data-i18n="roleAuditor">Mkaguzi</option>
+      </select>
+      <button type="button" id="team-invite-button" data-i18n="teamInviteButton">Tuma mwaliko</button>
+      <p id="team-management-message" role="status" aria-live="polite"></p>
+      <h4 data-i18n="teamMembersTitle">Wanachama wa duka</h4>
+      <div id="seller-team-list" aria-live="polite"></div>
+      <p class="note" data-i18n="teamPrivacyNote">Wafanyakazi hawaoni taarifa za oda za wateja isipokuwa wawe na ruhusa maalum.</p>
     </div>
     <!-- EDIT STORE PROFILE -->
 <div id="edit-store-card" class="seller-card" hidden>
@@ -7476,7 +7628,90 @@ loadProducts();
   });
 
   message.textContent = "";
+  await loadSellerInvitations();
+  await loadSellerTeam();
 }
+
+async function loadSellerInvitations() {
+  const panel=document.getElementById("seller-invitations");
+  const list=document.getElementById("seller-invitation-list");
+  if(!panel||!list)return;
+  const {data:authData}=await supabaseClient.auth.getUser();
+  if(!authData?.user){panel.hidden=true;return;}
+  const {data,error}=await supabaseClient.from("store_members").select("id,store_id,role,status,invited_at")
+    .eq("user_id",authData.user.id).eq("status","invited").order("invited_at",{ascending:false});
+  if(error){panel.hidden=false;list.textContent=t("teamLoadError")+error.message;return;}
+  panel.hidden=!data?.length;list.replaceChildren();if(!data?.length)return;
+  const ids=[...new Set(data.map(x=>x.store_id))];
+  const {data:stores}=await supabaseClient.from("stores").select("id,store_name").in("id",ids);
+  const names=new Map((stores||[]).map(x=>[x.id,x.store_name]));
+  data.forEach(invite=>{
+    const row=document.createElement("div");row.className="team-member-row";
+    const info=document.createElement("span");info.textContent=(names.get(invite.store_id)||invite.store_id)+" · "+invite.role;
+    const accept=document.createElement("button");accept.type="button";accept.textContent=t("teamAccept");
+    accept.addEventListener("click",async()=>{
+      accept.disabled=true;
+      const {error:e}=await supabaseClient.rpc("accept_store_invitation",{p_store_id:invite.store_id});
+      if(e){document.getElementById("team-management-message").textContent=t("teamAcceptError")+e.message;accept.disabled=false;return;}
+      document.getElementById("team-management-message").textContent=t("teamAccepted");
+      await loadSellerInvitations();await loadSellerStores();
+    });
+    row.append(info,accept);list.appendChild(row);
+  });
+}
+
+async function loadSellerTeam() {
+  const panel=document.getElementById("seller-team-management"),list=document.getElementById("seller-team-list");
+  const storeId=document.getElementById("seller-store-select")?.value;
+  if(!panel||!list)return;
+  const {data:authData}=await supabaseClient.auth.getUser();
+  if(!authData?.user||!storeId){panel.hidden=true;return;}
+  const {data:store}=await supabaseClient.from("stores").select("id").eq("id",storeId).eq("owner_id",authData.user.id).maybeSingle();
+  if(!store){panel.hidden=true;return;}
+  panel.hidden=false;
+  const {data:members,error}=await supabaseClient.from("store_members")
+    .select("id,user_id,role,status,invited_at,accepted_at").eq("store_id",storeId).order("invited_at",{ascending:false});
+  list.replaceChildren();
+  if(error){list.textContent=t("teamLoadError")+error.message;return;}
+  if(!members?.length){list.textContent=t("teamNoMembers");return;}
+  members.forEach(member=>{
+    const row=document.createElement("div");row.className="team-member-row";
+    const info=document.createElement("span");
+    const state=member.status==="active"?t("teamActive"):member.status==="suspended"?t("teamSuspendedLabel"):t("teamPending");
+    info.textContent=member.user_id.slice(0,8)+"… · "+member.role+" · "+state;
+    const role=document.createElement("select");
+    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
+    role.value=member.role;
+    const save=document.createElement("button");save.type="button";save.textContent=t("teamSetRole");
+    save.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,"set_role",role.value));
+    const action=document.createElement("button");action.type="button";
+    const actionName=member.status==="suspended"?"reactivate":"suspend";
+    action.textContent=actionName==="reactivate"?t("teamReactivate"):t("teamSuspend");
+    action.disabled=member.status==="invited";
+    action.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,actionName,null));
+    row.append(info,role,save,action);list.appendChild(row);
+  });
+}
+
+async function updateSellerTeamMember(storeId,memberId,action,role) {
+  const message=document.getElementById("team-management-message");
+  const {error}=await supabaseClient.rpc("seller_update_store_member",{p_store_id:storeId,p_member_id:memberId,p_action:action,p_role:role});
+  if(error){message.textContent=t("teamActionError")+error.message;return;}
+  message.textContent=action==="set_role"?t("teamRoleSaved"):action==="suspend"?t("teamSuspended"):t("teamReactivated");
+  await loadSellerTeam();
+}
+
+document.getElementById("team-invite-button")?.addEventListener("click",async()=>{
+  const emailInput=document.getElementById("team-invite-email"),role=document.getElementById("team-invite-role").value;
+  const storeId=document.getElementById("seller-store-select")?.value,message=document.getElementById("team-management-message");
+  const email=emailInput.value.trim();
+  if(!storeId||!email){message.textContent=t("selectStoreFirst");return;}
+  const button=document.getElementById("team-invite-button");button.disabled=true;
+  const {error}=await supabaseClient.rpc("seller_invite_store_member",{p_store_id:storeId,p_email:email,p_role:role});
+  button.disabled=false;
+  if(error){message.textContent=t("teamInviteError")+error.message;return;}
+  message.textContent=t("teamInviteSuccess");emailInput.value="";await loadSellerTeam();
+});
 // KHAN MARKET - SELLER WALLET
 async function loadSellerWallet() {
   const storeId = document.getElementById("seller-store-select")?.value;
@@ -7779,6 +8014,7 @@ document.getElementById("seller-store-select").addEventListener("change", async 
 loadSellerTransferForm();
 
 loadSellerWallet();
+  loadSellerTeam();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
