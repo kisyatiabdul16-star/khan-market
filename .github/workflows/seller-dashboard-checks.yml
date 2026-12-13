@@ -981,3 +981,51 @@ jobs:
 
           print("Validated that warehouse staff cannot read the buyer-private supplier directory through procurement.view.")
           PY
+
+      - name: Validate supplier goods receipt inventory posting security
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213170000_supplier_goods_receipt_inventory_posting.sql").read_text(encoding="utf-8")
+          required = (
+              "CREATE TABLE private.supplier_goods_receipts",
+              "CREATE TABLE private.supplier_goods_receipt_items",
+              "ALTER TABLE private.supplier_goods_receipts ENABLE ROW LEVEL SECURITY",
+              "ALTER TABLE private.supplier_goods_receipt_items ENABLE ROW LEVEL SECURITY",
+              "REVOKE ALL ON TABLE private.supplier_goods_receipts, private.supplier_goods_receipt_items",
+              "'goods_receipt.view'",
+              "'goods_receipt.receive'",
+              "'goods_receipt.post'",
+              "('warehouse_staff', 'goods_receipt.view')",
+              "('warehouse_staff', 'goods_receipt.receive')",
+              "('inventory_manager', 'goods_receipt.post')",
+              "SUPPLIER_RECEIPT_DRAFT_ALREADY_EXISTS",
+              "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+              "POSTED_SUPPLIER_GOODS_RECEIPT_IMMUTABLE",
+              "'supplier_goods_receipt'",
+              "'receipt'",
+              "'damage'",
+              "ON CONFLICT (location_id, product_id) DO NOTHING",
+              "FOR UPDATE",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Goods receipt migration missing contract: " + item)
+
+          functions = re.split(r"CREATE OR REPLACE FUNCTION public\.", migration, flags=re.IGNORECASE)[1:]
+          if len(functions) != 3:
+              raise SystemExit(f"Expected 3 public goods-receipt RPCs, found {len(functions)}")
+          for block in functions:
+              name = block.split("(", 1)[0].strip()
+              header = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in header or "SET search_path = ''" not in header:
+                  raise SystemExit(f"RPC {name} must use SECURITY DEFINER with an empty search_path")
+              if "auth.uid()" not in block or "private.store_has_permission" not in block:
+                  raise SystemExit(f"RPC {name} must authenticate and check store permission")
+
+          if "GRANT SELECT ON TABLE private." in migration or "GRANT ALL ON TABLE private." in migration:
+              raise SystemExit("Private goods receipt tables must not receive direct client grants")
+          print("Validated goods receipt permissions, draft/post separation, immutable receipts, idempotency and inventory ledger contract.")
+          PY
