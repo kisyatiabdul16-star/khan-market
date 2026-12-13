@@ -211,6 +211,25 @@ jobs:
           print("Picking/packing workflow, role checks, idempotency key and four-language UI validated.")
           PY
 
+      - name: Validate dispatch readiness gate and legacy completion lockout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/migrations/20261213072410_enforce_fulfillment_ready_before_completion.sql")
+          if not migration.exists():
+              raise SystemExit("Dispatch readiness migration is missing")
+          sql = migration.read_text(encoding="utf-8")
+          for guard in ("ORDER_FULFILLMENT_NOT_READY_FOR_DISPATCH",
+                        "ready_for_dispatch", "ORDER_COMPLETION_REQUIRES_FULFILLMENT_RPC",
+                        "seller_complete_order_with_inventory_fulfillment",
+                        "seller_update_order_status", "seller_update_fulfillment_task"):
+              if guard not in sql:
+                  raise SystemExit("Missing dispatch/completion guard: " + guard)
+          if "update public.inventory_balances" not in sql.lower():
+              raise SystemExit("Expected single inventory deduction in fulfillment RPC")
+          print("Dispatch readiness gate, legacy bypass lockout and inventory fulfillment path validated.")
+          PY
+
       - name: Confirm checkout and fulfillment readiness guardrails exist
         run: |
           python3 - <<'PY'
