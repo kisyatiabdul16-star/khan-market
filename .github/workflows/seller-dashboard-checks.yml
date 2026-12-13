@@ -1288,3 +1288,26 @@ jobs:
 
           print("Validated POS session recovery and cashier-scoped, PII-minimized sales history reads.")
           PY
+
+      - name: Validate POS cashier receipt ownership
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/20261213183000_pos_receipt_cashier_scope.sql").read_text(encoding="utf-8")
+          required = (
+              "public.seller_get_pos_receipt",
+              "private.store_has_permission(v_store,'sales.view')",
+              "v_role='cashier' AND v_created_by<>v_user",
+              "CASHIER_RECEIPT_ACCESS_DENIED",
+              "SECURITY DEFINER",
+              "SET search_path = ''",
+              "auth.uid()",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Cashier receipt ownership contract missing: " + item)
+          print("Validated cashier receipt reads are restricted to receipts created by that cashier.")
+          PY
