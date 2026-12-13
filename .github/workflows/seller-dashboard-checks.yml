@@ -1252,3 +1252,39 @@ jobs:
 
           print("Validated cashier invitation/role updates remain owner-controlled and cashier receives inventory.view only, not management permissions.")
           PY
+
+      - name: Validate POS session recovery and privacy-safe sales history reads
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213182000_pos_session_and_sales_reads.sql").read_text(encoding="utf-8")
+          required = (
+              "public.seller_get_open_cash_session",
+              "public.seller_list_pos_sales",
+              "private.store_has_permission(p_store_id,'cash_session.view')",
+              "private.store_has_permission(p_store_id,'sales.view')",
+              "s.opened_by=v_user",
+              "v_role IN ('inventory_manager','auditor') OR s.created_by=v_user",
+              "LIMIT p_limit",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("POS read RPC contract missing: " + item)
+
+          blocks = re.split(r"CREATE OR REPLACE FUNCTION public[.]", migration, flags=re.IGNORECASE)[1:]
+          if len(blocks) != 2:
+              raise SystemExit(f"Expected 2 POS read RPCs, found {len(blocks)}")
+          for block in blocks:
+              name = block.split("(", 1)[0].strip()
+              header = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in header or "SET search_path = ''" not in header:
+                  raise SystemExit(f"RPC {name} must use SECURITY DEFINER with empty search_path")
+              if "auth.uid()" not in block or "private.store_has_permission" not in block:
+                  raise SystemExit(f"RPC {name} must authenticate and check permission")
+
+          print("Validated POS session recovery and cashier-scoped, PII-minimized sales history reads.")
+          PY
