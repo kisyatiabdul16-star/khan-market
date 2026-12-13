@@ -285,9 +285,11 @@ Any validation or stock failure must roll back every sale, inventory, tender and
 
 ### 17.5 Roles and permission catalogue
 
-The live permission catalogue currently contains inventory and marketplace order permissions, but no `sales.*`, `cash_session.*` or POS-specific permissions. Existing store membership roles are not yet a full business-operations role model.
+The live permission catalogue now includes `sales.*` and `cash_session.*` permissions. The `cashier` store-member role is enabled through owner-controlled invitation/role-update RPCs. Cashiers receive `inventory.view` only to load product and location stock for checkout; they do not receive inventory adjustment, order management or procurement management permissions.
 
-Before implementation, define the smallest role/permission extension without silently granting sales access to warehouse staff or auditors. Candidate permissions include:
+The first POS role mapping is: owner has store authority; cashier can open/use/close their own cash session and create/complete/cancel their own drafts; inventory_manager can operate POS and view store sales; auditor is read-only; warehouse_staff has no POS sales or customer-account access. Cashiers see only their own sales history and receipts. This is a narrow first step, not a complete manager/accountant role model.
+
+Candidate future permissions include:
 
 - `sales.view`, `sales.create`, `sales.complete`, `sales.void`
 - `cash_session.view`, `cash_session.open`, `cash_session.close`, `cash_session.reconcile`
@@ -298,11 +300,86 @@ Owner retains store authority; cashier is restricted to assigned location/sessio
 ### 17.6 Movement and accounting boundaries
 
 - A POS movement references `business_sale` (or the final sale entity) and its stable ID. It must not use `order_fulfillment` as a fake source.
-- Review the current movement-type CHECK constraint, triggers, reports and reconciliation jobs before adding a `sale` movement type.
-- Cash-session event is evidence of physical cash movement; it is not a mobile-money provider settlement.
-- The first slice does not post accounting journals, tax calculations, credit receivables or provider-backed tenders.
-- Marketplace payment settlement and revenue recognition must not be duplicated by POS.
+- The inventory movement constraint now includes `sale`; each completed POS sale writes one source-linked movement per product/location.
+- Current marketplace checkout still decrements legacy `products.stock`. Until that checkout path is migrated, POS completion maintains this legacy stock projection in the same transaction while `inventory_balances` and `inventory_movements` remain the authoritative inventory ledger. If legacy stock is NULL, POS initializes it only from locked active-location ledger availability and fails closed when pending marketplace orders make reconciliation unsafe.
+- Cash-session events record physical drawer activity; they are not mobile-money provider settlements.
+- The cash-only first slice does not post accounting journals, tax calculations, credit receivables, refunds or provider-backed tenders.
+- Marketplace payment settlement and revenue recognition are not duplicated by POS.
 
 ### 17.7 Implementation gate
 
-The first implementation is tracked in [Issue #50](https://github.com/kisyatiabdul16-star/khan-market/issues/50). No production schema change is authorised by this design note. Proceed only after migration review, rollback-only integration tests, tenant/role tests, concurrency tests and CI checks. Browser desktop/mobile E2E is a release requirement.
+The POS backend is tracked in [Issue #50](https://github.com/kisyatiabdul16-star/khan-market/issues/50), and the Seller Dashboard workspace in [Issue #53](https://github.com/kisyatiabdul16-star/khan-market/issues/53). Production migrations have been applied after review and rollback-only tests. Browser desktop/mobile E2E with owner, cashier, warehouse and auditor remains a release requirement.
+
+
+---
+
+## 18. POS cash-sale engine — delivered 2026-12-13
+
+### 18.1 Private records
+
+Production now contains the following private, RLS-enabled tables with no direct authenticated/anon table grants:
+
+- `private.cash_drawers`
+- `private.cash_sessions`
+- `private.business_sales`
+- `private.business_sale_lines`
+- `private.sale_tenders`
+- `private.cash_session_events`
+- `private.business_sale_events`
+
+Sale lines preserve product name, quantity, unit-price, currency and line-total snapshots. Cash tenders are cash-only in this slice. Sale and session event/tender records are append-only.
+
+### 18.2 Commands and reads
+
+The authenticated-only RPC surface is:
+
+- `seller_open_cash_session` — idempotent opening of a store/location/currency drawer session.
+- `seller_create_pos_sale` — create an idempotent draft with server-derived price/currency snapshots.
+- `seller_complete_pos_cash_sale` — atomic stock consumption, cash tender, session event and receipt.
+- `seller_cancel_pos_sale_draft` — creator/store-owner cancellation with reason and idempotency.
+- `seller_close_cash_session` — reconcile opening float + net cash tenders against counted cash.
+- `seller_get_open_cash_session` — recover the caller's open session after refresh.
+- `seller_get_open_pos_draft` — recover the caller's one open draft for their active session.
+- `seller_list_pos_sales` — recent sale history; cashier is scoped to their own sales.
+- `seller_get_pos_receipt` — receipt read; cashier is scoped to receipts they created.
+
+All nine RPCs are SECURITY DEFINER with empty search_path, explicit auth/permission checks and authenticated execute only; anon execute is denied.
+
+### 18.3 Completion transaction and concurrency
+
+- One open draft per cash session is enforced by a partial unique index.
+- Completion locks the sale, session, product rows and inventory balances in deterministic order.
+- Only `available_units` can be consumed; reserved and blocked stock cannot be sold.
+- The operation updates `inventory_balances`, appends source-linked `sale` movement(s), maintains legacy marketplace stock compatibility, records a cash tender/session event, completes the sale and issues a stable receipt in one transaction.
+- Insufficient stock, closed/wrong-owner session, invalid cash or legacy stock mismatch rolls back all writes.
+- Replays return the original result; reusing an idempotency key with a different payload is rejected.
+- Closing a session is blocked while an open draft remains.
+
+### 18.4 Seller Dashboard
+
+PR #57 adds the role-aware POS panel, cash-session open/close, cart/draft/checkout, cancellation, receipt and recent-sales history. It is localized in Sw/En/Fr/Ar. Cashier can load products/locations and view stock but does not see inventory-management navigation. PR #58 hardens cart interaction during draft creation.
+
+### 18.5 Evidence and remaining gates
+
+- Rollback-only Supabase integration test passed open-session and sale idempotency, insufficient-stock rejection, draft-close guard, cancellation/recovery, receipt replay, cash change/reconciliation and synchronized inventory/legacy stock.
+- Live post-migration verification confirmed nine secured RPCs, private-table direct access denied, and zero POS test records.
+- Seller Dashboard static CI passed; GitHub Pages deployment succeeded.
+- Browser desktop/mobile E2E, real cashier invite/accept walkthrough and concurrent last-unit test remain outstanding.
+- This is not yet a full accounting/POS suite: no customer credit, partial payments, refunds, tax engine, expense posting, mobile-money tenders or accounting journals.
+
+---
+
+## 19. Customer debt and repayment design gate
+
+The next domain is tracked in [Issue #59](https://github.com/kisyatiabdul16-star/khan-market/issues/59). It must remain separate from cash sales and payment-provider settlement:
+
+- A credit sale creates a receivable, not a cash tender or wallet transaction.
+- Customer profiles are store-scoped; anonymous cash checkout remains supported.
+- Contact phone is not verified identity and must not be used as a global customer key.
+- Receivable charges, repayments, allocations, adjustments, write-offs and reversals are immutable events.
+- Partial repayments require explicit allocation; concurrent repayments must not overpay.
+- Cash repayments must post to the open cash session and affect physical drawer reconciliation exactly once.
+- Mobile-money repayments count only after verified provider callbacks; client-side claims do not settle debt.
+- Consent and notification delivery state are separate from debt state. No WhatsApp reminders without appropriate consent.
+- No opaque credit scoring, hidden blacklist, Khan-issued lending, stored value or custody in this feature.
+- Any lending, funds custody, remittance or payment-system activity requires separate legal/regulatory review and licensed partners where applicable.
