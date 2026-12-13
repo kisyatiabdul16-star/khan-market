@@ -855,6 +855,23 @@ footer {
 .fulfillment-task-card button{margin-top:10px;border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#176b45,#0d5033);color:#fff;font-weight:700;cursor:pointer;min-height:42px}
 .fulfillment-task-card button:focus-visible{outline:3px solid #d6aa42;outline-offset:3px}
 .fulfillment-task-card button:disabled{opacity:.55;cursor:not-allowed}
+
+.seller-delivery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seller-delivery-heading h3{margin-top:0}
+#seller-delivery-create{border:1px solid var(--seller-line);border-radius:14px;padding:15px;margin:14px 0;background:var(--seller-surface)}
+#seller-delivery-create select,#seller-delivery-create input{width:100%;min-width:0;padding:10px;border:1px solid var(--seller-line);border-radius:9px;margin:5px 0 12px}
+.seller-delivery-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.seller-delivery-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid var(--seller-line)}
+.seller-delivery-line span{flex:1 1 180px}
+.seller-delivery-line input[type=number]{width:90px;margin:0}
+.seller-delivery-card{border:1px solid var(--seller-line);border-radius:14px;padding:14px;margin:12px 0;background:var(--seller-surface)}
+.seller-delivery-card h4{margin:0 0 8px}
+.seller-delivery-card p{margin:6px 0;overflow-wrap:anywhere}
+.seller-delivery-card button{margin:8px 6px 0 0}
+.seller-delivery-proof{border-top:1px solid var(--seller-line);margin-top:12px;padding-top:12px;display:grid;gap:8px}
+.seller-delivery-proof input,.seller-delivery-proof select{max-width:100%;padding:9px;border:1px solid var(--seller-line);border-radius:8px}
+@media(max-width:600px){.seller-delivery-heading>*{width:100%}.seller-delivery-fields{grid-template-columns:1fr}}
+
 </style>
 
 </head>
@@ -4498,6 +4515,202 @@ let currentLanguage =
 
 const translations = {
   sw: {
+        deliveryPanelTitle: "🚚 Usimamizi wa delivery",
+    deliveryPanelIntro: "Fuatilia safari ya oda baada ya maandalizi ya ghala.",
+    deliveryLoading: "Inapakia delivery…",
+    deliveryLoadError: "Imeshindikana kupakia delivery: ",
+    deliveryEmpty: "Bado hakuna delivery zilizoundwa.",
+    deliveryCandidatesTitle: "Unda delivery ya oda iliyokamilika",
+    deliveryOrder: "Chagua oda",
+    deliveryProduct: "Bidhaa",
+    deliveryAvailable: "Kiasi kinachopatikana",
+    deliveryQuantity: "Kiasi cha kupeleka",
+    deliveryCreate: "Unda delivery",
+    deliveryCreateSuccess: "Delivery imeundwa.",
+    deliveryCreateError: "Imeshindikana kuunda delivery: ",
+    deliveryTrackingReference: "Namba ya ufuatiliaji",
+    deliveryTrackingUrl: "Kiungo cha ufuatiliaji (HTTPS)",
+    deliveryDriverName: "Jina la dereva/mtoa huduma",
+    deliveryNote: "Maelezo ya kukabidhi",
+    deliveryUpdate: "Sasisha hali",
+    deliveryProofTitle: "Thibitisha kupokelewa",
+    deliveryRecipient: "Jina la aliyepokea",
+    deliveryRelationship: "Uhusiano na mnunuzi",
+    deliveryMethod: "Njia ya uthibitisho",
+    deliveryPhoto: "Picha ya uthibitisho",
+    deliveryManualWitness: "Shahidi wa mkono",
+    deliveryWitnessName: "Jina la shahidi",
+    deliveryWitnessContact: "Simu ya shahidi (hiari)",
+    deliveryProofSubmit: "Rekodi uthibitisho",
+    deliveryProofSuccess: "Uthibitisho umehifadhiwa; delivery imewekwa delivered.",
+    deliveryProofError: "Imeshindikana kurekodi uthibitisho: ",
+    deliveryStatusPlanned: "Imepangwa",
+    deliveryStatusAssigned: "Imepangiwa mtoa huduma",
+    deliveryStatusHandedOver: "Imekabidhiwa",
+    deliveryStatusInTransit: "Ipo safarini",
+    deliveryStatusOutForDelivery: "Inaelekea kwa mpokeaji",
+    deliveryStatusFailed: "Imeshindikana kufikisha",
+    deliveryStatusReturned: "Imerudishwa",
+    deliveryStatusCancelled: "Imeghairiwa",
+    deliveryStatusDelivered: "Imefikishwa",
+    deliveryNoCandidates: "Hakuna oda iliyokamilika yenye bidhaa zilizobaki kupelekwa.",
+    deliveryTimeline: "Historia ya safari",
+    deliveryRefresh: "Onyesha upya",
+    deliveryMarkFailed: "Weka kuwa imeshindikana",
+    deliveryMarkReturned: "Weka kuwa imerudishwa",
+    deliveryCancel: "Ghairi delivery",
+    deliveryPhotoRequired: "Chagua picha ya uthibitisho.",
+    deliveryFileTooLarge: "Picha isizidi MB 5.",
+    deliveryPhotoType: "Tumia picha ya JPG, PNG au WebP.",
+    deliveryRecipientRequired: "Jaza jina la aliyepokea.",
+    deliveryWitnessRequired: "Jaza jina la shahidi.",
+        deliveryPanelTitle: "🚚 Delivery management",
+    deliveryPanelIntro: "Track orders after warehouse preparation.",
+    deliveryLoading: "Loading deliveries…",
+    deliveryLoadError: "Could not load deliveries: ",
+    deliveryEmpty: "No deliveries have been created yet.",
+    deliveryCandidatesTitle: "Create delivery for a completed order",
+    deliveryOrder: "Select order",
+    deliveryProduct: "Product",
+    deliveryAvailable: "Available quantity",
+    deliveryQuantity: "Quantity to deliver",
+    deliveryCreate: "Create delivery",
+    deliveryCreateSuccess: "Delivery created.",
+    deliveryCreateError: "Could not create delivery: ",
+    deliveryTrackingReference: "Tracking reference",
+    deliveryTrackingUrl: "Tracking URL (HTTPS)",
+    deliveryDriverName: "Driver / carrier name",
+    deliveryNote: "Handoff note",
+    deliveryUpdate: "Update status",
+    deliveryProofTitle: "Confirm delivery",
+    deliveryRecipient: "Recipient name",
+    deliveryRelationship: "Relationship to buyer",
+    deliveryMethod: "Confirmation method",
+    deliveryPhoto: "Photo evidence",
+    deliveryManualWitness: "Manual witness",
+    deliveryWitnessName: "Witness name",
+    deliveryWitnessContact: "Witness phone (optional)",
+    deliveryProofSubmit: "Record proof",
+    deliveryProofSuccess: "Proof saved; delivery marked delivered.",
+    deliveryProofError: "Could not record proof: ",
+    deliveryStatusPlanned: "Planned",
+    deliveryStatusAssigned: "Assigned",
+    deliveryStatusHandedOver: "Handed over",
+    deliveryStatusInTransit: "In transit",
+    deliveryStatusOutForDelivery: "Out for delivery",
+    deliveryStatusFailed: "Delivery failed",
+    deliveryStatusReturned: "Returned",
+    deliveryStatusCancelled: "Cancelled",
+    deliveryStatusDelivered: "Delivered",
+    deliveryNoCandidates: "No completed orders have fulfilled quantities available for delivery.",
+    deliveryTimeline: "Delivery timeline",
+    deliveryRefresh: "Refresh",
+    deliveryMarkFailed: "Mark failed",
+    deliveryMarkReturned: "Mark returned",
+    deliveryCancel: "Cancel delivery",
+    deliveryPhotoRequired: "Choose a proof photo.",
+    deliveryFileTooLarge: "Photo must be 5 MB or smaller.",
+    deliveryPhotoType: "Use a JPG, PNG or WebP image.",
+    deliveryRecipientRequired: "Enter the recipient name.",
+    deliveryWitnessRequired: "Enter the witness name.",
+        deliveryPanelTitle: "🚚 Gestion des livraisons",
+    deliveryPanelIntro: "Suivez les commandes après leur préparation en entrepôt.",
+    deliveryLoading: "Chargement des livraisons…",
+    deliveryLoadError: "Impossible de charger les livraisons : ",
+    deliveryEmpty: "Aucune livraison créée pour le moment.",
+    deliveryCandidatesTitle: "Créer une livraison pour une commande terminée",
+    deliveryOrder: "Choisir une commande",
+    deliveryProduct: "Produit",
+    deliveryAvailable: "Quantité disponible",
+    deliveryQuantity: "Quantité à livrer",
+    deliveryCreate: "Créer la livraison",
+    deliveryCreateSuccess: "Livraison créée.",
+    deliveryCreateError: "Impossible de créer la livraison : ",
+    deliveryTrackingReference: "Référence de suivi",
+    deliveryTrackingUrl: "Lien de suivi (HTTPS)",
+    deliveryDriverName: "Nom du livreur / transporteur",
+    deliveryNote: "Note de remise",
+    deliveryUpdate: "Mettre à jour le statut",
+    deliveryProofTitle: "Confirmer la livraison",
+    deliveryRecipient: "Nom du destinataire",
+    deliveryRelationship: "Lien avec l’acheteur",
+    deliveryMethod: "Méthode de confirmation",
+    deliveryPhoto: "Photo de preuve",
+    deliveryManualWitness: "Témoin manuel",
+    deliveryWitnessName: "Nom du témoin",
+    deliveryWitnessContact: "Téléphone du témoin (facultatif)",
+    deliveryProofSubmit: "Enregistrer la preuve",
+    deliveryProofSuccess: "Preuve enregistrée ; livraison marquée comme livrée.",
+    deliveryProofError: "Impossible d’enregistrer la preuve : ",
+    deliveryStatusPlanned: "Planifiée",
+    deliveryStatusAssigned: "Attribuée",
+    deliveryStatusHandedOver: "Remise au transporteur",
+    deliveryStatusInTransit: "En transit",
+    deliveryStatusOutForDelivery: "En cours de livraison",
+    deliveryStatusFailed: "Échec de livraison",
+    deliveryStatusReturned: "Retournée",
+    deliveryStatusCancelled: "Annulée",
+    deliveryStatusDelivered: "Livrée",
+    deliveryNoCandidates: "Aucune commande terminée ne dispose de quantités à livrer.",
+    deliveryTimeline: "Historique de livraison",
+    deliveryRefresh: "Actualiser",
+    deliveryMarkFailed: "Marquer comme échec",
+    deliveryMarkReturned: "Marquer comme retournée",
+    deliveryCancel: "Annuler la livraison",
+    deliveryPhotoRequired: "Choisissez une photo de preuve.",
+    deliveryFileTooLarge: "La photo ne doit pas dépasser 5 Mo.",
+    deliveryPhotoType: "Utilisez une image JPG, PNG ou WebP.",
+    deliveryRecipientRequired: "Saisissez le nom du destinataire.",
+    deliveryWitnessRequired: "Saisissez le nom du témoin.",
+        deliveryPanelTitle: "🚚 إدارة التوصيل",
+    deliveryPanelIntro: "تتبّع الطلبات بعد تجهيزها في المستودع.",
+    deliveryLoading: "جارٍ تحميل عمليات التوصيل…",
+    deliveryLoadError: "تعذّر تحميل عمليات التوصيل: ",
+    deliveryEmpty: "لم يتم إنشاء عمليات توصيل بعد.",
+    deliveryCandidatesTitle: "إنشاء توصيل لطلب مكتمل",
+    deliveryOrder: "اختر الطلب",
+    deliveryProduct: "المنتج",
+    deliveryAvailable: "الكمية المتاحة",
+    deliveryQuantity: "الكمية المراد توصيلها",
+    deliveryCreate: "إنشاء التوصيل",
+    deliveryCreateSuccess: "تم إنشاء التوصيل.",
+    deliveryCreateError: "تعذّر إنشاء التوصيل: ",
+    deliveryTrackingReference: "مرجع التتبع",
+    deliveryTrackingUrl: "رابط التتبع (HTTPS)",
+    deliveryDriverName: "اسم السائق / شركة التوصيل",
+    deliveryNote: "ملاحظة التسليم",
+    deliveryUpdate: "تحديث الحالة",
+    deliveryProofTitle: "تأكيد التسليم",
+    deliveryRecipient: "اسم المستلم",
+    deliveryRelationship: "صلة المستلم بالمشتري",
+    deliveryMethod: "طريقة التأكيد",
+    deliveryPhoto: "صورة إثبات",
+    deliveryManualWitness: "شاهد يدوي",
+    deliveryWitnessName: "اسم الشاهد",
+    deliveryWitnessContact: "هاتف الشاهد (اختياري)",
+    deliveryProofSubmit: "تسجيل الإثبات",
+    deliveryProofSuccess: "تم حفظ الإثبات ووضع حالة التوصيل كمُسلّم.",
+    deliveryProofError: "تعذّر تسجيل الإثبات: ",
+    deliveryStatusPlanned: "مخطط",
+    deliveryStatusAssigned: "مُعيّن",
+    deliveryStatusHandedOver: "تم التسليم للناقل",
+    deliveryStatusInTransit: "في الطريق",
+    deliveryStatusOutForDelivery: "خرج للتسليم",
+    deliveryStatusFailed: "فشل التسليم",
+    deliveryStatusReturned: "مُعاد",
+    deliveryStatusCancelled: "ملغى",
+    deliveryStatusDelivered: "تم التسليم",
+    deliveryNoCandidates: "لا توجد طلبات مكتملة بكميات متبقية للتوصيل.",
+    deliveryTimeline: "سجل التوصيل",
+    deliveryRefresh: "تحديث",
+    deliveryMarkFailed: "تحديد كفشل",
+    deliveryMarkReturned: "تحديد كمرتجع",
+    deliveryCancel: "إلغاء التوصيل",
+    deliveryPhotoRequired: "اختر صورة إثبات.",
+    deliveryFileTooLarge: "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
+    deliveryPhotoType: "استخدم صورة JPG أو PNG أو WebP.",
+    deliveryRecipientRequired: "أدخل اسم المستلم.",
+    deliveryWitnessRequired: "أدخل اسم الشاهد.",
     fulfillmentQueueTitle: "📦 Kazi za kutimiza oda",
     fulfillmentQueueIntro: "Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.",
     fulfillmentQueueLoading: "Inapakia kazi za ghala…",
@@ -7708,6 +7921,26 @@ loadProducts();
   <p data-i18n="fulfillmentQueueIntro">Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.</p>
   <div id="seller-fulfillment-queue" aria-live="polite"></div>
 </div>
+<div id="seller-delivery-panel" class="seller-card" hidden>
+  <div class="seller-delivery-heading">
+    <div><h3 data-i18n="deliveryPanelTitle">🚚 Usimamizi wa delivery</h3><p data-i18n="deliveryPanelIntro">Fuatilia safari ya oda baada ya maandalizi ya ghala.</p></div>
+    <button type="button" id="seller-delivery-refresh" class="seller-button" data-i18n="deliveryRefresh">Onyesha upya</button>
+  </div>
+  <div id="seller-delivery-create" hidden>
+    <h4 data-i18n="deliveryCandidatesTitle">Unda delivery ya oda iliyokamilika</h4>
+    <label for="seller-delivery-order" data-i18n="deliveryOrder">Chagua oda</label>
+    <select id="seller-delivery-order"></select>
+    <div id="seller-delivery-candidates"></div>
+    <div class="seller-delivery-fields">
+      <label><span data-i18n="deliveryTrackingReference">Namba ya ufuatiliaji</span><input id="seller-delivery-tracking-reference" maxlength="160"></label>
+      <label><span data-i18n="deliveryTrackingUrl">Kiungo cha ufuatiliaji (HTTPS)</span><input id="seller-delivery-tracking-url" type="url" placeholder="https://"></label>
+      <label><span data-i18n="deliveryDriverName">Jina la dereva/mtoa huduma</span><input id="seller-delivery-driver" maxlength="120"></label>
+      <label><span data-i18n="deliveryNote">Maelezo ya kukabidhi</span><input id="seller-delivery-note" maxlength="1000"></label>
+    </div>
+    <button type="button" id="seller-delivery-create-button" class="seller-button seller-button-primary" data-i18n="deliveryCreate">Unda delivery</button>
+  </div>
+  <div id="seller-delivery-list" aria-live="polite"></div>
+</div>
     </div>
 
   </div>
@@ -7797,6 +8030,143 @@ async function loadSellerFulfillmentQueue() {
   });
 }
 
+async function loadSellerDeliveryPanel() {
+  const panel=document.getElementById("seller-delivery-panel");
+  const list=document.getElementById("seller-delivery-list");
+  const createPanel=document.getElementById("seller-delivery-create");
+  const storeId=document.getElementById("seller-store-select")?.value;
+  if(!panel||!list||!createPanel)return;
+  const role=sellerCurrentStoreRole;
+  const canManage=role==="owner"||role==="inventory_manager";
+  const canView=canManage||role==="warehouse_staff";
+  panel.hidden=!storeId||!canView;
+  createPanel.hidden=!canManage;
+  if(!storeId||!canView)return;
+  list.textContent=t("deliveryLoading");
+  const {data,error}=await supabaseClient.rpc("seller_get_order_deliveries",{p_store_id:storeId});
+  if(error){list.textContent=t("deliveryLoadError")+error.message;return;}
+  list.replaceChildren();
+  const deliveries=Array.isArray(data)?data:[];
+  const statusKey={planned:"deliveryStatusPlanned",assigned:"deliveryStatusAssigned",handed_over:"deliveryStatusHandedOver",in_transit:"deliveryStatusInTransit",out_for_delivery:"deliveryStatusOutForDelivery",delivery_failed:"deliveryStatusFailed",returned:"deliveryStatusReturned",cancelled:"deliveryStatusCancelled",delivered:"deliveryStatusDelivered"};
+  const addText=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value??"";parent.appendChild(el);return el;};
+  if(!deliveries.length)addText(list,"p",t("deliveryEmpty"));
+  for(const delivery of deliveries){
+    const card=document.createElement("article");card.className="seller-delivery-card";
+    addText(card,"h4","#"+delivery.order_id+" · "+t(statusKey[delivery.status]||"deliveryStatusPlanned"));
+    if(delivery.partner_name)addText(card,"p",delivery.partner_name);
+    if(delivery.tracking_reference)addText(card,"p",t("deliveryTrackingReference")+": "+delivery.tracking_reference);
+    if(delivery.tracking_url){const a=document.createElement("a");a.href=delivery.tracking_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=t("deliveryTrackingUrl");card.appendChild(a);}
+    (delivery.items||[]).forEach(item=>addText(card,"p",t("deliveryProduct")+": "+item.quantity));
+    const actions=document.createElement("div");
+    const update=async(nextStatus,button)=>{
+      button.disabled=true;
+      const {error:e}=await supabaseClient.rpc("seller_update_order_delivery_status",{p_delivery_id:delivery.id,p_new_status:nextStatus,p_request_id:crypto.randomUUID(),p_note:null,p_location_label:null});
+      if(e){alert(t("deliveryLoadError")+e.message);button.disabled=false;return;}
+      await loadSellerDeliveryPanel();
+    };
+    const addAction=(status,label)=>{
+      const button=document.createElement("button");button.type="button";button.className="seller-button";button.textContent=t(label);
+      button.addEventListener("click",()=>update(status,button));actions.appendChild(button);
+    };
+    if(["planned","assigned"].includes(delivery.status))addAction("handed_over","deliveryStatusHandedOver");
+    if(delivery.status==="handed_over")addAction("in_transit","deliveryStatusInTransit");
+    if(delivery.status==="in_transit")addAction("out_for_delivery","deliveryStatusOutForDelivery");
+    if(["handed_over","in_transit","out_for_delivery"].includes(delivery.status))addAction("delivery_failed","deliveryMarkFailed");
+    if(["delivery_failed","out_for_delivery"].includes(delivery.status))addAction("returned","deliveryMarkReturned");
+    if(["planned","assigned"].includes(delivery.status))addAction("cancelled","deliveryCancel");
+    card.appendChild(actions);
+    if(["in_transit","out_for_delivery","delivery_failed"].includes(delivery.status)){
+      const proof=document.createElement("div");proof.className="seller-delivery-proof";
+      addText(proof,"strong",t("deliveryProofTitle"));
+      const recipient=document.createElement("input");recipient.type="text";recipient.maxLength=120;recipient.placeholder=t("deliveryRecipient");proof.appendChild(recipient);
+      const relationship=document.createElement("input");relationship.type="text";relationship.maxLength=80;relationship.placeholder=t("deliveryRelationship");proof.appendChild(relationship);
+      const method=document.createElement("select");
+      [["photo","deliveryPhoto"],["manual_witness","deliveryManualWitness"]].forEach(pair=>{const o=document.createElement("option");o.value=pair[0];o.textContent=t(pair[1]);method.appendChild(o);});
+      proof.appendChild(method);
+      const file=document.createElement("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";proof.appendChild(file);
+      const witness=document.createElement("input");witness.type="text";witness.maxLength=120;witness.placeholder=t("deliveryWitnessName");witness.hidden=true;proof.appendChild(witness);
+      const witnessPhone=document.createElement("input");witnessPhone.type="tel";witnessPhone.maxLength=40;witnessPhone.placeholder=t("deliveryWitnessContact");witnessPhone.hidden=true;proof.appendChild(witnessPhone);
+      method.addEventListener("change",()=>{const manual=method.value==="manual_witness";file.hidden=manual;witness.hidden=!manual;witnessPhone.hidden=!manual;});
+      const submit=document.createElement("button");submit.type="button";submit.className="seller-button seller-button-primary";submit.textContent=t("deliveryProofSubmit");
+      submit.addEventListener("click",async()=>{
+        if(recipient.value.trim().length<2){alert(t("deliveryRecipientRequired"));return;}
+        if(method.value==="manual_witness"&&witness.value.trim().length<2){alert(t("deliveryWitnessRequired"));return;}
+        submit.disabled=true;
+        let evidencePath=null;
+        if(method.value==="photo"){
+          const photo=file.files?.[0];
+          if(!photo){alert(t("deliveryPhotoRequired"));submit.disabled=false;return;}
+          if(photo.size>5242880){alert(t("deliveryFileTooLarge"));submit.disabled=false;return;}
+          if(!["image/jpeg","image/png","image/webp"].includes(photo.type)){alert(t("deliveryPhotoType"));submit.disabled=false;return;}
+          const ext=photo.type==="image/jpeg"?"jpg":photo.type==="image/png"?"png":"webp";
+          evidencePath=storeId+"/"+delivery.id+"/"+crypto.randomUUID()+"."+ext;
+          const {error:uploadError}=await supabaseClient.storage.from("khan-delivery-proofs").upload(evidencePath,photo,{contentType:photo.type,upsert:false});
+          if(uploadError){alert(t("deliveryProofError")+uploadError.message);submit.disabled=false;return;}
+        }
+        const {error:proofError}=await supabaseClient.rpc("seller_record_order_delivery_proof",{p_delivery_id:delivery.id,p_request_id:crypto.randomUUID(),p_recipient_name:recipient.value.trim(),p_recipient_relationship:relationship.value.trim()||null,p_confirmation_method:method.value,p_evidence_object_path:evidencePath,p_confirmation_reference:null,p_witness_name:method.value==="manual_witness"?witness.value.trim():null,p_witness_contact:method.value==="manual_witness"?witnessPhone.value.trim()||null:null});
+        if(proofError){alert(t("deliveryProofError")+proofError.message);submit.disabled=false;return;}
+        alert(t("deliveryProofSuccess"));await loadSellerDeliveryPanel();
+      });
+      proof.appendChild(submit);card.appendChild(proof);
+    }
+    if(delivery.proof){
+      addText(card,"p",t("deliveryRecipient")+": "+delivery.proof.recipient_name);
+      if(delivery.proof.evidence_object_path){
+        const {data:signed,error:signedError}=await supabaseClient.storage.from("khan-delivery-proofs").createSignedUrl(delivery.proof.evidence_object_path,60);
+        if(!signedError&&signed?.signedUrl){const link=document.createElement("a");link.href=signed.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent=t("deliveryPhoto");card.appendChild(link);}
+      }
+    }
+    if(delivery.events?.length){
+      const details=document.createElement("details");addText(details,"summary",t("deliveryTimeline"));
+      delivery.events.forEach(event=>addText(details,"p",(event.to_status||event.event_type)+(event.note?" · "+event.note:"")));
+      card.appendChild(details);
+    }
+    list.appendChild(card);
+  }
+  if(canManage){
+    const {data:candidates,error:candidatesError}=await supabaseClient.rpc("seller_get_delivery_candidates",{p_store_id:storeId});
+    const orderSelect=document.getElementById("seller-delivery-order");
+    const itemBox=document.getElementById("seller-delivery-candidates");
+    const createButton=document.getElementById("seller-delivery-create-button");
+    orderSelect.replaceChildren();itemBox.replaceChildren();
+    if(candidatesError){itemBox.textContent=t("deliveryLoadError")+candidatesError.message;createButton.disabled=true;return;}
+    const rows=Array.isArray(candidates)?candidates:[];
+    const orderIds=[...new Set(rows.map(row=>String(row.order_id)))];
+    if(!orderIds.length){addText(itemBox,"p",t("deliveryNoCandidates"));createButton.disabled=true;}
+    else{
+      createButton.disabled=false;
+      orderIds.forEach(id=>{const option=document.createElement("option");option.value=id;option.textContent="#"+id;orderSelect.appendChild(option);});
+      const renderLines=()=>{
+        itemBox.replaceChildren();
+        rows.filter(row=>String(row.order_id)===orderSelect.value).forEach(row=>{
+          const line=document.createElement("label");line.className="seller-delivery-line";
+          const check=document.createElement("input");check.type="checkbox";check.dataset.allocationId=row.allocation_id;
+          const title=document.createElement("span");title.textContent=(row.product_name||t("deliveryProduct"))+" · "+t("deliveryAvailable")+": "+row.available_quantity;
+          const quantity=document.createElement("input");quantity.type="number";quantity.min="1";quantity.max=String(row.available_quantity);quantity.value="1";quantity.dataset.quantityFor=row.allocation_id;
+          line.append(check,title,quantity);itemBox.appendChild(line);
+        });
+      };
+      orderSelect.onchange=renderLines;renderLines();
+    }
+    createButton.onclick=async()=>{
+      const selected=[...itemBox.querySelectorAll('input[type="checkbox"]:checked')].map(check=>{
+        const input=itemBox.querySelector('input[data-quantity-for="'+check.dataset.allocationId+'"]');
+        return {allocation_id:check.dataset.allocationId,quantity:Number(input?.value)};
+      });
+      if(!selected.length||selected.some(item=>!Number.isInteger(item.quantity)||item.quantity<=0)){alert(t("deliveryNoCandidates"));return;}
+      const trackingUrl=document.getElementById("seller-delivery-tracking-url").value.trim();
+      if(trackingUrl&&!trackingUrl.startsWith("https://")){alert(t("deliveryCreateError")+"HTTPS URL required");return;}
+      createButton.disabled=true;
+      const {error:createError}=await supabaseClient.rpc("seller_create_order_delivery",{p_store_id:storeId,p_order_id:Number(orderSelect.value),p_items:selected,p_request_id:crypto.randomUUID(),p_partner_id:null,p_tracking_reference:document.getElementById("seller-delivery-tracking-reference").value.trim()||null,p_tracking_url:trackingUrl||null,p_driver_name:document.getElementById("seller-delivery-driver").value.trim()||null,p_driver_phone:null,p_dispatch_note:document.getElementById("seller-delivery-note").value.trim()||null,p_estimated_delivery_at:null});
+      if(createError){alert(t("deliveryCreateError")+createError.message);createButton.disabled=false;return;}
+      alert(t("deliveryCreateSuccess"));
+      ["seller-delivery-tracking-reference","seller-delivery-tracking-url","seller-delivery-driver","seller-delivery-note"].forEach(id=>document.getElementById(id).value="");
+      await loadSellerDeliveryPanel();
+    };
+  }
+}
+document.getElementById("seller-delivery-refresh")?.addEventListener("click",loadSellerDeliveryPanel);
+
 let sellerCurrentStoreRole = null;
 
 async function applySellerStoreRoleAccess(storeId) {
@@ -7818,7 +8188,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
     return { role: null, isOwner: false };
   }
 
@@ -7865,6 +8235,7 @@ async function applySellerStoreRoleAccess(storeId) {
   setHidden(orderManagerIds, !canManageOrders);
   setHidden(["seller-location-management"], !canManageLocations);
   setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
+  setHidden(["seller-delivery-panel"], !canProcessFulfillment);
   setHidden(["transfer-create-card"], !isOwner && role === "auditor");
 
   if (typeof renderSellerInventory === "function" && canViewInventory) {
@@ -7919,6 +8290,7 @@ async function loadSellerStores() {
   await loadSellerInvitations();
   await loadSellerTeam();
   await loadSellerFulfillmentQueue();
+  await loadSellerDeliveryPanel();
 }
 
 async function loadSellerInvitations() {
@@ -8308,6 +8680,7 @@ document.getElementById("seller-store-select").addEventListener("change", async 
   loadSellerTeam();
   loadSellerOrders();
   loadSellerFulfillmentQueue();
+  loadSellerDeliveryPanel();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
