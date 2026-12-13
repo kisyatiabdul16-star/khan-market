@@ -3848,6 +3848,8 @@ async function loadSellerProducts() {
     // store's role before loading its inventory so team members can work in
     // their assigned store without broadening the query to unrelated stores.
     const access = await applySellerStoreRoleAccess(selectedStoreId);
+    if (access.error) throw access.error;
+
     const canViewInventory =
       access.isOwner ||
       ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(access.role);
@@ -3931,8 +3933,10 @@ loadSellerTransferForm();
   } catch (error) {
     console.error("SELLER INVENTORY ERROR:", error);
 
-    container.textContent =
-      t("inventoryLoadError") + " " + (error.message || "");
+    const errorMessage = t("inventoryLoadError") + " " + (error.message || "");
+    container.textContent = errorMessage;
+    const storeMessage = document.getElementById("seller-store-message");
+    if (storeMessage) storeMessage.textContent = errorMessage;
   }
 }
 
@@ -9775,7 +9779,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-pos-panel"], true);
-    return { role: null, isOwner: false };
+    return { role: null, isOwner: false, error: authError || new Error("AUTH_REQUIRED") };
   }
 
   const { data: store, error: storeError } = await supabaseClient
@@ -9792,18 +9796,20 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management", "seller-pos-panel"], true);
-    return { role: null, isOwner: false };
+    return { role: null, isOwner: false, error: storeError || new Error("STORE_NOT_FOUND_OR_ACCESS_DENIED") };
   }
 
   const isOwner = store.owner_id === authData.user.id;
   let role = isOwner ? "owner" : null;
+  let accessError = null;
 
   if (!isOwner) {
     const { data: membership, error: membershipError } = await supabaseClient
       .from("store_members").select("role")
       .eq("store_id", storeId).eq("user_id", authData.user.id)
       .eq("status", "active").maybeSingle();
-    if (!membershipError) role = membership?.role || null;
+    if (membershipError) accessError = membershipError;
+    else role = membership?.role || null;
   }
 
   const canManageOrders = isOwner || role === "inventory_manager";
@@ -9836,7 +9842,7 @@ async function applySellerStoreRoleAccess(storeId) {
   // flashes empty zero-count cards and can mislead sellers during loading.
   // loadSellerProducts() renders inventory only after all required reads succeed.
 
-  return { role, isOwner };
+  return { role, isOwner, error: accessError };
 }
 
 async function loadSellerStores() {
