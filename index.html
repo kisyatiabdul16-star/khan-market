@@ -6992,6 +6992,10 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
     loadSellerReports();
     loadSellerWallet();
   }
+  if (typeof loadSellerDeliveryPanel === "function" &&
+      !document.getElementById("seller-delivery-panel")?.hidden) {
+    loadSellerDeliveryPanel();
+  }
 }
 
 setLanguage(currentLanguage);
@@ -8198,6 +8202,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
     return { role: null, isOwner: false };
   }
 
