@@ -29,20 +29,6 @@ begin
     raise exception 'DELIVERY_EVENT_FIELD_TOO_LONG';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text,0));
-
-  select e.metadata->>'payload_hash', e.to_status
-    into v_existing_hash,v_existing_status
-  from private.order_delivery_events e
-  where e.request_id=p_request_id
-  limit 1;
-
-  v_hash:=md5(jsonb_build_object('delivery_id',p_delivery_id,'new_status',p_new_status,'note',p_note,'location',p_location_label)::text);
-  if v_existing_hash is not null then
-    if v_existing_hash is distinct from v_hash then raise exception 'DELIVERY_REQUEST_ID_PAYLOAD_MISMATCH'; end if;
-    return v_existing_status;
-  end if;
-
   select d.store_id,d.order_id,d.status
     into v_store_id,v_order_id,v_old_status
   from private.order_deliveries d
@@ -52,6 +38,18 @@ begin
   if not found then raise exception 'DELIVERY_NOT_FOUND'; end if;
   if not private.store_has_permission(v_store_id,'delivery.handoff') then
     raise exception 'DELIVERY_HANDOFF_PERMISSION_REQUIRED';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_store_id::text || ':' || p_request_id::text,0));
+  select e.metadata->>'payload_hash',e.to_status
+    into v_existing_hash,v_existing_status
+  from private.order_delivery_events e
+  where e.store_id=v_store_id and e.request_id=p_request_id;
+
+  v_hash:=md5(jsonb_build_object('delivery_id',p_delivery_id,'new_status',p_new_status,'note',p_note,'location',p_location_label)::text);
+  if v_existing_hash is not null then
+    if v_existing_hash is distinct from v_hash then raise exception 'DELIVERY_REQUEST_ID_PAYLOAD_MISMATCH'; end if;
+    return v_existing_status;
   end if;
 
   if not (
