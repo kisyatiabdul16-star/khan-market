@@ -285,3 +285,34 @@ jobs:
 
           print("Checkout, fulfillment, wallet translations, protected order lifecycle and order-output escaping guardrails found.")
           PY
+
+      - name: Prevent language dictionary initialization regressions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          dictionary_start = html.find("const translations =")
+          translator_start = html.find("function t(", dictionary_start)
+          if dictionary_start < 0 or translator_start < 0:
+              raise SystemExit("Language dictionary or translator function is missing")
+
+          dictionary = html[dictionary_start:translator_start]
+          if re.search(r":\\s*t\\s*\\(", dictionary):
+              raise SystemExit("Translation dictionary must not call t() while it is initializing")
+
+          language_init = html.find("setLanguage(currentLanguage)")
+          if language_init < translator_start:
+              raise SystemExit("Initial language application must run after dictionary initialization")
+
+          setter_start = html.find("function setLanguage(")
+          setter_end = html.find("\\n}\\n", setter_start)
+          if setter_start < 0 or setter_end < 0:
+              raise SystemExit("setLanguage function could not be located")
+          setter = html[setter_start:setter_end]
+          if setter.count('[data-i18n-placeholder]') != 1:
+              raise SystemExit("Placeholder translations must be applied exactly once")
+
+          print("Language dictionary initialization, startup ordering and placeholder pass validated.")
+          PY
