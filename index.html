@@ -7007,7 +7007,6 @@ const stock = stockInput === ""
   const message = document.getElementById("product-message");
 if (
   !storeId ||
-  !storeId ||
   !name ||
   !category ||
   !Number.isSafeInteger(lowStockThreshold) ||
@@ -7035,6 +7034,18 @@ if (
     return;
 }
   
+  const imageFiles = Array.from(document.getElementById("product-images").files);
+  if (
+    imageFiles.length > 6 ||
+    imageFiles.some(file =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    )
+  ) {
+    message.textContent = "Chagua picha 6 au chini (JPG, PNG, WebP), kila moja isizidi 5 MB.";
+    return;
+  }
+
   message.textContent = t("savingProduct");
 
   const { data: store, error: storeError } = await supabaseClient
@@ -7090,21 +7101,6 @@ if (productError) {
     return;
   }
 } 
-const imageFiles = Array.from(
-  document.getElementById("product-images").files
-);
-
-if (
-  imageFiles.length > 6 ||
-  imageFiles.some(file =>
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size > 5 * 1024 * 1024
-  )
-) {
-  message.textContent = "Chagua picha 6 au chini (JPG, PNG, WebP), kila moja isizidi 5 MB.";
-  return;
-}
-
 const savedImages = [];
 
 for (const file of imageFiles) {
