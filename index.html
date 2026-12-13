@@ -2410,6 +2410,7 @@ async function loadSellerTransfers() {
         .select(`
           id,
           store_id,
+          submitted_by,
           source_location_id,
           destination_location_id,
           status,
@@ -2520,12 +2521,29 @@ async function loadSellerTransfers() {
           transfer.destination_location_id
         }`;
 
-      card.append(
-        title,
-        status,
-        source,
-        destination
-      );
+      card.append(title, status, source, destination);
+
+      const addAction = (label, handler, color) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.style.background = color || "#075e3b";
+        button.addEventListener("click", () => handler(transfer.id));
+        card.appendChild(button);
+      };
+
+      if (transfer.status === "requested" && transfer.submitted_by !== userData.user.id) {
+        addAction(t("transferApprove"), approveSellerTransfer, "#166534");
+      }
+      if (transfer.status === "approved") {
+        addAction(t("transferDispatch"), dispatchSellerTransfer, "#1d4ed8");
+      }
+      if (["in_transit", "partially_received"].includes(transfer.status)) {
+        addAction(t("transferReceive"), receiveSellerTransfer, "#0f766e");
+      }
+      if (["draft", "requested", "approved"].includes(transfer.status)) {
+        addAction(t("transferCancel"), cancelSellerTransfer, "#b91c1c");
+      }
 
       if (transfer.notes) {
         const notes = document.createElement("p");
@@ -2545,6 +2563,175 @@ async function loadSellerTransfers() {
     history.textContent =
       t("transferError") +
       (error?.message ? " " + error.message : "");
+  }
+}
+
+async function approveSellerTransfer(transferId) {
+  if (!confirm(t("transferApprove") + "?")) return;
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_approve_inventory_transfer", {
+      p_transfer_id: transferId
+    });
+    if (error) throw error;
+    if (!data?.length || !["approved", "in_transit", "partially_received", "received"].includes(data[0].transfer_status)) {
+      throw new Error("TRANSFER_APPROVAL_NOT_CONFIRMED");
+    }
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER APPROVAL ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function dispatchSellerTransfer(transferId) {
+  try {
+    const { data: items, error: itemsError } = await supabaseClient
+      .from("inventory_transfer_items")
+      .select("product_id, requested_quantity, shipped_quantity")
+      .eq("transfer_id", transferId)
+      .order("product_id");
+    if (itemsError) throw itemsError;
+    if (!items?.length) throw new Error("TRANSFER_HAS_NO_ITEMS");
+
+    const payload = [];
+    for (const item of items) {
+      const remaining = Number(item.requested_quantity) - Number(item.shipped_quantity || 0);
+      if (remaining <= 0) continue;
+      const raw = prompt(t("transferQuantity") + " · Product #" + item.product_id, String(remaining));
+      if (raw === null) return;
+      const quantity = Number(raw);
+      if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > remaining) {
+        throw new Error("INVALID_DISPATCH_QUANTITY");
+      }
+      if (quantity > 0) payload.push({ product_id: item.product_id, quantity });
+    }
+    if (!payload.length) throw new Error("DISPATCH_QUANTITY_REQUIRED");
+
+    const reference = prompt(t("transferReference"), "") || null;
+    const notes = prompt(t("transferNotes"), "") || null;
+    const { data, error } = await supabaseClient.rpc("seller_dispatch_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_items: payload,
+      p_dispatch_reference: reference,
+      p_notes: notes
+    });
+    if (error) throw error;
+    if (!data?.length) throw new Error("TRANSFER_DISPATCH_NOT_CONFIRMED");
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER DISPATCH ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function receiveSellerTransfer(transferId) {
+  try {
+    const [dispatchResult, receiptResult] = await Promise.all([
+      supabaseClient.from("inventory_transfer_dispatch_items")
+        .select("id, product_id, shipped_quantity")
+        .eq("transfer_id", transferId)
+        .order("product_id"),
+      supabaseClient.from("inventory_transfer_receipt_items")
+        .select("dispatch_item_id, good_quantity, damaged_quantity, lost_quantity")
+        .eq("transfer_id", transferId)
+    ]);
+    if (dispatchResult.error) throw dispatchResult.error;
+    if (receiptResult.error) throw receiptResult.error;
+    if (!dispatchResult.data?.length) throw new Error("DISPATCH_ITEMS_NOT_FOUND");
+
+    const receivedByDispatch = new Map();
+    (receiptResult.data || []).forEach(row => {
+      const current = receivedByDispatch.get(row.dispatch_item_id) || 0;
+      receivedByDispatch.set(row.dispatch_item_id, current +
+        Number(row.good_quantity || 0) +
+        Number(row.damaged_quantity || 0) +
+        Number(row.lost_quantity || 0));
+    });
+
+    const payload = [];
+    for (const item of dispatchResult.data) {
+      const remaining = Number(item.shipped_quantity) -
+        (receivedByDispatch.get(item.id) || 0);
+      if (remaining <= 0) continue;
+
+      const goodRaw = prompt(t("transferGoodQuantity") + " · Product #" + item.product_id, String(remaining));
+      if (goodRaw === null) return;
+      const damagedRaw = prompt(t("transferDamagedQuantity") + " · Product #" + item.product_id, "0");
+      if (damagedRaw === null) return;
+      const lostRaw = prompt(t("transferLostQuantity") + " · Product #" + item.product_id, "0");
+      if (lostRaw === null) return;
+
+      const good = Number(goodRaw), damaged = Number(damagedRaw), lost = Number(lostRaw);
+      if (![good, damaged, lost].every(v => Number.isSafeInteger(v) && v >= 0) ||
+          good + damaged + lost > remaining || good + damaged + lost === 0) {
+        throw new Error("INVALID_RECEIPT_QUANTITIES");
+      }
+
+      let damageReason = null, lossReason = null;
+      if (damaged > 0) {
+        damageReason = prompt(t("transferDamageReason"), "");
+        if (!damageReason?.trim()) throw new Error("DAMAGE_REASON_REQUIRED");
+      }
+      if (lost > 0) {
+        lossReason = prompt(t("transferLossReason"), "");
+        if (!lossReason?.trim()) throw new Error("LOSS_REASON_REQUIRED");
+      }
+
+      payload.push({
+        dispatch_item_id: item.id,
+        good_quantity: good,
+        damaged_quantity: damaged,
+        lost_quantity: lost,
+        damage_reason: damageReason,
+        loss_reason: lossReason
+      });
+    }
+    if (!payload.length) throw new Error("NO_REMAINING_SHIPMENT_QUANTITY");
+
+    const reference = prompt(t("transferReference"), "") || null;
+    const notes = prompt(t("transferNotes"), "") || null;
+    const { data, error } = await supabaseClient.rpc("seller_receive_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_items: payload,
+      p_receipt_reference: reference,
+      p_notes: notes
+    });
+    if (error) throw error;
+    if (!data?.length) throw new Error("TRANSFER_RECEIPT_NOT_CONFIRMED");
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER RECEIPT ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function cancelSellerTransfer(transferId) {
+  const reason = prompt(t("transferCancel"), "");
+  if (!reason?.trim()) return;
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_cancel_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_reason: reason.trim()
+    });
+    if (error) throw error;
+    if (!data?.length || data[0].transfer_status !== "cancelled") {
+      throw new Error("TRANSFER_CANCELLATION_NOT_CONFIRMED");
+    }
+    alert(t("transferCancelled"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER CANCELLATION ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
   }
 }
 
@@ -4268,6 +4455,12 @@ transferAddItem: "Ongeza Bidhaa",
 transferRemoveItem: "Ondoa",
 transferSubmit: "Wasilisha Ombi la Uhamishaji",
 transferApprove: "Idhinisha Uhamishaji",
+transferCancel: "Ghairi Uhamishaji",
+transferGoodQuantity: "Idadi iliyopokelewa ikiwa salama",
+transferDamagedQuantity: "Idadi iliyoharibika",
+transferLostQuantity: "Idadi iliyopotea",
+transferDamageReason: "Sababu ya uharibifu",
+transferLossReason: "Sababu ya upotevu",
 transferDispatch: "Tuma Bidhaa",
 transferReceive: "Pokea Bidhaa",
 transferHistory: "Historia ya Uhamishaji",
@@ -4677,6 +4870,12 @@ transferAddItem: "Add Item",
 transferRemoveItem: "Remove",
 transferSubmit: "Submit Transfer",
 transferApprove: "Approve Transfer",
+transferCancel: "Cancel Transfer",
+transferGoodQuantity: "Good quantity received",
+transferDamagedQuantity: "Damaged quantity",
+transferLostQuantity: "Lost quantity",
+transferDamageReason: "Damage reason",
+transferLossReason: "Loss reason",
 transferDispatch: "Dispatch Transfer",
 transferReceive: "Receive Transfer",
 transferHistory: "Transfer History",
@@ -5085,6 +5284,12 @@ transferAddItem: "Ajouter un produit",
 transferRemoveItem: "Supprimer",
 transferSubmit: "Soumettre le transfert",
 transferApprove: "Approuver le transfert",
+transferCancel: "Annuler le transfert",
+transferGoodQuantity: "Quantité reçue en bon état",
+transferDamagedQuantity: "Quantité endommagée",
+transferLostQuantity: "Quantité perdue",
+transferDamageReason: "Motif du dommage",
+transferLossReason: "Motif de la perte",
 transferDispatch: "Expédier le transfert",
 transferReceive: "Réceptionner le transfert",
 transferHistory: "Historique des transferts",
@@ -5493,6 +5698,12 @@ transferAddItem: "إضافة منتج",
 transferRemoveItem: "إزالة",
 transferSubmit: "إرسال طلب النقل",
 transferApprove: "الموافقة على النقل",
+transferCancel: "إلغاء النقل",
+transferGoodQuantity: "الكمية المستلمة سليمة",
+transferDamagedQuantity: "الكمية التالفة",
+transferLostQuantity: "الكمية المفقودة",
+transferDamageReason: "سبب التلف",
+transferLossReason: "سبب الفقد",
 transferDispatch: "إرسال الشحنة",
 transferReceive: "استلام الشحنة",
 transferHistory: "سجل عمليات النقل",
