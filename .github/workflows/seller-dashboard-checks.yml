@@ -776,3 +776,58 @@ jobs:
               raise SystemExit("Delivery candidate projection must not expose buyer PII")
           print("Seller delivery UI, role visibility, four-language labels, proof upload and safe candidate projection validated.")
           PY
+
+      - name: Validate Seller Dashboard markup identity and language coverage
+        run: |
+          python3 - <<'PY'
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+
+          html = Path("index.html").read_text(encoding="utf-8")
+
+          class IdCollector(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if name == "id" and value:
+                          self.ids.append(value)
+
+          parser = IdCollector()
+          parser.feed(html)
+          duplicates = sorted(key for key, count in Counter(parser.ids).items() if count > 1)
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          markup_keys = set(re.findall(
+              r"""data-i18n(?:-placeholder|-aria-label)?=["']([^"']+)["']""",
+              html
+          ))
+          start = html.find("const translations =")
+          if start < 0:
+              raise SystemExit("Translation dictionary declaration is missing")
+          end = html.find("function t(", start)
+          if end < 0:
+              raise SystemExit("Translation helper is missing after dictionary")
+          dictionary = html[start:end]
+
+          locale_matches = list(re.finditer(r"(?m)^\s{2}(sw|en|fr|ar)\s*:\s*\{", dictionary))
+          locales = [match.group(1) for match in locale_matches]
+          if locales != ["sw", "en", "fr", "ar"]:
+              raise SystemExit("Expected exactly four translation dictionaries: sw, en, fr, ar")
+
+          missing = []
+          for index, locale_match in enumerate(locale_matches):
+              block_end = locale_matches[index + 1].start() if index + 1 < len(locale_matches) else len(dictionary)
+              locale_block = dictionary[locale_match.end():block_end]
+              for key in sorted(markup_keys):
+                  if not re.search(r"(?m)^\s*" + re.escape(key) + r"\s*:", locale_block):
+                      missing.append(f"{locale_match.group(1)}:{key}")
+          if missing:
+              raise SystemExit("Seller Dashboard translation coverage failed — missing: " + ", ".join(missing))
+
+          print(f"Validated {len(parser.ids)} unique HTML IDs and {len(markup_keys)} markup keys in each of Sw/En/Fr/Ar.")
+          PY
