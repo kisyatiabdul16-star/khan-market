@@ -476,8 +476,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = (
               "let sellerCurrentStoreRole = null",
-              'const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role)',
-              'setHidden(["seller-products"], !canViewInventory)',
+              'const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(role)',
+              'setHidden(["seller-products"], !canViewInventory || role === "cashier")',
               'const canEditProducts = sellerCurrentStoreRole === "owner"',
               'canEditProducts || sellerCurrentStoreRole === "inventory_manager"',
               'onclick="openStockMovementHistory(${productId})"',
@@ -856,12 +856,13 @@ jobs:
           required = (
               'const selectedStoreId = document.getElementById("seller-store-select")?.value || "";',
               "const access = await applySellerStoreRoleAccess(selectedStoreId);",
-              '["inventory_manager", "warehouse_staff", "auditor"].includes(access.role)',
+              '["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(access.role)',
               "const storeIds = [selectedStoreId];",
               "else if (stores.length)",
               "await loadSellerStores();",
               "await loadSellerProducts();",
               "await loadSellerArchivedProducts();",
+              "await loadSellerPosPanel();",
           )
           for item in required:
               if item not in html:
@@ -896,7 +897,11 @@ jobs:
           for item in (
               'setHidden(ownerNavIds, !isOwner)',
               'seller-nav-product-create',
-              'setHidden(inventoryNavIds, !canViewInventory)',
+              'setHidden(inventoryNavIds, !canViewInventory || role === "cashier")',
+              'setHidden(["seller-products"], !canViewInventory || role === "cashier")',
+              'setHidden(["seller-nav-pos"], !canUsePOS)',
+              'setHidden(["seller-pos-panel"], !canUsePOS)',
+              'setHidden(["seller-nav-procurement"], !canUseProcurement)',
               'setHidden(orderNavIds, !canManageOrders)',
               'setHidden(warehouseNavIds, !canProcessFulfillment)',
               'setHidden(locationNavIds, !canManageLocations)',
@@ -1310,4 +1315,75 @@ jobs:
               if item not in migration:
                   raise SystemExit("Cashier receipt ownership contract missing: " + item)
           print("Validated cashier receipt reads are restricted to receipts created by that cashier.")
+          PY
+
+      - name: Validate POS draft recovery and one-draft guard
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/20261213184000_pos_draft_recovery.sql").read_text(encoding="utf-8")
+          required = (
+              "business_sales_one_draft_per_session",
+              "WHERE status='draft'",
+              "public.seller_get_open_pos_draft",
+              "s.opened_by=v_user AND s.status='open'",
+              "private.store_has_permission(v_session.store_id,'sales.create')",
+              "'lines'",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+              "SECURITY DEFINER",
+              "SET search_path = ''",
+              "auth.uid()",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("POS draft recovery contract missing: " + item)
+          print("Validated one-draft-per-session and owner-of-session-only draft recovery.")
+          PY
+
+      - name: Validate Seller Dashboard POS role gating and RPC wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              'id="seller-nav-pos"',
+              'id="seller-pos-panel"',
+              'id="pos-open-session-button"',
+              'id="pos-create-draft-button"',
+              'id="pos-complete-sale-button"',
+              'id="pos-cancel-draft-button"',
+              'id="pos-close-session-button"',
+              'seller_get_open_cash_session',
+              'seller_get_open_pos_draft',
+              'seller_list_pos_sales',
+              'seller_open_cash_session',
+              'seller_create_pos_sale',
+              'seller_complete_pos_cash_sale',
+              'seller_cancel_pos_sale_draft',
+              'seller_close_cash_session',
+              'seller_get_pos_receipt',
+              'const canUsePOS = isOwner || ["inventory_manager", "cashier", "auditor"].includes(role);',
+              'setHidden(["seller-nav-pos"], !canUsePOS);',
+              'roleCashier',
+              'data-pos-remove',
+          )
+          for item in required:
+              if item not in html:
+                  raise SystemExit("Seller POS UI contract missing: " + item)
+
+          translations = html[html.index("const translations ="):html.index("function t(", html.index("const translations ="))]
+          for key in ("roleCashier:", "posTitle:", "posOpenSession:", "posCompleteSale:", "posReceipt:", "posSalesHistory:"):
+              if translations.count(key) != 4:
+                  raise SystemExit(f"POS translation {key} must exist in all four languages")
+
+          pos_module = html[html.index("let sellerPosSession"):html.index("let sellerCurrentStoreRole = null;")]
+          if ".from(" in pos_module and any(name in pos_module for name in ("business_sales", "cash_sessions", "inventory_balances", "inventory_movements")):
+              raise SystemExit("POS UI must use RPCs, not direct private or inventory table access")
+          if "textContent" not in pos_module:
+              raise SystemExit("POS UI must render untrusted values with textContent")
+
+          print("Validated POS panel, cashier role, four-language labels, RPC-only data access and safe text rendering.")
           PY

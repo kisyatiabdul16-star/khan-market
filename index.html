@@ -879,6 +879,14 @@ footer {
 
 </style>
 
+<style>
+@media print {
+  body * { visibility: hidden !important; }
+  #seller-pos-receipt, #seller-pos-receipt * { visibility: visible !important; }
+  #seller-pos-receipt { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; }
+  #seller-pos-receipt button { display: none !important; }
+}
+</style>
 </head>
 <body>
 <header>
@@ -3777,7 +3785,7 @@ async function loadSellerProducts() {
     const access = await applySellerStoreRoleAccess(selectedStoreId);
     const canViewInventory =
       access.isOwner ||
-      ["inventory_manager", "warehouse_staff", "auditor"].includes(access.role);
+      ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(access.role);
 
     if (!canViewInventory) {
       sellerInventoryProducts = [];
@@ -4659,6 +4667,59 @@ const translations = {
     teamActive: "Hai",
     teamSuspendedLabel: "Amesimamishwa",
     teamLoadError: "Imeshindikana kupakia timu: ",
+    roleCashier: "Cashier / Mhudumu wa mauzo",
+    posTitle: "🧾 POS ya duka",
+    posIntro: "Rekodi mauzo ya dukani, punguza stock na toa risiti.",
+    posRefresh: "Onyesha upya",
+    posOpenSessionTitle: "Fungua cash session",
+    posLocation: "Eneo la mauzo",
+    posCurrency: "Sarafu",
+    posOpeningFloat: "Fedha ya kuanzia kwenye droo",
+    posDrawerName: "Jina la droo",
+    posOpenSession: "Fungua session",
+    posSessionOpen: "Session imefunguliwa",
+    posActiveSession: "Session inayoendelea",
+    posNoSession: "Hakuna cash session iliyo wazi.",
+    posProduct: "Chagua bidhaa",
+    posQuantity: "Idadi",
+    posAddToCart: "Ongeza kwenye mauzo",
+    posCart: "Bidhaa za mauzo",
+    posCreateDraft: "Tengeneza mauzo",
+    posDraft: "Mauzo ya rasimu",
+    posCashReceived: "Fedha iliyopokelewa",
+    posCompleteSale: "Thibitisha mauzo",
+    posChange: "Chenji",
+    posReceipt: "Risiti",
+    posReceiptNumber: "Namba ya risiti",
+    posSalesHistory: "Mauzo ya hivi karibuni",
+    posEmptySales: "Hakuna mauzo bado.",
+    posCancelDraft: "Ghairi rasimu",
+    posCancelReason: "Sababu ya kughairi",
+    posCloseSession: "Funga cash session",
+    posClosingCount: "Fedha iliyohesabiwa",
+    posExpectedCash: "Fedha inayotarajiwa",
+    posVariance: "Tofauti",
+    posLoading: "Inapakia POS…",
+    posError: "Hitilafu ya POS: ",
+    posNoProducts: "Hakuna bidhaa zinazopatikana kwenye sarafu hii.",
+    posTotal: "Jumla",
+    posInsufficientCash: "Fedha uliyopokea haitoshi.",
+    posSaleComplete: "Mauzo yamekamilika.",
+    posDraftCreated: "Rasimu imehifadhiwa.",
+    posSessionClosed: "Session imefungwa.",
+    posViewReceipt: "Fungua risiti",
+    posSelectProduct: "Chagua bidhaa kwanza.",
+    posQtyPositive: "Weka idadi sahihi.",
+    posReasonRequired: "Weka sababu ya kughairi.",
+    posSessionRequired: "Fungua cash session kwanza.",
+    posSearch: "Tafuta bidhaa...",
+    posRemove: "Ondoa",
+    posStatus: "Hali",
+    posSessionSummary: "Droo: ",
+    posCashierOnly: "Cashier anaona risiti za mauzo aliyorekodi.",
+    posReceiptLoaded: "Risiti imefunguliwa.",
+    posCloseResult: "Salio limelingana na hesabu ya droo.",
+    posOpenFloatHint: "Fedha ya kuanzia hujumuishwa kwenye hesabu ya kufunga droo.",
     tag: "Soko lako la kidijitali Tanzania",
     welcome: "Karibu Khan Market!",
     filterOrders: "Chuja oda:",
@@ -5298,6 +5359,59 @@ txAdjustmentDebit: "Marekebisho ya kupunguza",
     teamActive: "Active",
     teamSuspendedLabel: "Suspended",
     teamLoadError: "Could not load team: ",
+    roleCashier: "Cashier",
+    posTitle: "🧾 Store POS",
+    posIntro: "Record walk-in sales, update stock and issue receipts.",
+    posRefresh: "Refresh",
+    posOpenSessionTitle: "Open cash session",
+    posLocation: "Selling location",
+    posCurrency: "Currency",
+    posOpeningFloat: "Opening cash float",
+    posDrawerName: "Drawer name",
+    posOpenSession: "Open session",
+    posSessionOpen: "Cash session opened.",
+    posActiveSession: "Active cash session",
+    posNoSession: "No open cash session.",
+    posProduct: "Choose product",
+    posQuantity: "Quantity",
+    posAddToCart: "Add to sale",
+    posCart: "Sale items",
+    posCreateDraft: "Create sale draft",
+    posDraft: "Sale draft",
+    posCashReceived: "Cash received",
+    posCompleteSale: "Complete sale",
+    posChange: "Change",
+    posReceipt: "Receipt",
+    posReceiptNumber: "Receipt number",
+    posSalesHistory: "Recent sales",
+    posEmptySales: "No sales yet.",
+    posCancelDraft: "Cancel draft",
+    posCancelReason: "Cancellation reason",
+    posCloseSession: "Close cash session",
+    posClosingCount: "Counted cash",
+    posExpectedCash: "Expected cash",
+    posVariance: "Variance",
+    posLoading: "Loading POS…",
+    posError: "POS error: ",
+    posNoProducts: "No products available in this currency.",
+    posTotal: "Total",
+    posInsufficientCash: "Cash received is less than the sale total.",
+    posSaleComplete: "Sale completed.",
+    posDraftCreated: "Draft saved.",
+    posSessionClosed: "Cash session closed.",
+    posViewReceipt: "View receipt",
+    posSelectProduct: "Choose a product first.",
+    posQtyPositive: "Enter a valid quantity.",
+    posReasonRequired: "Enter a cancellation reason.",
+    posSessionRequired: "Open a cash session first.",
+    posSearch: "Search products...",
+    posRemove: "Remove",
+    posStatus: "Status",
+    posSessionSummary: "Drawer: ",
+    posCashierOnly: "Cashiers can view receipts for sales they created.",
+    posReceiptLoaded: "Receipt opened.",
+    posCloseResult: "Expected cash reconciled against the drawer count.",
+    posOpenFloatHint: "Opening float is included in the closing cash calculation.",
     tag: "Your digital marketplace in Tanzania",
     welcome: "Welcome to Khan Market!",
     filterOrders: "Filter orders:",
@@ -5934,6 +6048,59 @@ txAdjustmentDebit: "Debit adjustment",
     teamActive: "Actif",
     teamSuspendedLabel: "Suspendu",
     teamLoadError: "Impossible de charger l’équipe : ",
+    roleCashier: "Caissier / Vendeur",
+    posTitle: "🧾 Caisse du magasin",
+    posIntro: "Enregistrez les ventes en magasin, mettez à jour le stock et émettez des reçus.",
+    posRefresh: "Actualiser",
+    posOpenSessionTitle: "Ouvrir une session de caisse",
+    posLocation: "Lieu de vente",
+    posCurrency: "Devise",
+    posOpeningFloat: "Fonds de caisse initial",
+    posDrawerName: "Nom du tiroir",
+    posOpenSession: "Ouvrir la session",
+    posSessionOpen: "Session de caisse ouverte.",
+    posActiveSession: "Session de caisse active",
+    posNoSession: "Aucune session de caisse ouverte.",
+    posProduct: "Choisir un produit",
+    posQuantity: "Quantité",
+    posAddToCart: "Ajouter à la vente",
+    posCart: "Articles de la vente",
+    posCreateDraft: "Créer le brouillon",
+    posDraft: "Brouillon de vente",
+    posCashReceived: "Espèces reçues",
+    posCompleteSale: "Finaliser la vente",
+    posChange: "Monnaie à rendre",
+    posReceipt: "Reçu",
+    posReceiptNumber: "Numéro du reçu",
+    posSalesHistory: "Ventes récentes",
+    posEmptySales: "Aucune vente pour le moment.",
+    posCancelDraft: "Annuler le brouillon",
+    posCancelReason: "Motif d'annulation",
+    posCloseSession: "Fermer la caisse",
+    posClosingCount: "Espèces comptées",
+    posExpectedCash: "Espèces attendues",
+    posVariance: "Écart",
+    posLoading: "Chargement du POS…",
+    posError: "Erreur POS : ",
+    posNoProducts: "Aucun produit disponible dans cette devise.",
+    posTotal: "Total",
+    posInsufficientCash: "Les espèces reçues sont inférieures au total.",
+    posSaleComplete: "Vente terminée.",
+    posDraftCreated: "Brouillon enregistré.",
+    posSessionClosed: "Session de caisse fermée.",
+    posViewReceipt: "Voir le reçu",
+    posSelectProduct: "Choisissez d'abord un produit.",
+    posQtyPositive: "Saisissez une quantité valide.",
+    posReasonRequired: "Indiquez le motif de l'annulation.",
+    posSessionRequired: "Ouvrez d'abord une session de caisse.",
+    posSearch: "Rechercher des produits...",
+    posRemove: "Retirer",
+    posStatus: "Statut",
+    posSessionSummary: "Tiroir : ",
+    posCashierOnly: "Les caissiers ne voient que leurs propres reçus.",
+    posReceiptLoaded: "Reçu ouvert.",
+    posCloseResult: "Le montant attendu a été rapproché du comptage.",
+    posOpenFloatHint: "Le fonds initial est inclus dans le calcul de clôture.",
     tag: "Votre marché numérique en Tanzanie",
     welcome: "Bienvenue sur Khan Market !",
     filterOrders: "Filtrer les commandes :",
@@ -6569,6 +6736,59 @@ txAdjustmentDebit: "Ajustement débiteur",
     teamActive: "نشط",
     teamSuspendedLabel: "موقوف",
     teamLoadError: "تعذر تحميل الفريق: ",
+    roleCashier: "أمين صندوق / بائع",
+    posTitle: "🧾 نقطة بيع المتجر",
+    posIntro: "سجّل المبيعات المباشرة وحدّث المخزون وأصدر الإيصالات.",
+    posRefresh: "تحديث",
+    posOpenSessionTitle: "فتح جلسة الصندوق",
+    posLocation: "موقع البيع",
+    posCurrency: "العملة",
+    posOpeningFloat: "رصيد بداية الصندوق",
+    posDrawerName: "اسم الدرج",
+    posOpenSession: "فتح الجلسة",
+    posSessionOpen: "تم فتح جلسة الصندوق.",
+    posActiveSession: "جلسة الصندوق النشطة",
+    posNoSession: "لا توجد جلسة صندوق مفتوحة.",
+    posProduct: "اختر المنتج",
+    posQuantity: "الكمية",
+    posAddToCart: "إضافة إلى البيع",
+    posCart: "عناصر البيع",
+    posCreateDraft: "إنشاء مسودة بيع",
+    posDraft: "مسودة البيع",
+    posCashReceived: "النقد المستلم",
+    posCompleteSale: "إتمام البيع",
+    posChange: "الباقي",
+    posReceipt: "الإيصال",
+    posReceiptNumber: "رقم الإيصال",
+    posSalesHistory: "أحدث المبيعات",
+    posEmptySales: "لا توجد مبيعات بعد.",
+    posCancelDraft: "إلغاء المسودة",
+    posCancelReason: "سبب الإلغاء",
+    posCloseSession: "إغلاق جلسة الصندوق",
+    posClosingCount: "النقد المعدود",
+    posExpectedCash: "النقد المتوقع",
+    posVariance: "الفرق",
+    posLoading: "جارٍ تحميل نقطة البيع…",
+    posError: "خطأ نقطة البيع: ",
+    posNoProducts: "لا توجد منتجات بهذه العملة.",
+    posTotal: "الإجمالي",
+    posInsufficientCash: "النقد المستلم أقل من إجمالي البيع.",
+    posSaleComplete: "اكتمل البيع.",
+    posDraftCreated: "تم حفظ المسودة.",
+    posSessionClosed: "تم إغلاق جلسة الصندوق.",
+    posViewReceipt: "عرض الإيصال",
+    posSelectProduct: "اختر منتجاً أولاً.",
+    posQtyPositive: "أدخل كمية صحيحة.",
+    posReasonRequired: "أدخل سبب الإلغاء.",
+    posSessionRequired: "افتح جلسة الصندوق أولاً.",
+    posSearch: "ابحث عن المنتجات...",
+    posRemove: "إزالة",
+    posStatus: "الحالة",
+    posSessionSummary: "الدرج: ",
+    posCashierOnly: "يمكن لأمين الصندوق عرض إيصالات مبيعاته فقط.",
+    posReceiptLoaded: "تم فتح الإيصال.",
+    posCloseResult: "تمت مطابقة النقد المتوقع مع المبلغ المعدود.",
+    posOpenFloatHint: "يُحتسب رصيد البداية ضمن رصيد الإغلاق.",
     tag: "سوقك الرقمي في تنزانيا",
     welcome: "مرحباً بك في خان ماركت!",
     filterOrders: "تصفية الطلبات:",
@@ -7294,6 +7514,10 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
       !document.getElementById("seller-delivery-panel")?.hidden) {
     loadSellerDeliveryPanel();
   }
+  if (typeof loadSellerPosPanel === "function" &&
+      !document.getElementById("seller-pos-panel")?.hidden) {
+    loadSellerPosPanel();
+  }
 }
 
 setLanguage(currentLanguage);
@@ -7398,6 +7622,7 @@ loadProducts();
       <a id="seller-nav-fulfillment" href="#seller-fulfillment-panel" data-i18n="fulfillmentQueueTitle" hidden>Utekelezaji wa oda</a>
       <a id="seller-nav-delivery" href="#seller-delivery-panel" data-i18n="deliveryPanelTitle" hidden>Usafirishaji</a>
       <a id="seller-nav-procurement" href="#seller-procurement-panel" data-i18n="procurementTitle" hidden>Manunuzi</a>
+      <a id="seller-nav-pos" href="#seller-pos-panel" data-i18n="posTitle" hidden>POS</a>
       <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
       <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
     </nav>
@@ -7541,6 +7766,7 @@ loadProducts();
         <option value="warehouse_staff" data-i18n="roleWarehouse">Mfanyakazi wa ghala</option>
         <option value="inventory_manager" data-i18n="roleInventoryManager">Msimamizi wa inventory</option>
         <option value="auditor" data-i18n="roleAuditor">Mkaguzi</option>
+        <option value="cashier" data-i18n="roleCashier">Cashier / Mhudumu wa mauzo</option>
       </select>
       <button type="button" id="team-invite-button" data-i18n="teamInviteButton">Tuma mwaliko</button>
       <p id="team-management-message" role="status" aria-live="polite"></p>
@@ -8226,6 +8452,61 @@ loadProducts();
   <p data-i18n="fulfillmentQueueIntro">Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.</p>
   <div id="seller-fulfillment-queue" aria-live="polite"></div>
 </div>
+<div id="seller-pos-panel" class="seller-card" hidden>
+  <div class="seller-delivery-heading">
+    <div><h3 data-i18n="posTitle">🧾 POS ya duka</h3><p data-i18n="posIntro">Rekodi mauzo ya dukani, punguza stock na toa risiti.</p></div>
+    <button type="button" id="seller-pos-refresh" class="seller-button" data-i18n="posRefresh">Onyesha upya</button>
+  </div>
+  <section id="seller-pos-open-session" class="seller-card">
+    <h4 data-i18n="posOpenSessionTitle">Fungua cash session</h4>
+    <div class="seller-delivery-fields">
+      <label><span data-i18n="posLocation">Eneo la mauzo</span><select id="pos-location"></select></label>
+      <label><span data-i18n="posCurrency">Sarafu</span><select id="pos-currency"></select></label>
+      <label><span data-i18n="posOpeningFloat">Fedha ya kuanzia kwenye droo</span><input id="pos-opening-float" type="number" min="0" step="0.01" value="0"></label>
+      <label><span data-i18n="posDrawerName">Jina la droo</span><input id="pos-drawer-name" maxlength="80" value="Main cash drawer"></label>
+    </div>
+    <p data-i18n="posOpenFloatHint">Fedha ya kuanzia hujumuishwa kwenye hesabu ya kufunga droo.</p>
+    <button type="button" id="pos-open-session-button" class="seller-button seller-button-primary" data-i18n="posOpenSession">Fungua session</button>
+  </section>
+  <section id="seller-pos-active-session" class="seller-card" hidden>
+    <h4 data-i18n="posActiveSession">Session inayoendelea</h4>
+    <p id="pos-session-summary" aria-live="polite"></p>
+    <section id="seller-pos-checkout">
+      <div class="seller-delivery-fields">
+        <label><span data-i18n="posProduct">Chagua bidhaa</span><select id="pos-product"></select></label>
+        <label><span data-i18n="posQuantity">Idadi</span><input id="pos-quantity" type="number" min="1" step="1" value="1"></label>
+      </div>
+      <button type="button" id="pos-add-line-button" class="seller-button" data-i18n="posAddToCart">Ongeza kwenye mauzo</button>
+      <h4 data-i18n="posCart">Bidhaa za mauzo</h4>
+      <div id="pos-cart-list" aria-live="polite"></div>
+      <p><strong data-i18n="posTotal">Jumla</strong>: <span id="pos-cart-total">0</span></p>
+      <button type="button" id="pos-create-draft-button" class="seller-button seller-button-primary" data-i18n="posCreateDraft">Tengeneza mauzo</button>
+      <div id="pos-draft-card" class="seller-card" hidden>
+        <h4 data-i18n="posDraft">Mauzo ya rasimu</h4>
+        <p id="pos-draft-total"></p>
+        <label><span data-i18n="posCashReceived">Fedha iliyopokelewa</span><input id="pos-cash-received" type="number" min="0" step="0.01"></label>
+        <button type="button" id="pos-complete-sale-button" class="seller-button seller-button-primary" data-i18n="posCompleteSale">Thibitisha mauzo</button>
+        <label><span data-i18n="posCancelReason">Sababu ya kughairi</span><input id="pos-cancel-reason" maxlength="300"></label>
+        <button type="button" id="pos-cancel-draft-button" class="seller-button" data-i18n="posCancelDraft">Ghairi rasimu</button>
+      </div>
+    </section>
+    <section id="seller-pos-close-session">
+      <h4 data-i18n="posCloseSession">Funga cash session</h4>
+      <label><span data-i18n="posClosingCount">Fedha iliyohesabiwa</span><input id="pos-closing-count" type="number" min="0" step="0.01"></label>
+      <button type="button" id="pos-close-session-button" class="seller-button" data-i18n="posCloseSession">Funga cash session</button>
+      <div id="pos-close-result" aria-live="polite"></div>
+    </section>
+  </section>
+  <section id="seller-pos-receipt" class="seller-card" hidden>
+    <h4 data-i18n="posReceipt">Risiti</h4>
+    <div id="pos-receipt-content" aria-live="polite"></div>
+  </section>
+  <section id="seller-pos-history">
+    <h4 data-i18n="posSalesHistory">Mauzo ya hivi karibuni</h4>
+    <div id="pos-sales-list" aria-live="polite"></div>
+  </section>
+  <p id="seller-pos-message" role="status" aria-live="polite"></p>
+</div>
 <div id="seller-procurement-panel" class="seller-card" hidden>
   <div class="seller-delivery-heading">
     <div><h3 data-i18n="procurementTitle">📦 Manunuzi na wasambazaji</h3><p data-i18n="procurementIntro">Dhibiti wasambazaji, oda za manunuzi na upokeaji wa bidhaa.</p></div>
@@ -8850,6 +9131,460 @@ async function loadSellerProcurementReceipt(id){
 }
 document.getElementById("seller-procurement-refresh")?.addEventListener("click",loadSellerProcurementPanel);
 
+
+let sellerPosSession = null;
+let sellerPosCart = [];
+let sellerPosDraft = null;
+let sellerPosOpenRequestId = null;
+let sellerPosCreateRequestId = null;
+let sellerPosCreatePayload = null;
+let sellerPosCancelRequestId = null;
+let sellerPosCancelReason = null;
+let sellerPosCloseCount = null;
+let sellerPosCompletionRequestId = null;
+let sellerPosCompletionAmount = null;
+let sellerPosCloseRequestId = null;
+
+function posFirstRow(data) {
+  return Array.isArray(data) ? (data[0] || null) : (data || null);
+}
+function posMoney(value, currency) {
+  const amount = Number(value || 0);
+  try {
+    return new Intl.NumberFormat(currentLanguage || "sw", {
+      style: "currency", currency: currency || "TZS", maximumFractionDigits: 2
+    }).format(amount);
+  } catch {
+    return (currency || "TZS") + " " + amount.toLocaleString();
+  }
+}
+function posMessage(message, isError = false) {
+  const el = document.getElementById("seller-pos-message");
+  if (!el) return;
+  el.textContent = message || "";
+  el.dataset.state = isError ? "error" : "success";
+}
+function posSelectOptions(select, rows, valueKey, labelFn, emptyLabel) {
+  if (!select) return;
+  select.replaceChildren();
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = emptyLabel || "—";
+  select.appendChild(empty);
+  (rows || []).forEach(row => {
+    const option = document.createElement("option");
+    option.value = String(row[valueKey]);
+    option.textContent = labelFn(row);
+    select.appendChild(option);
+  });
+}
+function posRenderCart() {
+  const list = document.getElementById("pos-cart-list");
+  const totalEl = document.getElementById("pos-cart-total");
+  const createButton = document.getElementById("pos-create-draft-button");
+  if (!list || !totalEl) return;
+  list.replaceChildren();
+  const currency = sellerPosSession?.currency || "";
+  let total = 0;
+  sellerPosCart.forEach(item => {
+    const product = (sellerInventoryProducts || []).find(p => Number(p.id) === Number(item.product_id));
+    if (!product) return;
+    const base = Number(product.Price ?? product.price ?? 0);
+    const discount = Math.min(100, Math.max(0, Number(product.discount_percentage || 0)));
+    const unit = Math.round((base * (1 - discount / 100) + Number.EPSILON) * 100) / 100;
+    const lineTotal = Math.round((unit * item.quantity + Number.EPSILON) * 100) / 100;
+    total += lineTotal;
+    const row = document.createElement("div");
+    row.className = "seller-card";
+    row.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0;padding:10px;";
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = String(product.Name || product.name || ("Product " + product.id));
+    const meta = document.createElement("p");
+    meta.textContent = item.quantity + " × " + posMoney(unit, currency) + " = " + posMoney(lineTotal, currency);
+    details.append(name, meta);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = t("posRemove");
+    remove.dataset.posRemove = String(product.id);
+    row.append(details, remove);
+    list.appendChild(row);
+  });
+  totalEl.textContent = posMoney(total, currency);
+  if (createButton) createButton.disabled = !sellerPosCart.length || Boolean(sellerPosDraft);
+  if (!sellerPosCart.length) {
+    const empty = document.createElement("p");
+    empty.textContent = t("posNoProducts");
+    list.appendChild(empty);
+  }
+}
+function posRenderReceipt(receipt) {
+  const panel = document.getElementById("seller-pos-receipt");
+  const content = document.getElementById("pos-receipt-content");
+  if (!panel || !content || !receipt) return;
+  panel.hidden = false;
+  content.replaceChildren();
+  const heading = document.createElement("h5");
+  heading.textContent = t("posReceiptNumber") + ": " + (receipt.receipt_number || "");
+  const total = document.createElement("p");
+  total.textContent = t("posTotal") + ": " + posMoney(receipt.total_amount, receipt.currency);
+  content.append(heading, total);
+  (receipt.lines || []).forEach(line => {
+    const p = document.createElement("p");
+    p.textContent = line.product_name + " · " + line.quantity + " × " +
+      posMoney(line.unit_price, line.currency) + " · " + posMoney(line.line_total, line.currency);
+    content.appendChild(p);
+  });
+  if (receipt.tender) {
+    const tender = document.createElement("p");
+    tender.textContent = t("posCashReceived") + ": " +
+      posMoney(receipt.tender.amount_received, receipt.currency) + " · " +
+      t("posChange") + ": " + posMoney(receipt.tender.change_given, receipt.currency);
+    content.appendChild(tender);
+  }
+  const printButton = document.createElement("button");
+  printButton.type = "button";
+  printButton.textContent = t("posReceipt");
+  printButton.addEventListener("click", () => window.print());
+  content.appendChild(printButton);
+}
+async function posLoadReceipt(saleId) {
+  const { data, error } = await supabaseClient.rpc("seller_get_pos_receipt", { p_sale_id: saleId });
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  posRenderReceipt(data);
+  posMessage(t("posReceiptLoaded"));
+}
+async function posLoadSalesHistory(storeId) {
+  const list = document.getElementById("pos-sales-list");
+  if (!list) return;
+  list.textContent = t("posLoading");
+  const { data, error } = await supabaseClient.rpc("seller_list_pos_sales", {
+    p_store_id: storeId, p_limit: 30
+  });
+  if (error) {
+    list.textContent = t("posError") + error.message;
+    return;
+  }
+  list.replaceChildren();
+  const rows = Array.isArray(data) ? data : [];
+  if (!rows.length) {
+    list.textContent = t("posEmptySales");
+    return;
+  }
+  rows.forEach(sale => {
+    const row = document.createElement("div");
+    row.className = "seller-card";
+    row.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0;padding:10px;";
+    const info = document.createElement("div");
+    const ref = document.createElement("strong");
+    ref.textContent = sale.receipt_number || String(sale.sale_id).slice(0, 8);
+    const meta = document.createElement("p");
+    meta.textContent = sale.status + " · " + posMoney(sale.total_amount, sale.currency) +
+      " · " + new Date(sale.created_at).toLocaleString();
+    info.append(ref, meta);
+    row.appendChild(info);
+    if (sale.status === "completed") {
+      const view = document.createElement("button");
+      view.type = "button";
+      view.textContent = t("posViewReceipt");
+      view.addEventListener("click", () => posLoadReceipt(sale.sale_id));
+      row.appendChild(view);
+    }
+    list.appendChild(row);
+  });
+}
+async function loadSellerPosPanel() {
+  const panel = document.getElementById("seller-pos-panel");
+  const storeId = document.getElementById("seller-store-select")?.value;
+  if (!panel) return;
+  const role = sellerCurrentStoreRole;
+  const allowed = Boolean(storeId) && ["owner", "inventory_manager", "cashier", "auditor"].includes(role);
+  panel.hidden = !allowed;
+  if (!allowed) return;
+
+  const canSell = ["owner", "inventory_manager", "cashier"].includes(role);
+  const openCard = document.getElementById("seller-pos-open-session");
+  const activeCard = document.getElementById("seller-pos-active-session");
+  const checkout = document.getElementById("seller-pos-checkout");
+  const closeBox = document.getElementById("seller-pos-close-session");
+  const locationSelect = document.getElementById("pos-location");
+  const currencySelect = document.getElementById("pos-currency");
+
+  posSelectOptions(locationSelect, sellerInventoryLocations || [], "id",
+    row => row.location_name, t("posLocation"));
+  const currencies = [...new Set((sellerInventoryProducts || [])
+    .map(p => String(p.currency || "TZS").toUpperCase())
+    .filter(x => /^[A-Z]{3}$/.test(x)))].sort();
+  posSelectOptions(currencySelect, currencies.map(currency => ({ currency })), "currency",
+    row => row.currency, t("posCurrency"));
+  if (currencies.includes("TZS")) currencySelect.value = "TZS";
+
+  const { data: sessionData, error: sessionError } = await supabaseClient.rpc(
+    "seller_get_open_cash_session", { p_store_id: storeId }
+  );
+  if (sessionError) {
+    posMessage(t("posError") + sessionError.message, true);
+    return;
+  }
+  sellerPosSession = posFirstRow(sessionData);
+  sellerPosDraft = null;
+  if (sellerPosSession && canSell) {
+    const { data: draftData, error: draftError } = await supabaseClient.rpc(
+      "seller_get_open_pos_draft", { p_cash_session_id: sellerPosSession.cash_session_id }
+    );
+    if (draftError) {
+      posMessage(t("posError") + draftError.message, true);
+      return;
+    }
+    sellerPosDraft = draftData || null;
+  }
+  openCard.hidden = !canSell || Boolean(sellerPosSession);
+  activeCard.hidden = !sellerPosSession;
+  checkout.hidden = !canSell || !sellerPosSession;
+  closeBox.hidden = !canSell || !sellerPosSession;
+
+  if (sellerPosSession) {
+    const summary = document.getElementById("pos-session-summary");
+    summary.textContent = t("posSessionSummary") + sellerPosSession.drawer_name + " · " +
+      sellerPosSession.location_name + " · " + sellerPosSession.currency + " · " +
+      posMoney(sellerPosSession.opening_float, sellerPosSession.currency);
+    const matchingProducts = (sellerInventoryProducts || []).filter(p =>
+      String(p.currency || "TZS").toUpperCase() === sellerPosSession.currency &&
+      p.archived_at == null
+    );
+    posSelectOptions(document.getElementById("pos-product"), matchingProducts, "id",
+      p => {
+        const balance = typeof getProductInventoryBalance === "function"
+          ? getProductInventoryBalance(p, sellerPosSession.location_id) : null;
+        const available = balance ? balance.available : "—";
+        return String(p.Name || p.name || ("Product " + p.id)) + " · " +
+          posMoney(p.Price ?? p.price, sellerPosSession.currency) + " · " + t("posStatus") + ": " + available;
+      },
+      t("posProduct"));
+    posRenderCart();
+    const draftCard = document.getElementById("pos-draft-card");
+    draftCard.hidden = !sellerPosDraft;
+    if (sellerPosDraft) {
+      const lines = (sellerPosDraft.lines || []).map(line =>
+        line.product_name + " × " + line.quantity
+      ).join(" · ");
+      document.getElementById("pos-draft-total").textContent =
+        t("posDraft") + " · " + lines + " · " + t("posTotal") + ": " +
+        posMoney(sellerPosDraft.total_amount, sellerPosDraft.currency);
+    }
+  } else {
+    sellerPosDraft = null;
+    sellerPosCart = [];
+    document.getElementById("pos-draft-card").hidden = true;
+    posRenderCart();
+    if (!canSell) posMessage(t("posNoSession"));
+  }
+  await posLoadSalesHistory(storeId);
+}
+async function posOpenSession() {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const locationId = document.getElementById("pos-location")?.value;
+  const currency = document.getElementById("pos-currency")?.value;
+  const openingFloat = Number(document.getElementById("pos-opening-float")?.value);
+  const drawerName = document.getElementById("pos-drawer-name")?.value.trim();
+  const button = document.getElementById("pos-open-session-button");
+  if (!storeId || !locationId || !currency || !drawerName ||
+      !Number.isFinite(openingFloat) || openingFloat < 0) {
+    posMessage(t("posError") + t("posLocation"), true);
+    return;
+  }
+  button.disabled = true;
+  sellerPosOpenRequestId = sellerPosOpenRequestId || crypto.randomUUID();
+  const { data, error } = await supabaseClient.rpc("seller_open_cash_session", {
+    p_store_id: storeId, p_location_id: locationId, p_currency: currency,
+    p_opening_float: openingFloat, p_drawer_name: drawerName,
+    p_request_id: sellerPosOpenRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosOpenRequestId = null;
+  posMessage(t("posSessionOpen"));
+  await loadSellerPosPanel();
+}
+function posAddCartLine() {
+  if (!sellerPosSession) {
+    posMessage(t("posSessionRequired"), true);
+    return;
+  }
+  const productId = Number(document.getElementById("pos-product")?.value);
+  const quantity = Number(document.getElementById("pos-quantity")?.value);
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    posMessage(t("posSelectProduct"), true);
+    return;
+  }
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    posMessage(t("posQtyPositive"), true);
+    return;
+  }
+  const existing = sellerPosCart.find(x => x.product_id === productId);
+  if (existing) existing.quantity += quantity;
+  else sellerPosCart.push({ product_id: productId, quantity });
+  posRenderCart();
+  posMessage("");
+}
+async function posCreateDraft() {
+  if (!sellerPosSession || !sellerPosCart.length || sellerPosDraft) return;
+  const button = document.getElementById("pos-create-draft-button");
+  button.disabled = true;
+  const payload = sellerPosCart.map(x => ({ product_id: x.product_id, quantity: x.quantity }));
+  const payloadKey = JSON.stringify(payload);
+  if (sellerPosCreatePayload !== payloadKey) {
+    sellerPosCreateRequestId = crypto.randomUUID();
+    sellerPosCreatePayload = payloadKey;
+  }
+  const { data, error } = await supabaseClient.rpc("seller_create_pos_sale", {
+    p_cash_session_id: sellerPosSession.cash_session_id,
+    p_lines: payload,
+    p_request_id: sellerPosCreateRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosDraft = posFirstRow(data);
+  if (!sellerPosDraft?.sale_id) {
+    posMessage(t("posError") + "POS sale draft response was empty.", true);
+    return;
+  }
+  sellerPosCreateRequestId = null;
+  sellerPosCreatePayload = null;
+  sellerPosCart = [];
+  document.getElementById("pos-draft-card").hidden = false;
+  document.getElementById("pos-draft-total").textContent =
+    t("posTotal") + ": " + posMoney(sellerPosDraft.subtotal, sellerPosDraft.currency);
+  document.getElementById("pos-cash-received").value = "";
+  posRenderCart();
+  posMessage(t("posDraftCreated"));
+}
+async function posCompleteSale() {
+  if (!sellerPosDraft?.sale_id) return;
+  const amount = Number(document.getElementById("pos-cash-received")?.value);
+  if (!Number.isFinite(amount) || amount < Number(sellerPosDraft.subtotal)) {
+    posMessage(t("posInsufficientCash"), true);
+    return;
+  }
+  const button = document.getElementById("pos-complete-sale-button");
+  button.disabled = true;
+  if (sellerPosCompletionAmount !== amount) {
+    sellerPosCompletionRequestId = crypto.randomUUID();
+    sellerPosCompletionAmount = amount;
+  }
+  const { data, error } = await supabaseClient.rpc("seller_complete_pos_cash_sale", {
+    p_sale_id: sellerPosDraft.sale_id,
+    p_cash_received: amount,
+    p_request_id: sellerPosCompletionRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  const result = posFirstRow(data);
+  sellerPosDraft = null;
+  sellerPosCompletionRequestId = null;
+  sellerPosCompletionAmount = null;
+  document.getElementById("pos-draft-card").hidden = true;
+  if (result?.sale_id) await posLoadReceipt(result.sale_id);
+  posMessage(t("posSaleComplete") + " " + t("posChange") + ": " +
+    posMoney(result?.change_given, result?.currency));
+  await loadSellerPosPanel();
+}
+async function posCancelDraft() {
+  if (!sellerPosDraft?.sale_id) return;
+  const reason = document.getElementById("pos-cancel-reason")?.value.trim();
+  if (!reason) {
+    posMessage(t("posReasonRequired"), true);
+    return;
+  }
+  const button = document.getElementById("pos-cancel-draft-button");
+  button.disabled = true;
+  if (sellerPosCancelReason !== reason) {
+    sellerPosCancelRequestId = crypto.randomUUID();
+    sellerPosCancelReason = reason;
+  }
+  const { error } = await supabaseClient.rpc("seller_cancel_pos_sale_draft", {
+    p_sale_id: sellerPosDraft.sale_id, p_request_id: sellerPosCancelRequestId, p_reason: reason
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosDraft = null;
+  sellerPosCancelRequestId = null;
+  sellerPosCancelReason = null;
+  sellerPosCompletionRequestId = null;
+  sellerPosCompletionAmount = null;
+  document.getElementById("pos-draft-card").hidden = true;
+  document.getElementById("pos-cancel-reason").value = "";
+  posMessage(t("posDraft") + ": " + t("posStatus") + " voided");
+  await loadSellerPosPanel();
+}
+async function posCloseSession() {
+  if (!sellerPosSession) return;
+  const count = Number(document.getElementById("pos-closing-count")?.value);
+  if (!Number.isFinite(count) || count < 0) {
+    posMessage(t("posError") + t("posClosingCount"), true);
+    return;
+  }
+  const button = document.getElementById("pos-close-session-button");
+  button.disabled = true;
+  if (sellerPosCloseCount !== count) {
+    sellerPosCloseRequestId = crypto.randomUUID();
+    sellerPosCloseCount = count;
+  }
+  const { data, error } = await supabaseClient.rpc("seller_close_cash_session", {
+    p_cash_session_id: sellerPosSession.cash_session_id,
+    p_closing_count: count,
+    p_request_id: sellerPosCloseRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  const result = posFirstRow(data);
+  sellerPosCloseRequestId = null;
+  sellerPosCloseCount = null;
+  document.getElementById("pos-close-result").textContent =
+    t("posExpectedCash") + ": " + posMoney(result.expected_cash, sellerPosSession.currency) +
+    " · " + t("posVariance") + ": " + posMoney(result.variance, sellerPosSession.currency);
+  sellerPosSession = null;
+  await loadSellerPosPanel();
+  posMessage(t("posSessionClosed"));
+}
+["pos-location","pos-currency","pos-opening-float","pos-drawer-name"].forEach(id => {
+  const field = document.getElementById(id);
+  field?.addEventListener("input", () => { sellerPosOpenRequestId = null; });
+  field?.addEventListener("change", () => { sellerPosOpenRequestId = null; });
+});
+document.getElementById("pos-open-session-button")?.addEventListener("click", posOpenSession);
+document.getElementById("pos-add-line-button")?.addEventListener("click", posAddCartLine);
+document.getElementById("pos-create-draft-button")?.addEventListener("click", posCreateDraft);
+document.getElementById("pos-complete-sale-button")?.addEventListener("click", posCompleteSale);
+document.getElementById("pos-cancel-draft-button")?.addEventListener("click", posCancelDraft);
+document.getElementById("pos-close-session-button")?.addEventListener("click", posCloseSession);
+document.getElementById("seller-pos-refresh")?.addEventListener("click", loadSellerPosPanel);
+document.getElementById("pos-cart-list")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-pos-remove]");
+  if (!button) return;
+  const id = Number(button.dataset.posRemove);
+  sellerPosCart = sellerPosCart.filter(x => x.product_id !== id);
+  posRenderCart();
+});
+
 let sellerCurrentStoreRole = null;
 
 async function applySellerStoreRoleAccess(storeId) {
@@ -8857,7 +9592,7 @@ async function applySellerStoreRoleAccess(storeId) {
     "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
-  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create", "seller-nav-procurement"];
+  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create", "seller-nav-procurement", "seller-nav-pos"];
   const inventoryNavIds = ["seller-nav-products"];
   const orderNavIds = ["seller-nav-sales", "seller-nav-analytics", "seller-nav-orders"];
   const warehouseNavIds = ["seller-nav-transfers", "seller-nav-fulfillment", "seller-nav-delivery"];
@@ -8881,7 +9616,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
@@ -8896,7 +9631,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
@@ -8913,7 +9648,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
@@ -8931,15 +9666,16 @@ async function applySellerStoreRoleAccess(storeId) {
   const canManageOrders = isOwner || role === "inventory_manager";
   const canProcessFulfillment = canManageOrders || role === "warehouse_staff";
   const canManageLocations = isOwner || role === "inventory_manager";
-  const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role);
+  const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(role);
   const canUseProcurement = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role);
+  const canUsePOS = isOwner || ["inventory_manager", "cashier", "auditor"].includes(role);
 
   sellerCurrentStoreRole = isOwner ? "owner" : role;
   setHidden(ownerOnlyIds, !isOwner);
-  setHidden(["seller-products"], !canViewInventory);
+  setHidden(["seller-products"], !canViewInventory || role === "cashier");
   setHidden(orderManagerIds, !canManageOrders);
   setHidden(ownerNavIds, !isOwner);
-  setHidden(inventoryNavIds, !canViewInventory);
+  setHidden(inventoryNavIds, !canViewInventory || role === "cashier");
   setHidden(orderNavIds, !canManageOrders);
   setHidden(warehouseNavIds, !canProcessFulfillment);
   setHidden(locationNavIds, !canManageLocations);
@@ -8947,6 +9683,8 @@ async function applySellerStoreRoleAccess(storeId) {
   setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
   setHidden(["seller-delivery-panel"], !canProcessFulfillment);
   setHidden(["seller-nav-procurement"], !canUseProcurement);
+  setHidden(["seller-nav-pos"], !canUsePOS);
+  setHidden(["seller-pos-panel"], !canUsePOS);
   setHidden(["seller-procurement-panel"], !canUseProcurement);
   setHidden(["transfer-create-card"], !isOwner && role === "auditor");
 
@@ -9059,7 +9797,7 @@ async function loadSellerTeam() {
     const state=member.status==="active"?t("teamActive"):member.status==="suspended"?t("teamSuspendedLabel"):t("teamPending");
     info.textContent=member.user_id.slice(0,8)+"… · "+member.role+" · "+state;
     const role=document.createElement("select");
-    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
+    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")],["cashier",t("roleCashier")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
     role.value=member.role;
     const save=document.createElement("button");save.type="button";save.textContent=t("teamSetRole");
     save.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,"set_role",role.value));
@@ -9407,6 +10145,7 @@ document.getElementById("seller-store-select").addEventListener("change", async 
   loadSellerFulfillmentQueue();
   loadSellerDeliveryPanel();
   loadSellerProcurementPanel();
+  loadSellerPosPanel();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
