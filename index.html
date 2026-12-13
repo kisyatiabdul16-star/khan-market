@@ -5168,6 +5168,7 @@ txAdjustmentDebit: "Marekebisho ya kupunguza"
     procurementPosted: "Upokeaji umeingizwa kwenye stoo.",
     procurementNoProduct: "Hakuna bidhaa zinazopatikana.",
     procurementPermission: "Huna ruhusa ya sehemu hii.",
+    procurementReceiptHistory: "Historia ya upokeaji",
   },
   
   en: {
@@ -5803,6 +5804,7 @@ txAdjustmentDebit: "Debit adjustment"
     procurementPosted: "Receipt posted to inventory.",
     procurementNoProduct: "No available products.",
     procurementPermission: "You do not have access to this section.",
+    procurementReceiptHistory: "Receipt history",
   },
   
   fr: {
@@ -6437,6 +6439,7 @@ txAdjustmentDebit: "Ajustement débiteur"
     procurementPosted: "Réception ajoutée au stock.",
     procurementNoProduct: "Aucun produit disponible.",
     procurementPermission: "Accès non autorisé.",
+    procurementReceiptHistory: "Historique des réceptions",
   },
 
   ar: {
@@ -7071,6 +7074,7 @@ txAdjustmentDebit: "تعديل مدين"
     procurementPosted: "تم ترحيل الاستلام إلى المخزون.",
     procurementNoProduct: "لا توجد منتجات متاحة.",
     procurementPermission: "ليس لديك صلاحية لهذا القسم.",
+    procurementReceiptHistory: "سجل الاستلامات",
   }
 };
 
@@ -8284,6 +8288,7 @@ loadProducts();
     <button type="button" id="procurement-receipt-create" class="seller-button seller-button-primary" hidden data-i18n="procurementRecordReceipt">Rekodi upokeaji</button>
     <div id="seller-procurement-receipt-detail"></div>
   </section>
+  <section id="seller-procurement-receipt-history"><h4 data-i18n="procurementReceiptHistory">Historia ya upokeaji</h4><div id="seller-procurement-receipt-list" aria-live="polite"></div></section>
   <p id="seller-procurement-message" role="status" aria-live="polite"></p>
 </div>
 <div id="seller-delivery-panel" class="seller-card" hidden>
@@ -8712,6 +8717,8 @@ async function loadSellerProcurementPanel(){
  const canManage=["owner","inventory_manager"].includes(role);
  const canViewSuppliers=["owner","inventory_manager","auditor"].includes(role);
  const supplierBox=document.getElementById("seller-procurement-suppliers");
+ const supplierForm=document.getElementById("seller-procurement-supplier-form");
+ if(supplierForm)supplierForm.hidden=!canManage;
  const poCreate=document.getElementById("seller-procurement-po-create");
  supplierBox.hidden=!canViewSuppliers;
  poCreate.hidden=!canManage;
@@ -8741,6 +8748,13 @@ async function loadSellerProcurementPanel(){
  (orders||[]).forEach(order=>{const card=document.createElement("article");card.className="seller-card";procurementText(card,"h4",order.order_number);procurementText(card,"p",t("procurementStatus")+": "+order.order_status);procurementText(card,"p",t("procurementTotal")+": "+order.currency+" "+Number(order.total_amount||0).toLocaleString());if(order.supplier_name)procurementText(card,"p",order.supplier_name);procurementButton(t("procurementView"),()=>openSellerProcurementPO(order.purchase_order_id,role),card);orderList.appendChild(card);});
  const receiveSelect=document.getElementById("procurement-receive-po");
  procurementOptions(receiveSelect,(orders||[]).filter(x=>["approved","partially_received"].includes(x.order_status)),"purchase_order_id",x=>x.order_number,t("procurementChoosePO"));
+ const receiptList=document.getElementById("seller-procurement-receipt-list");
+ receiptList.textContent=t("procurementLoading");
+ const {data:receipts,error:receiptError}=await supabaseClient.rpc("seller_list_supplier_goods_receipts",{p_store_id:storeId});
+ if(receiptError){receiptList.textContent=t("procurementError")+receiptError.message;procurementMessage(t("procurementError")+receiptError.message,true);return;}
+ receiptList.replaceChildren();
+ if(!receipts?.length)procurementText(receiptList,"p",t("procurementEmpty"));
+ (receipts||[]).forEach(receipt=>{const card=document.createElement("article");card.className="seller-card";procurementText(card,"strong",receipt.receipt_number+" · "+receipt.receipt_status);procurementText(card,"p",[receipt.order_number,receipt.supplier_name,receipt.location_name].filter(Boolean).join(" · "));procurementButton(t("procurementView"),()=>loadSellerProcurementReceipt(receipt.receipt_id),card);receiptList.appendChild(card);});
  procurementMessage("");
 }
 async function openSellerProcurementPO(poId,role=sellerCurrentStoreRole){
