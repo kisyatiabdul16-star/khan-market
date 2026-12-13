@@ -8745,7 +8745,7 @@ async function loadSellerProcurementPanel(){
  if(orderError){orderList.textContent=t("procurementError")+orderError.message;procurementMessage(t("procurementError")+orderError.message,true);return;}
  orderList.replaceChildren();
  if(!orders?.length)procurementText(orderList,"p",t("procurementEmpty"));
- (orders||[]).forEach(order=>{const card=document.createElement("article");card.className="seller-card";procurementText(card,"h4",order.order_number);procurementText(card,"p",t("procurementStatus")+": "+order.order_status);procurementText(card,"p",t("procurementTotal")+": "+order.currency+" "+Number(order.total_amount||0).toLocaleString());if(order.supplier_name)procurementText(card,"p",order.supplier_name);procurementButton(t("procurementView"),()=>openSellerProcurementPO(order.purchase_order_id,role),card);orderList.appendChild(card);});
+ (orders||[]).forEach(order=>{const card=document.createElement("article");card.className="seller-card";procurementText(card,"h4",order.order_number);procurementText(card,"p",t("procurementStatus")+": "+order.order_status);if(role!=="warehouse_staff")procurementText(card,"p",t("procurementTotal")+": "+order.currency+" "+Number(order.total_amount||0).toLocaleString());if(order.supplier_name)procurementText(card,"p",order.supplier_name);procurementButton(t("procurementView"),()=>openSellerProcurementPO(order.purchase_order_id,role),card);orderList.appendChild(card);});
  const receiveSelect=document.getElementById("procurement-receive-po");
  procurementOptions(receiveSelect,(orders||[]).filter(x=>["approved","partially_received"].includes(x.order_status)),"purchase_order_id",x=>x.order_number,t("procurementChoosePO"));
  const receiptList=document.getElementById("seller-procurement-receipt-list");
@@ -8826,7 +8826,10 @@ document.getElementById("procurement-receipt-create")?.addEventListener("click",
   const received=val("received"),good=val("good"),damaged=val("damaged"),rejected=val("rejected");
   if(received===0)continue;
   if(![received,good,damaged,rejected].every(Number.isSafeInteger)||received!==good+damaged+rejected){procurementMessage(t("procurementError")+"Received quantity must equal good + damaged + rejected.",true);b.disabled=false;return;}
-  items.push({purchase_order_item_id:row.dataset.itemId,received_quantity:received,accepted_good_quantity:good,accepted_damaged_quantity:damaged,rejected_quantity:rejected,damage_reason:damaged?row.querySelector('[data-reason="damage"]').value.trim():null,rejection_reason:rejected?row.querySelector('[data-reason="reject"]').value.trim():null});
+  const damageReason=row.querySelector('[data-reason="damage"]').value.trim(),rejectReason=row.querySelector('[data-reason="reject"]').value.trim();
+  if(damaged>0&&!damageReason){procurementMessage(t("procurementError")+t("procurementDamageReason"),true);b.disabled=false;return;}
+  if(rejected>0&&!rejectReason){procurementMessage(t("procurementError")+t("procurementRejectReason"),true);b.disabled=false;return;}
+  items.push({purchase_order_item_id:row.dataset.itemId,received_quantity:received,accepted_good_quantity:good,accepted_damaged_quantity:damaged,rejected_quantity:rejected,damage_reason:damaged?damageReason:null,rejection_reason:rejected?rejectReason:null});
  }
  if(!poId||!locationId||!items.length){procurementMessage(t("procurementError")+"Choose an order, location and quantities.",true);b.disabled=false;return;}
  const r=await supabaseClient.rpc("seller_record_supplier_goods_receipt",{p_purchase_order_id:poId,p_location_id:locationId,p_request_id:crypto.randomUUID(),p_items:items,p_receipt_reference:document.getElementById("procurement-receive-reference").value.trim()||null,p_notes:document.getElementById("procurement-receive-notes").value.trim()||null});
@@ -8854,7 +8857,7 @@ async function applySellerStoreRoleAccess(storeId) {
     "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
-  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create"];
+  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create", "seller-nav-procurement"];
   const inventoryNavIds = ["seller-nav-products"];
   const orderNavIds = ["seller-nav-sales", "seller-nav-analytics", "seller-nav-orders"];
   const warehouseNavIds = ["seller-nav-transfers", "seller-nav-fulfillment", "seller-nav-delivery"];
