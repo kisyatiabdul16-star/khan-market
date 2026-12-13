@@ -10819,8 +10819,12 @@ document.getElementById("seller-toggle").addEventListener("click", async () => {
   sellerInfo.hidden = false;
   sellerToggle.textContent = t("closeSeller");
 await loadSellerProfile();
+// Load the accessible store list and active role before requesting store-scoped inventory.
+await loadSellerStores();
 await loadSellerProducts();
-await loadSellerArchivedProducts();
+if (sellerCurrentStoreRole === "owner") {
+  await loadSellerArchivedProducts();
+}
 await loadSellerOrders();
 await loadSellerFulfillmentQueue();
 await loadSellerSalesDashboard();
@@ -10829,7 +10833,6 @@ await loadSellerReports();
 await loadSellerSettings();
 await loadSellerSupportCenter();
 await loadSellerNotifications();
-await loadSellerStores();
 await loadSellerTransfers();
 } else {
   sellerInfo.hidden = true;
