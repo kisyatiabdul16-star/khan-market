@@ -3664,6 +3664,15 @@ async function updateOrderStatus(orderId, newStatus) {
           p_request_id: crypto.randomUUID()
         }
       );
+    } else if (newStatus === "completed") {
+      // Convert the reserved quantity into fulfilled stock and ledger movements.
+      result = await supabaseClient.rpc(
+        "seller_complete_order_with_inventory_fulfillment",
+        {
+          p_order_id: orderId,
+          p_request_id: crypto.randomUUID()
+        }
+      );
     } else {
       result = await supabaseClient.rpc(
         "seller_update_order_status",
