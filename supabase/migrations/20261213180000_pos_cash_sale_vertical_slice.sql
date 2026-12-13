@@ -98,7 +98,8 @@ CREATE TABLE private.cash_sessions (
         AND closing_count IS NOT NULL AND expected_cash IS NOT NULL AND variance IS NOT NULL
         AND close_request_id IS NOT NULL)
     ),
-    CONSTRAINT cash_sessions_id_store_unique UNIQUE(id, store_id, location_id, currency)
+    CONSTRAINT cash_sessions_id_store_unique UNIQUE(id, store_id, location_id, currency),
+    CONSTRAINT cash_sessions_id_store_pair_unique UNIQUE(id, store_id)
 );
 CREATE UNIQUE INDEX cash_sessions_one_open_per_drawer
 ON private.cash_sessions(drawer_id) WHERE status = 'open';
