@@ -185,7 +185,7 @@ jobs:
           required_ui = ("seller_get_fulfillment_work", "seller_update_fulfillment_task",
                          "fulfillmentStartPicking", "fulfillmentConfirmPicked",
                          "fulfillmentStartPacking", "fulfillmentConfirmPacked",
-                         "fulfillmentReadyDispatch", "crypto.randomUUID()")
+                         "fulfillmentReadyDispatch", "orderFulfillmentNotReady", "crypto.randomUUID()")
           missing = [item for item in required_ui if item not in html]
           if missing:
               raise SystemExit("Missing picking/packing UI: " + ", ".join(missing))
@@ -208,6 +208,10 @@ jobs:
                         "customer_phone", "delivery_address"):
               if guard in queue_sql and guard in ("customer_phone", "delivery_address"):
                   raise SystemExit("Fulfillment queue must not expose buyer PII")
+          if html.count("orderFulfillmentNotReady:") != 4:
+              raise SystemExit("Order completion readiness message must be translated in all four languages")
+          if "if (button) button.disabled = true;" not in html:
+              raise SystemExit("Fulfillment action must disable its button while saving")
           print("Picking/packing workflow, role checks, idempotency key and four-language UI validated.")
           PY
 
