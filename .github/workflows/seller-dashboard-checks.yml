@@ -489,6 +489,38 @@ jobs:
           print("Inventory visibility, product edit, stock adjustment and auditor transfer controls validated.")
           PY
 
+      - name: Validate delivery status lock ordering and rollback integration QA
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/migrations/20261213130000_seller_delivery_status_request_lock_order.sql")
+          qa = Path("supabase/tests/seller_delivery_workflow_rollback.sql")
+          if not migration.exists() or not qa.exists():
+              raise SystemExit("Delivery lock-order migration or rollback QA script is missing")
+          sql = migration.read_text(encoding="utf-8").lower()
+          if sql.find("perform pg_advisory_xact_lock") < 0 or sql.find("for update") < 0:
+              raise SystemExit("Delivery status must acquire the request lock and delivery row lock")
+          if sql.find("perform pg_advisory_xact_lock") > sql.find("for update"):
+              raise SystemExit("Request-key advisory lock must precede delivery row lock")
+          for guard in ("p_new_status is null", "delivery_status_not_allowed",
+                        "delivery_request_id_payload_mismatch",
+                        "revoke all on function public.seller_update_order_delivery_status",
+                        "grant execute on function public.seller_update_order_delivery_status(uuid,text,uuid,text,text) to authenticated"):
+              if guard not in sql:
+                  raise SystemExit("Missing delivery status safety guard: " + guard)
+          test = qa.read_text(encoding="utf-8").lower()
+          for assertion in ("qa_rollback_complete", "v_status_mismatch_blocked",
+                            "v_proof_mismatch_blocked", "v_null_status_blocked",
+                            "delivery_quantity_exceeds_fulfilled_quantity",
+                            "warehouse_proof_hidden", "inventory_movements",
+                            "seller_record_order_delivery_proof"):
+              if assertion not in test:
+                  raise SystemExit("Rollback integration QA missing assertion: " + assertion)
+          if "rollback" not in test or "truncate table pg_temp.seller_delivery_qa_results" not in test:
+              raise SystemExit("Delivery integration QA must be repeatable and rollback-only")
+          print("Delivery status lock ordering, null validation, idempotency, privacy and rollback QA assertions validated.")
+          PY
+
       - name: Validate delivery proof storage, completion and privacy RPCs
         run: |
           python3 - <<'PY'
