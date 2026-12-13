@@ -551,7 +551,7 @@ jobs:
           sql = migration.read_text(encoding="utf-8").lower()
           for guard in ("public.can_delete_unattached_delivery_proof", "delivery.proof.record",
                         "not exists", "evidence_object_path", "create policy khan_delivery_proofs_orphan_cleanup",
-                        "for delete to authenticated", "revoke all on function", "from public, anon"):
+                        "for delete to authenticated", "revoke all on function", "from public,anon"):
               if guard not in sql:
                   raise SystemExit("Missing orphan cleanup authorization guard: " + guard)
           if "drop policy if exists khan_delivery_proofs_no_delete" not in sql:
