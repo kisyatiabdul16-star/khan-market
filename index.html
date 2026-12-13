@@ -2569,6 +2569,7 @@ function renderSellerLocationFulfillment() {
   if (!list) return;
   list.replaceChildren();
   const locations = sellerInventoryLocations || [];
+  const canManageFulfillmentSettings = ["owner", "inventory_manager"].includes(sellerCurrentStoreRole);
   const storeSelect = document.getElementById("seller-store-select");
   const selectedStoreId = storeSelect?.value || "";
   const readinessWarning = document.getElementById("seller-fulfillment-readiness-warning");
@@ -2611,7 +2612,7 @@ function renderSellerLocationFulfillment() {
     const enabledInput = document.createElement("input");
     enabledInput.type = "checkbox";
     enabledInput.checked = Boolean(location.fulfillment_enabled);
-    enabledInput.disabled = !location.is_active && !location.fulfillment_enabled;
+    enabledInput.disabled = !canManageFulfillmentSettings || (!location.is_active && !location.fulfillment_enabled);
     enabledLabel.append(enabledInput, document.createTextNode(t("locationEnableFulfillment")));
     enabledInput.addEventListener("change", () => {
       status.textContent = enabledInput.checked
@@ -2625,7 +2626,10 @@ function renderSellerLocationFulfillment() {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = t("locationSaveFulfillmentSettings");
+    button.disabled = !canManageFulfillmentSettings;
+    button.hidden = !canManageFulfillmentSettings;
     button.addEventListener("click", async () => {
+      if (!canManageFulfillmentSettings) return;
       button.disabled = true;
       try {
         const { data, error } = await supabaseClient.rpc("seller_set_location_fulfillment", {
