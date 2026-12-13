@@ -7715,6 +7715,7 @@ async function loadSellerStores() {
   if(previousStoreId && storeIds.includes(previousStoreId)) select.value=previousStoreId;
   await loadSellerInvitations();
   await loadSellerTeam();
+  await loadSellerFulfillmentQueue();
 }
 
 async function loadSellerInvitations() {
