@@ -423,7 +423,7 @@ jobs:
               'setHidden(["seller-products"], !canViewInventory)',
               'const canEditProducts = sellerCurrentStoreRole === "owner"',
               'canEditProducts || sellerCurrentStoreRole === "inventory_manager"',
-              'onclick="openStockMovementHistory(\${productId})"',
+              'onclick="openStockMovementHistory(${productId})"',
               'setHidden(["transfer-create-card"], !isOwner && role === "auditor")',
           )
           missing = [item for item in required if item not in html]
