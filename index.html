@@ -8708,6 +8708,20 @@ function analyticsEscape(value) {
   })[char]);
 }
 
+async function getSellerAccessibleStoreIds(userId) {
+  const [ownedResult, membershipResult] = await Promise.all([
+    supabaseClient.from("stores").select("id").eq("owner_id", userId),
+    supabaseClient.from("store_members").select("store_id")
+      .eq("user_id", userId).eq("status", "active")
+  ]);
+  if (ownedResult.error) throw ownedResult.error;
+  if (membershipResult.error) throw membershipResult.error;
+  return [...new Set([
+    ...(ownedResult.data || []).map(row => row.id),
+    ...(membershipResult.data || []).map(row => row.store_id)
+  ].filter(Boolean))];
+}
+
 // ADVANCED SELLER ANALYTICS
 async function loadSellerAdvancedAnalytics() {
   const trendBox = document.getElementById("seller-sales-trend");
@@ -8731,8 +8745,8 @@ async function loadSellerAdvancedAnalytics() {
     ar: "ar"
   }[currentLanguage] || "en-TZ";
 
-  const formatMoney = amount =>
-    "TSh " + Number(amount || 0).toLocaleString(locale);
+  const formatMoney = (amount, currency = "TZS") =>
+    currency + " " + Number(amount || 0).toLocaleString(locale);
 
   const formatDate = date =>
     new Date(date).toLocaleDateString(locale);
@@ -8759,16 +8773,10 @@ async function loadSellerAdvancedAnalytics() {
       return;
     }
 
-    // GET SELLER STORES
-    const { data: stores, error: storeError } =
-      await supabaseClient
-        .from("stores")
-        .select("id")
-        .eq("owner_id", userData.user.id);
-
-    if (storeError) throw storeError;
-
-    if (!stores || stores.length === 0) {
+    // Include owned stores and active team memberships. Order RLS still
+    // decides which rows this role may read.
+    const storeIds = await getSellerAccessibleStoreIds(userData.user.id);
+    if (storeIds.length === 0) {
       const message = tr("sellerNoStore", "No store found.");
       trendBox.textContent = message;
       topBox.textContent = message;
@@ -8776,13 +8784,11 @@ async function loadSellerAdvancedAnalytics() {
       return;
     }
 
-    const storeIds = stores.map(store => store.id);
-
     // GET ORDERS
     const { data: orders, error: ordersError } =
       await supabaseClient
         .from("orders")
-        .select("id, customer_name, total_amount, status, created_at, order_items")
+        .select("id, customer_name, total_amount, currency, status, created_at, order_items")
         .in("store_id", storeIds)
         .order("created_at", { ascending: false });
 
@@ -8828,6 +8834,19 @@ async function loadSellerAdvancedAnalytics() {
       const key = dateKey(order.created_at);
       return key >= startKey && key <= today;
     });
+
+    // Keep unlike currencies separate; the trend chart shows one currency
+    // while the summary below reports each currency independently.
+    const currencyTotals = [...filteredOrders.reduce((totals, order) => {
+      const currency = String(order.currency || "TZS").toUpperCase();
+      totals.set(currency, (totals.get(currency) || 0) + Number(order.total_amount || 0));
+      return totals;
+    }, new Map()).entries()];
+    const chartCurrency = currencyTotals.some(([currency]) => currency === "TZS")
+      ? "TZS" : (currencyTotals[0]?.[0] || "TZS");
+    const chartOrders = filteredOrders.filter(
+      order => String(order.currency || "TZS").toUpperCase() === chartCurrency
+    );
 
     // SALES TREND
     const buckets = [];
@@ -8890,7 +8909,7 @@ async function loadSellerAdvancedAnalytics() {
       }
     }
 
-    filteredOrders.forEach(order => {
+    chartOrders.forEach(order => {
       const date = new Date(order.created_at);
       let key;
 
@@ -8953,12 +8972,14 @@ async function loadSellerAdvancedAnalytics() {
       .join(" ");
 
     trendBox.innerHTML = `
-      <p><strong>${tr("analyticsSales", "Sales")}:
-        ${formatMoney(filteredOrders.reduce(
-          (sum, order) =>
-            sum + Number(order.total_amount || 0), 0
-        ))}
+      <p><strong>\${tr("analyticsSales", "Sales")} (\${analyticsEscape(chartCurrency)}):
+        \${formatMoney(chartOrders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0), chartCurrency)}
       </strong></p>
+      <div class="analytics-currency-breakdown">
+        \${currencyTotals.map(([currency, total]) =>
+          \`<p>\${analyticsEscape(currency)}: <strong>\${formatMoney(total, currency)}</strong></p>\`
+        ).join("")}
+      </div>
 
       <div style="width:100%;overflow-x:auto;">
         <svg viewBox="0 0 ${chartWidth} ${chartHeight}"
@@ -9138,7 +9159,7 @@ async function loadSellerAdvancedAnalytics() {
               </p>
 
               <p>${tr("analyticsAmount", "Amount")}:
-                ${formatMoney(order.total_amount)}
+                ${formatMoney(order.total_amount, String(order.currency || "TZS").toUpperCase())}
               </p>
 
               <p>${tr("sellerOrderStatus", "Status")}:
@@ -9315,25 +9336,16 @@ async function loadSellerReports() {
       }
 
       // GET SELLER STORES
-      const { data: stores, error: storeError } =
-        await supabaseClient
-          .from("stores")
-          .select("id")
-          .eq("owner_id", userData.user.id);
-
-      if (storeError) throw storeError;
-
-      if (!stores || stores.length === 0) {
-        throw new Error(selectedLanguage.noStore);
-      }
-
-      const storeIds = stores.map(store => store.id);
+      // Include owned stores and active team memberships. Order RLS
+      // remains the source of truth for report access.
+      const storeIds = await getSellerAccessibleStoreIds(userData.user.id);
+      if (storeIds.length === 0) throw new Error(selectedLanguage.noStore);
 
       // GET SELLER ORDERS
       const { data: orders, error: ordersError } =
         await supabaseClient
           .from("orders")
-          .select("id, customer_name, total_amount, status, created_at, order_items")
+          .select("id, customer_name, total_amount, currency, status, created_at, order_items")
           .in("store_id", storeIds)
           .order("created_at", { ascending: false });
 
