@@ -848,6 +848,9 @@ footer {
 #seller-team-management .team-member-row select{width:auto;min-width:145px;flex:1 1 145px}
 #seller-team-management .team-member-row button{flex:0 1 auto}
 @media(max-width:600px){#seller-team-management .team-member-row>*{width:100%;}.team-member-row{align-items:stretch}}
+.fulfillment-task-card{border:1px solid var(--seller-line,#dce8df);border-radius:14px;padding:14px;margin:10px 0;background:var(--seller-surface,#fff)}
+.fulfillment-task-card h4{margin:0 0 9px;color:var(--seller-ink,#183c2b)}
+.fulfillment-task-card p{margin:5px 0;color:var(--seller-muted,#52665a);overflow-wrap:anywhere}
 </style>
 
 </head>
@@ -4486,6 +4489,18 @@ let currentLanguage =
 
 const translations = {
   sw: {
+    fulfillmentQueueTitle: "📦 Kazi za kutimiza oda",
+    fulfillmentQueueIntro: "Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.",
+    fulfillmentQueueLoading: "Inapakia kazi za ghala…",
+    fulfillmentQueueEmpty: "Hakuna kazi za kutimiza oda kwa sasa.",
+    fulfillmentQueueError: "Imeshindikana kupakia kazi za ghala: ",
+    fulfillmentOrder: "Oda",
+    fulfillmentProduct: "Bidhaa",
+    fulfillmentQuantity: "Kiasi kilichoagizwa",
+    fulfillmentLocation: "Eneo",
+    fulfillmentAllocated: "Kilichotengwa",
+    fulfillmentOutstanding: "Kilichobaki kutimiza",
+    fulfillmentStatus: "Hali",
     teamManagementTitle: "👥 Usimamizi wa Timu",
     teamManagementIntro: "Alika watumiaji wenye akaunti ya Khan Market na wape majukumu yanayofaa.",
     teamInviteEmail: "Barua pepe ya mwanachama",
@@ -4982,6 +4997,18 @@ txAdjustmentDebit: "Marekebisho ya kupunguza"
   },
   
   en: {
+    fulfillmentQueueTitle: "📦 Order Fulfillment Queue",
+    fulfillmentQueueIntro: "Products and quantities to prepare, without customer personal information.",
+    fulfillmentQueueLoading: "Loading warehouse tasks…",
+    fulfillmentQueueEmpty: "No fulfillment tasks at the moment.",
+    fulfillmentQueueError: "Could not load warehouse tasks: ",
+    fulfillmentOrder: "Order",
+    fulfillmentProduct: "Product",
+    fulfillmentQuantity: "Ordered quantity",
+    fulfillmentLocation: "Location",
+    fulfillmentAllocated: "Allocated",
+    fulfillmentOutstanding: "Outstanding",
+    fulfillmentStatus: "Status",
     teamManagementTitle: "👥 Team Management",
     teamManagementIntro: "Invite existing Khan Market accounts and assign appropriate roles.",
     teamInviteEmail: "Member email",
@@ -5475,6 +5502,18 @@ txAdjustmentDebit: "Debit adjustment"
   },
   
   fr: {
+    fulfillmentQueueTitle: "📦 File de préparation des commandes",
+    fulfillmentQueueIntro: "Produits et quantités à préparer, sans données personnelles du client.",
+    fulfillmentQueueLoading: "Chargement des tâches d’entrepôt…",
+    fulfillmentQueueEmpty: "Aucune tâche de préparation pour le moment.",
+    fulfillmentQueueError: "Impossible de charger les tâches : ",
+    fulfillmentOrder: "Commande",
+    fulfillmentProduct: "Produit",
+    fulfillmentQuantity: "Quantité commandée",
+    fulfillmentLocation: "Emplacement",
+    fulfillmentAllocated: "Alloué",
+    fulfillmentOutstanding: "Restant à traiter",
+    fulfillmentStatus: "Statut",
     teamManagementTitle: "👥 Gestion de l’équipe",
     teamManagementIntro: "Invitez des comptes Khan Market existants et attribuez les rôles appropriés.",
     teamInviteEmail: "E-mail du membre",
@@ -5967,6 +6006,18 @@ txAdjustmentDebit: "Ajustement débiteur"
   },
 
   ar: {
+    fulfillmentQueueTitle: "📦 قائمة تجهيز الطلبات",
+    fulfillmentQueueIntro: "المنتجات والكميات المطلوب تجهيزها دون بيانات العميل الشخصية.",
+    fulfillmentQueueLoading: "جارٍ تحميل مهام المستودع…",
+    fulfillmentQueueEmpty: "لا توجد مهام تجهيز حالياً.",
+    fulfillmentQueueError: "تعذر تحميل مهام المستودع: ",
+    fulfillmentOrder: "الطلب",
+    fulfillmentProduct: "المنتج",
+    fulfillmentQuantity: "الكمية المطلوبة",
+    fulfillmentLocation: "الموقع",
+    fulfillmentAllocated: "المخصص",
+    fulfillmentOutstanding: "المتبقي للتجهيز",
+    fulfillmentStatus: "الحالة",
     teamManagementTitle: "👥 إدارة الفريق",
     teamManagementIntro: "ادعُ أصحاب حسابات Khan Market الحالية وحدد لهم الأدوار المناسبة.",
     teamInviteEmail: "البريد الإلكتروني للعضو",
@@ -7584,13 +7635,44 @@ loadProducts();
 <div id="seller-orders">
   <p>Oda za wateja zitaonekana hapa.</p>
 </div>
+<div id="seller-fulfillment-panel" class="seller-card" hidden>
+  <h3 data-i18n="fulfillmentQueueTitle">Kazi za kutimiza oda</h3>
+  <p data-i18n="fulfillmentQueueIntro">Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.</p>
+  <div id="seller-fulfillment-queue" aria-live="polite"></div>
+</div>
     </div>
 
   </div>
 </section>
   
 <script>
-  async function loadSellerStores() {
+  async function loadSellerFulfillmentQueue() {
+  const panel=document.getElementById("seller-fulfillment-panel");
+  const list=document.getElementById("seller-fulfillment-queue");
+  const storeId=document.getElementById("seller-store-select")?.value;
+  if(!panel||!list)return;
+  if(!storeId){panel.hidden=true;return;}
+  panel.hidden=false;list.textContent=t("fulfillmentQueueLoading");
+  const {data,error}=await supabaseClient.rpc("seller_get_fulfillment_queue",{p_store_id:storeId});
+  if(error){
+    if(error.code==="42501"){panel.hidden=true;return;}
+    list.textContent=t("fulfillmentQueueError")+error.message;return;
+  }
+  list.replaceChildren();
+  if(!data?.length){list.textContent=t("fulfillmentQueueEmpty");return;}
+  data.forEach(task=>{
+    const card=document.createElement("article");card.className="fulfillment-task-card";
+    const heading=document.createElement("h4");heading.textContent=t("fulfillmentOrder")+" #"+task.order_id+" · "+task.order_status;
+    const product=document.createElement("p");product.textContent=t("fulfillmentProduct")+": "+task.product_name;
+    const qty=document.createElement("p");qty.textContent=t("fulfillmentQuantity")+": "+task.ordered_quantity;
+    const location=document.createElement("p");location.textContent=t("fulfillmentLocation")+": "+(task.location_name||"—");
+    const allocated=document.createElement("p");allocated.textContent=t("fulfillmentAllocated")+": "+task.allocated_quantity;
+    const outstanding=document.createElement("p");outstanding.textContent=t("fulfillmentOutstanding")+": "+task.outstanding_quantity;
+    card.append(heading,product,qty,location,allocated,outstanding);list.appendChild(card);
+  });
+}
+
+async function loadSellerStores() {
   const select = document.getElementById("seller-store-select");
   const message = document.getElementById("seller-store-message");
 
@@ -8017,6 +8099,8 @@ loadSellerTransferForm();
 
 loadSellerWallet();
   loadSellerTeam();
+  loadSellerOrders();
+  loadSellerFulfillmentQueue();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
@@ -9858,6 +9942,7 @@ await loadSellerProfile();
 await loadSellerProducts();
 await loadSellerArchivedProducts();
 await loadSellerOrders();
+await loadSellerFulfillmentQueue();
 await loadSellerSalesDashboard();
 await loadSellerAdvancedAnalytics();
 await loadSellerReports();
