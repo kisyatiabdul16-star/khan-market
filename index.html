@@ -879,6 +879,14 @@ footer {
 
 </style>
 
+<style>
+@media print {
+  body * { visibility: hidden !important; }
+  #seller-pos-receipt, #seller-pos-receipt * { visibility: visible !important; }
+  #seller-pos-receipt { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; border: 0 !important; box-shadow: none !important; }
+  #seller-pos-receipt button { display: none !important; }
+}
+</style>
 </head>
 <body>
 <header>
@@ -9348,8 +9356,13 @@ async function loadSellerPosPanel() {
       p.archived_at == null
     );
     posSelectOptions(document.getElementById("pos-product"), matchingProducts, "id",
-      p => String(p.Name || p.name || ("Product " + p.id)) + " · " +
-        posMoney(p.Price ?? p.price, sellerPosSession.currency),
+      p => {
+        const balance = typeof getProductInventoryBalance === "function"
+          ? getProductInventoryBalance(p, sellerPosSession.location_id) : null;
+        const available = balance ? balance.available : "—";
+        return String(p.Name || p.name || ("Product " + p.id)) + " · " +
+          posMoney(p.Price ?? p.price, sellerPosSession.currency) + " · " + t("posStatus") + ": " + available;
+      },
       t("posProduct"));
     posRenderCart();
     const draftCard = document.getElementById("pos-draft-card");
@@ -9552,6 +9565,11 @@ async function posCloseSession() {
   await loadSellerPosPanel();
   posMessage(t("posSessionClosed"));
 }
+["pos-location","pos-currency","pos-opening-float","pos-drawer-name"].forEach(id => {
+  const field = document.getElementById(id);
+  field?.addEventListener("input", () => { sellerPosOpenRequestId = null; });
+  field?.addEventListener("change", () => { sellerPosOpenRequestId = null; });
+});
 document.getElementById("pos-open-session-button")?.addEventListener("click", posOpenSession);
 document.getElementById("pos-add-line-button")?.addEventListener("click", posAddCartLine);
 document.getElementById("pos-create-draft-button")?.addEventListener("click", posCreateDraft);
@@ -9630,7 +9648,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
