@@ -3777,7 +3777,7 @@ async function loadSellerProducts() {
     const access = await applySellerStoreRoleAccess(selectedStoreId);
     const canViewInventory =
       access.isOwner ||
-      ["inventory_manager", "warehouse_staff", "auditor"].includes(access.role);
+      ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(access.role);
 
     if (!canViewInventory) {
       sellerInventoryProducts = [];
@@ -7506,6 +7506,10 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
       !document.getElementById("seller-delivery-panel")?.hidden) {
     loadSellerDeliveryPanel();
   }
+  if (typeof loadSellerPosPanel === "function" &&
+      !document.getElementById("seller-pos-panel")?.hidden) {
+    loadSellerPosPanel();
+  }
 }
 
 setLanguage(currentLanguage);
@@ -7610,6 +7614,7 @@ loadProducts();
       <a id="seller-nav-fulfillment" href="#seller-fulfillment-panel" data-i18n="fulfillmentQueueTitle" hidden>Utekelezaji wa oda</a>
       <a id="seller-nav-delivery" href="#seller-delivery-panel" data-i18n="deliveryPanelTitle" hidden>Usafirishaji</a>
       <a id="seller-nav-procurement" href="#seller-procurement-panel" data-i18n="procurementTitle" hidden>Manunuzi</a>
+      <a id="seller-nav-pos" href="#seller-pos-panel" data-i18n="posTitle" hidden>POS</a>
       <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
       <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
     </nav>
@@ -7753,6 +7758,7 @@ loadProducts();
         <option value="warehouse_staff" data-i18n="roleWarehouse">Mfanyakazi wa ghala</option>
         <option value="inventory_manager" data-i18n="roleInventoryManager">Msimamizi wa inventory</option>
         <option value="auditor" data-i18n="roleAuditor">Mkaguzi</option>
+        <option value="cashier" data-i18n="roleCashier">Cashier / Mhudumu wa mauzo</option>
       </select>
       <button type="button" id="team-invite-button" data-i18n="teamInviteButton">Tuma mwaliko</button>
       <p id="team-management-message" role="status" aria-live="polite"></p>
@@ -8438,6 +8444,61 @@ loadProducts();
   <p data-i18n="fulfillmentQueueIntro">Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.</p>
   <div id="seller-fulfillment-queue" aria-live="polite"></div>
 </div>
+<div id="seller-pos-panel" class="seller-card" hidden>
+  <div class="seller-delivery-heading">
+    <div><h3 data-i18n="posTitle">🧾 POS ya duka</h3><p data-i18n="posIntro">Rekodi mauzo ya dukani, punguza stock na toa risiti.</p></div>
+    <button type="button" id="seller-pos-refresh" class="seller-button" data-i18n="posRefresh">Onyesha upya</button>
+  </div>
+  <section id="seller-pos-open-session" class="seller-card">
+    <h4 data-i18n="posOpenSessionTitle">Fungua cash session</h4>
+    <div class="seller-delivery-fields">
+      <label><span data-i18n="posLocation">Eneo la mauzo</span><select id="pos-location"></select></label>
+      <label><span data-i18n="posCurrency">Sarafu</span><select id="pos-currency"></select></label>
+      <label><span data-i18n="posOpeningFloat">Fedha ya kuanzia kwenye droo</span><input id="pos-opening-float" type="number" min="0" step="0.01" value="0"></label>
+      <label><span data-i18n="posDrawerName">Jina la droo</span><input id="pos-drawer-name" maxlength="80" value="Main cash drawer"></label>
+    </div>
+    <p data-i18n="posOpenFloatHint">Fedha ya kuanzia hujumuishwa kwenye hesabu ya kufunga droo.</p>
+    <button type="button" id="pos-open-session-button" class="seller-button seller-button-primary" data-i18n="posOpenSession">Fungua session</button>
+  </section>
+  <section id="seller-pos-active-session" class="seller-card" hidden>
+    <h4 data-i18n="posActiveSession">Session inayoendelea</h4>
+    <p id="pos-session-summary" aria-live="polite"></p>
+    <section id="seller-pos-checkout">
+      <div class="seller-delivery-fields">
+        <label><span data-i18n="posProduct">Chagua bidhaa</span><select id="pos-product"></select></label>
+        <label><span data-i18n="posQuantity">Idadi</span><input id="pos-quantity" type="number" min="1" step="1" value="1"></label>
+      </div>
+      <button type="button" id="pos-add-line-button" class="seller-button" data-i18n="posAddToCart">Ongeza kwenye mauzo</button>
+      <h4 data-i18n="posCart">Bidhaa za mauzo</h4>
+      <div id="pos-cart-list" aria-live="polite"></div>
+      <p><strong data-i18n="posTotal">Jumla</strong>: <span id="pos-cart-total">0</span></p>
+      <button type="button" id="pos-create-draft-button" class="seller-button seller-button-primary" data-i18n="posCreateDraft">Tengeneza mauzo</button>
+      <div id="pos-draft-card" class="seller-card" hidden>
+        <h4 data-i18n="posDraft">Mauzo ya rasimu</h4>
+        <p id="pos-draft-total"></p>
+        <label><span data-i18n="posCashReceived">Fedha iliyopokelewa</span><input id="pos-cash-received" type="number" min="0" step="0.01"></label>
+        <button type="button" id="pos-complete-sale-button" class="seller-button seller-button-primary" data-i18n="posCompleteSale">Thibitisha mauzo</button>
+        <label><span data-i18n="posCancelReason">Sababu ya kughairi</span><input id="pos-cancel-reason" maxlength="300"></label>
+        <button type="button" id="pos-cancel-draft-button" class="seller-button" data-i18n="posCancelDraft">Ghairi rasimu</button>
+      </div>
+    </section>
+    <section id="seller-pos-close-session">
+      <h4 data-i18n="posCloseSession">Funga cash session</h4>
+      <label><span data-i18n="posClosingCount">Fedha iliyohesabiwa</span><input id="pos-closing-count" type="number" min="0" step="0.01"></label>
+      <button type="button" id="pos-close-session-button" class="seller-button" data-i18n="posCloseSession">Funga cash session</button>
+      <div id="pos-close-result" aria-live="polite"></div>
+    </section>
+  </section>
+  <section id="seller-pos-receipt" class="seller-card" hidden>
+    <h4 data-i18n="posReceipt">Risiti</h4>
+    <div id="pos-receipt-content" aria-live="polite"></div>
+  </section>
+  <section id="seller-pos-history">
+    <h4 data-i18n="posSalesHistory">Mauzo ya hivi karibuni</h4>
+    <div id="pos-sales-list" aria-live="polite"></div>
+  </section>
+  <p id="seller-pos-message" role="status" aria-live="polite"></p>
+</div>
 <div id="seller-procurement-panel" class="seller-card" hidden>
   <div class="seller-delivery-heading">
     <div><h3 data-i18n="procurementTitle">📦 Manunuzi na wasambazaji</h3><p data-i18n="procurementIntro">Dhibiti wasambazaji, oda za manunuzi na upokeaji wa bidhaa.</p></div>
@@ -9069,7 +9130,7 @@ async function applySellerStoreRoleAccess(storeId) {
     "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
-  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create", "seller-nav-procurement"];
+  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create", "seller-nav-procurement", "seller-nav-pos"];
   const inventoryNavIds = ["seller-nav-products"];
   const orderNavIds = ["seller-nav-sales", "seller-nav-analytics", "seller-nav-orders"];
   const warehouseNavIds = ["seller-nav-transfers", "seller-nav-fulfillment", "seller-nav-delivery"];
@@ -9143,15 +9204,16 @@ async function applySellerStoreRoleAccess(storeId) {
   const canManageOrders = isOwner || role === "inventory_manager";
   const canProcessFulfillment = canManageOrders || role === "warehouse_staff";
   const canManageLocations = isOwner || role === "inventory_manager";
-  const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role);
+  const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(role);
   const canUseProcurement = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role);
+  const canUsePOS = isOwner || ["inventory_manager", "cashier", "auditor"].includes(role);
 
   sellerCurrentStoreRole = isOwner ? "owner" : role;
   setHidden(ownerOnlyIds, !isOwner);
-  setHidden(["seller-products"], !canViewInventory);
+  setHidden(["seller-products"], !canViewInventory || role === "cashier");
   setHidden(orderManagerIds, !canManageOrders);
   setHidden(ownerNavIds, !isOwner);
-  setHidden(inventoryNavIds, !canViewInventory);
+  setHidden(inventoryNavIds, !canViewInventory || role === "cashier");
   setHidden(orderNavIds, !canManageOrders);
   setHidden(warehouseNavIds, !canProcessFulfillment);
   setHidden(locationNavIds, !canManageLocations);
@@ -9159,6 +9221,8 @@ async function applySellerStoreRoleAccess(storeId) {
   setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
   setHidden(["seller-delivery-panel"], !canProcessFulfillment);
   setHidden(["seller-nav-procurement"], !canUseProcurement);
+  setHidden(["seller-nav-pos"], !canUsePOS);
+  setHidden(["seller-pos-panel"], !canUsePOS);
   setHidden(["seller-procurement-panel"], !canUseProcurement);
   setHidden(["transfer-create-card"], !isOwner && role === "auditor");
 
@@ -9271,7 +9335,7 @@ async function loadSellerTeam() {
     const state=member.status==="active"?t("teamActive"):member.status==="suspended"?t("teamSuspendedLabel"):t("teamPending");
     info.textContent=member.user_id.slice(0,8)+"… · "+member.role+" · "+state;
     const role=document.createElement("select");
-    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
+    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")],["cashier",t("roleCashier")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
     role.value=member.role;
     const save=document.createElement("button");save.type="button";save.textContent=t("teamSetRole");
     save.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,"set_role",role.value));
@@ -9619,6 +9683,7 @@ document.getElementById("seller-store-select").addEventListener("change", async 
   loadSellerFulfillmentQueue();
   loadSellerDeliveryPanel();
   loadSellerProcurementPanel();
+  loadSellerPosPanel();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
