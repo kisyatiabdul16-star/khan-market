@@ -505,7 +505,7 @@ jobs:
           for guard in ("p_new_status is null", "delivery_status_not_allowed",
                         "delivery_request_id_payload_mismatch",
                         "revoke all on function public.seller_update_order_delivery_status",
-                        "grant execute on function public.seller_update_order_delivery_status to authenticated"):
+                        "grant execute on function public.seller_update_order_delivery_status(uuid,text,uuid,text,text) to authenticated"):
               if guard not in sql:
                   raise SystemExit("Missing delivery status safety guard: " + guard)
           test = qa.read_text(encoding="utf-8").lower()
