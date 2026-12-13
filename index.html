@@ -1400,6 +1400,10 @@ function renderSellerInventory() {
 
   if (!container) return;
 
+  const canEditProducts = sellerCurrentStoreRole === "owner";
+  const canAdjustInventory =
+    canEditProducts || sellerCurrentStoreRole === "inventory_manager";
+
   const rtl = currentLanguage === "ar";
   container.dir = rtl ? "rtl" : "ltr";
 
@@ -1928,47 +1932,13 @@ return `
       margin-top:14px;
     ">
 
-      <button
-        onclick="editProduct(${productId})"
-        style="
-          background:#1976d2;
-          color:white;
-          padding:9px 15px;
-          border:0;
-          border-radius:6px;
-          cursor:pointer;
-        "
-      >
-        ✏️ ${t("editButton")}
-      </button>
-
-      <button
-        onclick="deleteProduct(${productId})"
-        style="
-          background:#d32f2f;
-          color:white;
-          padding:9px 15px;
-          border:0;
-          border-radius:6px;
-          cursor:pointer;
-        "
-      >
-        📁 ${t("deleteButton")}
-      </button>
-
-      <button
-        onclick="openStockAdjustment(${productId})"
-        style="
-          background:#00897b;
-          color:white;
-          padding:9px 15px;
-          border:0;
-          border-radius:6px;
-          cursor:pointer;
-        "
-      >
-        📦 ${t("stockAdjustButton")}
-      </button>
+      \${canEditProducts ? \`
+      <button onclick="editProduct(\${productId})">✏️ \${t("editButton")}</button>
+      <button onclick="deleteProduct(\${productId})">📁 \${t("deleteButton")}</button>
+      \` : ""}
+      \${canAdjustInventory ? \`
+      <button onclick="openStockAdjustment(\${productId})">📦 \${t("stockAdjustButton")}</button>
+      \` : ""}
       <button
         onclick="openStockMovementHistory(${productId})"
         style="
@@ -7796,9 +7766,11 @@ async function loadSellerFulfillmentQueue() {
   });
 }
 
+let sellerCurrentStoreRole = null;
+
 async function applySellerStoreRoleAccess(storeId) {
   const ownerOnlyIds = [
-    "seller-product-create", "seller-products", "seller-archived-products-card",
+    "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
   const orderManagerIds = [
@@ -7811,6 +7783,8 @@ async function applySellerStoreRoleAccess(storeId) {
   });
 
   if (!storeId) {
+    sellerCurrentStoreRole = null;
+    setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
@@ -7819,6 +7793,8 @@ async function applySellerStoreRoleAccess(storeId) {
 
   const { data: authData, error: authError } = await supabaseClient.auth.getUser();
   if (authError || !authData?.user) {
+    sellerCurrentStoreRole = null;
+    setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
     return { role: null, isOwner: false };
@@ -7828,6 +7804,8 @@ async function applySellerStoreRoleAccess(storeId) {
     .from("stores").select("id, owner_id").eq("id", storeId).maybeSingle();
 
   if (storeError || !store) {
+    sellerCurrentStoreRole = null;
+    setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
@@ -7848,11 +7826,19 @@ async function applySellerStoreRoleAccess(storeId) {
   const canManageOrders = isOwner || role === "inventory_manager";
   const canProcessFulfillment = canManageOrders || role === "warehouse_staff";
   const canManageLocations = isOwner || role === "inventory_manager";
+  const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role);
 
+  sellerCurrentStoreRole = isOwner ? "owner" : role;
   setHidden(ownerOnlyIds, !isOwner);
+  setHidden(["seller-products"], !canViewInventory);
   setHidden(orderManagerIds, !canManageOrders);
   setHidden(["seller-location-management"], !canManageLocations);
   setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
+  setHidden(["transfer-create-card"], !isOwner && role === "auditor");
+
+  if (typeof renderSellerInventory === "function" && canViewInventory) {
+    renderSellerInventory();
+  }
 
   return { role, isOwner };
 }
