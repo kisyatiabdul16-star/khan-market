@@ -2340,8 +2340,21 @@ function renderSellerLocationFulfillment() {
       ? t("locationFulfillmentEnabled")
       : t("locationFulfillmentDisabled");
     status.style.cssText = "margin:5px 0 0;font-size:13px;color:#64748b;";
-    const priority = document.createElement("label");
-    priority.textContent = t("locationPriority") + ": ";
+
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px;";
+    const enabledLabel = document.createElement("label");
+    enabledLabel.style.cssText = "display:inline-flex;align-items:center;gap:7px;";
+    const enabledInput = document.createElement("input");
+    enabledInput.type = "checkbox";
+    enabledInput.checked = Boolean(location.fulfillment_enabled);
+    enabledInput.disabled = !location.is_active;
+    enabledLabel.append(enabledInput, document.createTextNode(
+      enabledInput.checked ? t("locationDisableFulfillment") : t("locationEnableFulfillment")
+    ));
+
+    const priorityLabel = document.createElement("label");
+    priorityLabel.textContent = t("locationPriority") + ": ";
     const priorityInput = document.createElement("input");
     priorityInput.type = "number";
     priorityInput.min = "1";
@@ -2351,14 +2364,13 @@ function renderSellerLocationFulfillment() {
     priorityInput.value = String(location.fulfillment_priority ?? 100);
     priorityInput.setAttribute("aria-label", t("locationPriority") + " " + (location.location_name || ""));
     priorityInput.style.cssText = "width:76px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;";
-    priority.appendChild(priorityInput);
-    details.append(name, status, priority);
+    priorityLabel.appendChild(priorityInput);
+    controls.append(enabledLabel, priorityLabel);
+    details.append(name, status, controls);
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = location.fulfillment_enabled
-      ? t("locationDisableFulfillment")
-      : t("locationEnableFulfillment");
+    button.textContent = t("locationSaveFulfillmentSettings");
     button.addEventListener("click", async () => {
       const nextPriority = Number(priorityInput.value);
       if (!Number.isSafeInteger(nextPriority) || nextPriority < 1 || nextPriority > 10000) {
@@ -2371,7 +2383,7 @@ function renderSellerLocationFulfillment() {
       try {
         const { data, error } = await supabaseClient.rpc("seller_set_location_fulfillment", {
           p_location_id: location.id,
-          p_enabled: !location.fulfillment_enabled,
+          p_enabled: enabledInput.checked,
           p_priority: nextPriority
         });
         if (error) throw error;
@@ -4533,6 +4545,7 @@ locationDisableFulfillment: "Zima utimizaji",
 locationPriority: "Kipaumbele cha eneo",
 locationFulfillmentSaved: "Mipangilio ya utimizaji imehifadhiwa.",
 locationFulfillmentError: "Imeshindikana kuhifadhi mipangilio: ",
+locationSaveFulfillmentSettings: "Hifadhi mipangilio",
 locationNoLocations: "Hakuna maeneo ya kuhifadhi yaliyopatikana.",
 locationCreated: "Eneo limeongezwa kikamilifu.",
 locationCreateError: "Eneo halikuweza kuongezwa: ",
@@ -4961,6 +4974,7 @@ locationDisableFulfillment: "Disable fulfillment",
 locationPriority: "Location priority",
 locationFulfillmentSaved: "Fulfillment settings saved.",
 locationFulfillmentError: "Could not save fulfillment settings: ",
+locationSaveFulfillmentSettings: "Save settings",
 locationNoLocations: "No inventory locations found.",
 locationCreated: "Location created successfully.",
 locationCreateError: "Could not create location: ",
@@ -5388,6 +5402,7 @@ locationDisableFulfillment: "Désactiver le traitement",
 locationPriority: "Priorité de l’emplacement",
 locationFulfillmentSaved: "Paramètres de traitement enregistrés.",
 locationFulfillmentError: "Impossible d’enregistrer les paramètres : ",
+locationSaveFulfillmentSettings: "Enregistrer les paramètres",
 locationNoLocations: "Aucun emplacement de stock trouvé.",
 locationCreated: "Emplacement créé avec succès.",
 locationCreateError: "Impossible de créer l’emplacement : ",
@@ -5815,6 +5830,7 @@ locationDisableFulfillment: "إيقاف التنفيذ",
 locationPriority: "أولوية الموقع",
 locationFulfillmentSaved: "تم حفظ إعدادات التنفيذ.",
 locationFulfillmentError: "تعذر حفظ إعدادات التنفيذ: ",
+locationSaveFulfillmentSettings: "حفظ الإعدادات",
 locationNoLocations: "لم يتم العثور على مواقع للمخزون.",
 locationCreated: "تم إنشاء الموقع بنجاح.",
 locationCreateError: "تعذر إنشاء الموقع: ",
