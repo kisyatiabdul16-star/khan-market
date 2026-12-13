@@ -897,7 +897,7 @@ jobs:
           for item in (
               'setHidden(ownerNavIds, !isOwner)',
               'seller-nav-product-create',
-              'setHidden(inventoryNavIds, !canViewInventory)',
+              'setHidden(inventoryNavIds, !canViewInventory || role === "cashier")',
               'setHidden(orderNavIds, !canManageOrders)',
               'setHidden(warehouseNavIds, !canProcessFulfillment)',
               'setHidden(locationNavIds, !canManageLocations)',
