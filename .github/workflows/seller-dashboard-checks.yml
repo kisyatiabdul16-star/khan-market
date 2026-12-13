@@ -663,7 +663,7 @@ jobs:
           uncertain_guard_at = proof_ui.index("if(proofRequestStarted){")
           if not (try_at < upload_at < request_guard_at < rpc_at < uncertain_guard_at):
               raise SystemExit("Proof upload/RPC must be guarded against network failures and ambiguous retries")
-          uncertain_branch = proof_ui[uncertain_guard_at:proof_ui.index("} finally", uncertain_guard_at)]
+          uncertain_branch = proof_ui[uncertain_guard_at:proof_ui.index("} else {", uncertain_guard_at)]
           if "storage.from(\"khan-delivery-proofs\").remove([evidencePath])" in uncertain_branch:
               raise SystemExit("Do not delete proof evidence when the server may already have committed it")
           print("Proof evidence remains immutable once linked; uncertain RPC outcomes preserve evidence for safe reconciliation.")
