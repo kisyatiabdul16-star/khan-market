@@ -38,6 +38,7 @@ declare
   v_null_status_blocked boolean := false;
   v_partner_mismatch_blocked boolean := false;
   v_partner_update_mismatch_blocked boolean := false;
+  v_partner_events_immutable boolean := false;
   v_partner_inactive_blocked boolean := false;
   v_warehouse_partners_denied boolean := false;
   v_error text;
@@ -88,6 +89,15 @@ begin
       'https://carrier.example/track/{tracking_reference}'
     );
     if v_partner is distinct from v_partner_retry then raise exception 'QA_PARTNER_CREATE_IDEMPOTENCY_FAILED'; end if;
+
+    begin
+      update private.store_delivery_partner_events
+      set payload_hash='tampered'
+      where store_id=v_store and partner_id=v_partner and request_id=v_partner_request;
+    exception when others then
+      v_partner_events_immutable:=true;
+    end;
+    if not v_partner_events_immutable then raise exception 'QA_PARTNER_EVENT_LOG_NOT_APPEND_ONLY'; end if;
 
     begin
       perform public.seller_create_delivery_partner(
@@ -254,7 +264,7 @@ begin
     if v_error='QA_ROLLBACK_COMPLETE' then
       insert into pg_temp.seller_delivery_qa_results values (
         'seller_delivery_full_lifecycle',true,
-        'PASS: candidate allocation; partner create/update idempotency and create/update payload mismatch guards; active/inactive partner enforcement; partner-linked delivery assignment; status idempotency and null-status rejection; handoff, transit, out-for-delivery; proof idempotency; delivered; over-allocation guard; manager proof/partner visibility; warehouse proof privacy and manager-only endpoint denial; unchanged inventory movements. All fixture writes rolled back.'
+        'PASS: candidate allocation; partner create/update idempotency and create/update payload mismatch guards; append-only partner event immutability; active/inactive partner enforcement; partner-linked delivery assignment; status idempotency and null-status rejection; handoff, transit, out-for-delivery; proof idempotency; delivered; over-allocation guard; manager proof/partner visibility; warehouse proof privacy and manager-only endpoint denial; unchanged inventory movements. All fixture writes rolled back.'
       );
     else
       insert into pg_temp.seller_delivery_qa_results values (
