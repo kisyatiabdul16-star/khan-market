@@ -1311,3 +1311,28 @@ jobs:
                   raise SystemExit("Cashier receipt ownership contract missing: " + item)
           print("Validated cashier receipt reads are restricted to receipts created by that cashier.")
           PY
+
+      - name: Validate POS draft recovery and one-draft guard
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/20261213184000_pos_draft_recovery.sql").read_text(encoding="utf-8")
+          required = (
+              "business_sales_one_draft_per_session",
+              "WHERE status='draft'",
+              "public.seller_get_open_pos_draft",
+              "s.opened_by=v_user AND s.status='open'",
+              "private.store_has_permission(v_session.store_id,'sales.create')",
+              "'lines'",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+              "SECURITY DEFINER",
+              "SET search_path = ''",
+              "auth.uid()",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("POS draft recovery contract missing: " + item)
+          print("Validated one-draft-per-session and owner-of-session-only draft recovery.")
+          PY
