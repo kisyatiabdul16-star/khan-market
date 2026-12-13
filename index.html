@@ -2273,6 +2273,42 @@ function handleInventorySort(value) {
   renderSellerInventory();
 }
 
+document.getElementById("seller-location-create")?.addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const name = document.getElementById("seller-location-name")?.value.trim();
+  const type = document.getElementById("seller-location-type")?.value;
+  const address = document.getElementById("seller-location-address")?.value.trim() || null;
+  const message = document.getElementById("seller-location-message");
+  const button = document.getElementById("seller-location-create");
+
+  if (!storeId || !name) {
+    message.textContent = t("selectStore") + " / " + t("locationName");
+    return;
+  }
+  button.disabled = true;
+  message.textContent = t("savingStoreChanges");
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_create_inventory_location", {
+      p_store_id: storeId,
+      p_location_name: name,
+      p_location_type: type,
+      p_address: address
+    });
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("LOCATION_NOT_CREATED");
+    message.textContent = t("locationCreated");
+    document.getElementById("seller-location-name").value = "";
+    document.getElementById("seller-location-address").value = "";
+    await loadSellerProducts();
+    await loadSellerTransferForm();
+  } catch (error) {
+    console.error("SELLER LOCATION CREATE ERROR:", error);
+    message.textContent = t("locationCreateError") + (error.message || "");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function loadSellerTransfers() {
   const history = document.getElementById("transfer-history");
 
@@ -4166,6 +4202,13 @@ inventoryAvailable: "Stock Inayoweza Kuuzwa",
     inventoryLoadError: "Hitilafu wakati wa kupakia bidhaa.",
     inventoryImageAlt: "Picha ya bidhaa",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "Ongeza Eneo la Hifadhi",
+locationName: "Jina la eneo",
+locationType: "Aina ya eneo",
+locationAddress: "Anwani / maelezo ya eneo",
+locationCreateButton: "Ongeza eneo",
+locationCreated: "Eneo limeongezwa kikamilifu.",
+locationCreateError: "Eneo halikuweza kuongezwa: ",
 transferTitle: "Uhamishaji wa Bidhaa Kati ya Maghala",
 transferCreate: "Tengeneza Uhamishaji",
   unnamedProduct: "Bidhaa isiyo na jina",  
@@ -4568,6 +4611,13 @@ inventoryAvailable: "Available Stock",
     inventoryLoadError: "Error loading products.",
     inventoryImageAlt: "Product image",
    // WAREHOUSE TRANSFERS
+locationCreateTitle: "Add Inventory Location",
+locationName: "Location name",
+locationType: "Location type",
+locationAddress: "Address / location details",
+locationCreateButton: "Add location",
+locationCreated: "Location created successfully.",
+locationCreateError: "Could not create location: ",
 transferTitle: "Warehouse Transfers",
    unnamedProduct: "Unnamed product", 
 transferCreate: "Create Transfer",
@@ -4969,6 +5019,13 @@ inventoryAvailable: "Stock disponible à la vente",
     inventoryLoadError: "Erreur lors du chargement des produits.",
     inventoryImageAlt: "Image du produit",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "Ajouter un emplacement de stock",
+locationName: "Nom de l’emplacement",
+locationType: "Type d’emplacement",
+locationAddress: "Adresse / détails",
+locationCreateButton: "Ajouter l’emplacement",
+locationCreated: "Emplacement créé avec succès.",
+locationCreateError: "Impossible de créer l’emplacement : ",
 transferTitle: "Transferts entre entrepôts",
 transferCreate: "Créer un transfert",
   unnamedProduct: "Produit sans nom",  
@@ -5370,6 +5427,13 @@ inventoryAvailable: "المخزون المتاح للبيع",
     inventoryLoadError: "حدث خطأ أثناء تحميل المنتجات.",
     inventoryImageAlt: "صورة المنتج",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "إضافة موقع للمخزون",
+locationName: "اسم الموقع",
+locationType: "نوع الموقع",
+locationAddress: "العنوان / تفاصيل الموقع",
+locationCreateButton: "إضافة الموقع",
+locationCreated: "تم إنشاء الموقع بنجاح.",
+locationCreateError: "تعذر إنشاء الموقع: ",
 transferTitle: "نقل المخزون بين المستودعات",
 transferCreate: "إنشاء عملية نقل",
  unnamedProduct: "منتج بدون اسم",   
@@ -6409,6 +6473,23 @@ loadProducts();
   </div>
 
   <hr>
+
+  <div class="seller-card" id="seller-location-management">
+    <h4 data-i18n="locationCreateTitle">Ongeza Eneo la Hifadhi</h4>
+    <label for="seller-location-name" data-i18n="locationName">Jina la eneo</label>
+    <input id="seller-location-name" type="text" maxlength="120" required>
+    <label for="seller-location-type" data-i18n="locationType">Aina ya eneo</label>
+    <select id="seller-location-type">
+      <option value="store">Store</option>
+      <option value="warehouse">Warehouse</option>
+      <option value="fulfillment_center">Fulfillment center</option>
+      <option value="3pl">3PL</option>
+    </select>
+    <label for="seller-location-address" data-i18n="locationAddress">Anwani / maelezo ya eneo</label>
+    <input id="seller-location-address" type="text" maxlength="250">
+    <button type="button" id="seller-location-create" data-i18n="locationCreateButton">Ongeza eneo</button>
+    <p id="seller-location-message" role="status"></p>
+  </div>
 
   <!-- CREATE TRANSFER -->
   <div id="transfer-create-card" class="seller-card">
