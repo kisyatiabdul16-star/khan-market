@@ -488,3 +488,54 @@ jobs:
               raise SystemExit("Missing inventory role action boundaries: " + ", ".join(missing))
           print("Inventory visibility, product edit, stock adjustment and auditor transfer controls validated.")
           PY
+
+      - name: Validate delivery proof storage, completion and privacy RPCs
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          proof = Path("supabase/migrations/20261213090000_seller_delivery_proof_storage.sql")
+          hardening = Path("supabase/migrations/20261213090100_seller_delivery_proof_storage_policy_hardening.sql")
+          read_rpc = Path("supabase/migrations/20261213090200_seller_delivery_read_rpc.sql")
+          retry_fix = Path("supabase/migrations/20261213090300_seller_delivery_proof_idempotency_fix.sql")
+          for path in (proof, hardening, read_rpc, retry_fix):
+              if not path.exists():
+                  raise SystemExit(f"Missing delivery proof/read migration: {path}")
+          proof_sql = proof.read_text(encoding="utf-8").lower()
+          hardening_sql = hardening.read_text(encoding="utf-8").lower()
+          read_sql = read_rpc.read_text(encoding="utf-8").lower()
+          retry_sql = retry_fix.read_text(encoding="utf-8").lower()
+          for guard in (
+              "values('khan-delivery-proofs','khan-delivery-proofs',false,5242880",
+              "alter table private.order_delivery_proofs",
+              "public.can_upload_delivery_proof",
+              "public.seller_record_order_delivery_proof",
+              "delivery.proof.record",
+              "storage.objects",
+              "delivery_evidence_object_not_found",
+              "delivery_evidence_size_invalid",
+              "delivery_evidence_mime_invalid",
+              "unsupported_delivery_confirmation_method",
+              "set status='delivered'",
+              "revoke all on function public.seller_record_order_delivery_proof",
+          ):
+              if guard not in proof_sql:
+                  raise SystemExit("Missing proof/storage guard: " + guard)
+          if "public.can_view_delivery_proof" not in hardening_sql:
+              raise SystemExit("Storage read policy must use a permission-checked helper, not direct private-table access")
+          if "private.store_has_permission" not in hardening_sql:
+              raise SystemExit("Proof read helper must enforce manager permission")
+          for guard in ("seller_get_order_deliveries", "delivery.view", "delivery.proof.view",
+                        "order_delivery_events", "order_delivery_items"):
+              if guard not in read_sql:
+                  raise SystemExit("Missing delivery timeline projection: " + guard)
+          for forbidden in ("customer_name", "customer_phone", "delivery_address", "customer_id", "payment_reference"):
+              if forbidden in read_sql:
+                  raise SystemExit("Delivery timeline RPC must not expose buyer/payment data: " + forbidden)
+          if "recipient_pin" in proof_sql and "p_confirmation_method not in ('signature','photo','manual_witness')" not in proof_sql:
+              raise SystemExit("Unverified recipient PIN must not be accepted as proof")
+          if retry_sql.find("perform pg_advisory_xact_lock") > retry_sql.find("for update"):
+              raise SystemExit("Proof idempotency lock must precede delivery row lock for safe retries")
+          if "delivery_request_id_payload_mismatch" not in retry_sql:
+              raise SystemExit("Proof retry must reject idempotency key payload mismatches")
+          print("Private proof bucket, upload/read authorization, evidence validation, proof-only delivery completion, idempotent retries and privacy-safe timeline validated.")
+          PY
