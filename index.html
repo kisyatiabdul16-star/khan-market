@@ -9852,6 +9852,10 @@ async function applySellerStoreRoleAccess(storeId) {
 async function loadSellerStores() {
   const select = document.getElementById("seller-store-select");
   const message = document.getElementById("seller-store-message");
+  // Preserve the active store before rebuilding the options. Reading it after
+  // clearing innerHTML always returns the placeholder and silently switches
+  // multi-store sellers back to the first store on every refresh.
+  const previousStoreId = select.value;
 
   select.innerHTML = `<option value="">${t("selectStore")}</option>`;
 
@@ -9880,7 +9884,6 @@ async function loadSellerStores() {
   const { data: stores, error } = await supabaseClient.from("stores")
     .select("id, store_name, phone, location").in("id",storeIds).order("id",{ascending:true});
   if(error){message.textContent=error.message;return;}
-  const previousStoreId=select.value;
   stores.forEach(store => {
     const option = document.createElement("option");
     option.value = store.id;
