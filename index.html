@@ -8548,7 +8548,13 @@ async function loadSellerStores() {
   });
 
   message.textContent = "";
-  if(previousStoreId && storeIds.includes(previousStoreId)) select.value=previousStoreId;
+  if (previousStoreId && storeIds.includes(previousStoreId)) {
+    select.value = previousStoreId;
+  } else if (stores.length) {
+    // First-time Seller Dashboard visits should land on an accessible store,
+    // rather than leaving the placeholder selected and showing an empty panel.
+    select.value = stores[0].id;
+  }
   await applySellerStoreRoleAccess(select.value);
   await loadSellerInvitations();
   await loadSellerTeam();
