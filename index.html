@@ -804,6 +804,15 @@ footer {
   background:linear-gradient(155deg,#fff,#f7faf8); box-shadow:0 4px 14px rgba(16,43,34,.035);
 }
 #seller-section .sales-card h4,#seller-section .wallet-card h4 { color:var(--seller-muted); font-weight:700; }
+#seller-section .analytics-currency-breakdown {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px;
+  margin:12px 0 4px; padding:14px 16px; border:1px solid var(--seller-line);
+  border-radius:13px; background:#f8faf9; color:var(--seller-muted);
+  font-size:13px;
+}
+#seller-section .analytics-currency-breakdown strong { color:var(--seller-ink); }
+#seller-section .analytics-currency-breakdown p { margin:0; font-weight:750; color:var(--seller-green); }
+
 #seller-section .sales-card p,#seller-section .wallet-card p { color:#08734a; font-size:clamp(21px,2.3vw,28px); letter-spacing:-.5px; }
 #seller-section #seller-products { grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:16px; }
 #seller-section #seller-products > * { min-width:0; }
