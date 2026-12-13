@@ -354,8 +354,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = (
               "CSV escaping + spreadsheet formula-injection protection",
-              "typeof value === \\"string\\"",
-              r"/^[\\s\\u0000-\\u001f]*[=+\\-@]/",
+              'typeof value === "string"',
+              r"/^[\s\u0000-\u001f]*[=+\-@]/",
               'unitPrice: "Unit price"',
               'subtotal: "Item subtotal"',
               'orderTotal: "Order total"',
