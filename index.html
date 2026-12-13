@@ -1932,13 +1932,13 @@ return `
       margin-top:14px;
     ">
 
-      \${canEditProducts ? \`
-      <button onclick="editProduct(\${productId})">✏️ \${t("editButton")}</button>
-      <button onclick="deleteProduct(\${productId})">📁 \${t("deleteButton")}</button>
-      \` : ""}
-      \${canAdjustInventory ? \`
-      <button onclick="openStockAdjustment(\${productId})">📦 \${t("stockAdjustButton")}</button>
-      \` : ""}
+      ${canEditProducts ? `
+      <button onclick="editProduct(${productId})">✏️ ${t("editButton")}</button>
+      <button onclick="deleteProduct(${productId})">📁 ${t("deleteButton")}</button>
+      ` : ""}
+      ${canAdjustInventory ? `
+      <button onclick="openStockAdjustment(${productId})">📦 ${t("stockAdjustButton")}</button>
+      ` : ""}
       <button
         onclick="openStockMovementHistory(${productId})"
         style="
