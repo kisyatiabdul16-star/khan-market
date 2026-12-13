@@ -776,3 +776,59 @@ jobs:
               raise SystemExit("Delivery candidate projection must not expose buyer PII")
           print("Seller delivery UI, role visibility, four-language labels, proof upload and safe candidate projection validated.")
           PY
+
+      - name: Validate Seller Dashboard markup identity and language coverage
+        run: |
+          python3 - <<'PY'
+          from collections import Counter
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import re
+
+          html = Path("index.html").read_text(encoding="utf-8")
+
+          class IdCollector(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = []
+              def handle_starttag(self, tag, attrs):
+                  for name, value in attrs:
+                      if name == "id" and value:
+                          self.ids.append(value)
+
+          parser = IdCollector()
+          parser.feed(html)
+          duplicates = sorted(key for key, count in Counter(parser.ids).items() if count > 1)
+          if duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
+
+          markup_keys = set(re.findall(
+              r'data-i18n(?:-placeholder|-aria-label)?=["\\']([^"\\']+)["\\']',
+              html
+          ))
+          start = html.find("const translations =")
+          if start < 0:
+              raise SystemExit("Translation dictionary declaration is missing")
+          end = html.find("function t(", start)
+          if end < 0:
+              raise SystemExit("Translation helper is missing after dictionary")
+          dictionary = html[start:end]
+
+          missing = []
+          incomplete = []
+          for key in sorted(markup_keys):
+              count = len(re.findall(r"(?m)^\\s*" + re.escape(key) + r"\\s*:", dictionary))
+              if count == 0:
+                  missing.append(key)
+              elif count != 4:
+                  incomplete.append(f"{key} ({count}/4)")
+          if missing or incomplete:
+              details = []
+              if missing:
+                  details.append("missing: " + ", ".join(missing))
+              if incomplete:
+                  details.append("not present in all four languages: " + ", ".join(incomplete))
+              raise SystemExit("Seller Dashboard translation coverage failed — " + "; ".join(details))
+
+          print(f"Validated {len(parser.ids)} unique HTML IDs and {len(markup_keys)} translated markup keys across Sw/En/Fr/Ar.")
+          PY
