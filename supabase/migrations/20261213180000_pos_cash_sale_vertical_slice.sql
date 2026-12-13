@@ -385,11 +385,11 @@ BEGIN
       AND p.archived_at IS NULL
     FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'ACTIVE_STORE_PRODUCT_REQUIRED'; END IF;
-    IF v_product."Price" IS NULL OR v_product.price<0 OR v_product.currency<>v_session.currency
+    IF v_product."Price" IS NULL OR v_product."Price"<0 OR v_product.currency<>v_session.currency
        OR v_product.discount_percentage<0 OR v_product.discount_percentage>100
     THEN RAISE EXCEPTION 'PRODUCT_PRICE_OR_CURRENCY_INVALID'; END IF;
 
-    v_unit := round(v_product.price * (1 - v_product.discount_percentage/100),2);
+    v_unit := round(v_product."Price" * (1 - v_product.discount_percentage/100),2);
     v_line_total := round(v_unit * v_line.quantity,2);
     INSERT INTO private.business_sale_lines(sale_id,store_id,product_id,
       product_name_snapshot,quantity,unit_price,line_total,currency)
