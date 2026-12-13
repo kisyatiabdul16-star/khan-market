@@ -585,10 +585,11 @@ jobs:
                   raise SystemExit(f"Expected {key} in all four language dictionaries")
           sql = migration.read_text(encoding="utf-8").lower()
           for guard in ("delivery.manage", "security definer", "set search_path=''",
-                        "o.status='completed'", "a.fulfilled_quantity",
-                        "delivery_quantity_exceeds_fulfilled_quantity"):
-              if guard in sql and guard == "delivery_quantity_exceeds_fulfilled_quantity":
-                  raise SystemExit("Candidate query must not contain a creation-time exception")
+                        "o.status='completed'", "a.fulfilled_quantity"):
+              if guard not in sql:
+                  raise SystemExit("Missing candidate RPC guard: " + guard)
+          if "delivery_quantity_exceeds_fulfilled_quantity" in sql:
+              raise SystemExit("Candidate query must not contain a creation-time exception")
           if "private.order_delivery_items" not in sql or "private.order_deliveries" not in sql:
               raise SystemExit("Candidate query must subtract already allocated delivery quantities")
           if "customer_name" in sql or "customer_phone" in sql or "delivery_address" in sql:
