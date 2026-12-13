@@ -4564,6 +4564,7 @@ walletWithdrawalSubmitting: "Ombi linatumwa...",
 walletWithdrawalAlreadySubmitted: "Ombi hili lilikuwa limepokelewa tayari.",
 walletWithdrawalSuccess: "Ombi limepokelewa na linasubiri mapitio ya Khan Market.",
 walletWithdrawalFailure: "Ombi halikufaulu: ",
+walletWithdrawalKeyConflict: "Maelezo ya ombi yamebadilika. Bonyeza tena kuthibitisha ombi jipya.",
 walletLedgerStatus: "Salio linatokana na ledger. Maombi mapya huhifadhiwa kama pending na hayamaanishi kuwa malipo tayari yametumwa.",
 walletLoadFailureStatus: "Imeshindikana kupakia taarifa za wallet. Tafadhali jaribu tena.",
 walletStatusPending: "Inasubiri",
@@ -5011,6 +5012,7 @@ walletWithdrawalSubmitting: "Submitting request...",
 walletWithdrawalAlreadySubmitted: "This request has already been received.",
 walletWithdrawalSuccess: "Request received and awaiting Khan Market review.",
 walletWithdrawalFailure: "Request failed: ",
+walletWithdrawalKeyConflict: "The request details changed. Submit again to confirm a new request.",
 walletLedgerStatus: "Balances are calculated from the ledger. New requests are saved as pending and do not mean that a payout has been sent.",
 walletLoadFailureStatus: "Could not load wallet information. Please try again.",
 walletStatusPending: "Pending",
@@ -5456,6 +5458,7 @@ walletWithdrawalSubmitting: "Envoi de la demande...",
 walletWithdrawalAlreadySubmitted: "Cette demande a déjà été reçue.",
 walletWithdrawalSuccess: "Demande reçue et en attente d'examen par Khan Market.",
 walletWithdrawalFailure: "Échec de la demande : ",
+walletWithdrawalKeyConflict: "Les détails ont changé. Soumettez à nouveau pour confirmer une nouvelle demande.",
 walletLedgerStatus: "Les soldes sont calculés à partir du registre. Les nouvelles demandes restent en attente et ne signifient pas qu'un paiement a été envoyé.",
 walletLoadFailureStatus: "Impossible de charger les informations du portefeuille. Réessayez.",
 walletStatusPending: "En attente",
@@ -5901,6 +5904,7 @@ walletWithdrawalSubmitting: "جارٍ إرسال الطلب...",
 walletWithdrawalAlreadySubmitted: "تم استلام هذا الطلب مسبقاً.",
 walletWithdrawalSuccess: "تم استلام الطلب وهو بانتظار مراجعة خان ماركت.",
 walletWithdrawalFailure: "فشل الطلب: ",
+walletWithdrawalKeyConflict: "تم تغيير تفاصيل الطلب. أرسل مرة أخرى لتأكيد طلب جديد.",
 walletLedgerStatus: "تُحسب الأرصدة من سجل المعاملات. تُحفظ الطلبات الجديدة كطلبات معلّقة ولا يعني ذلك إرسال دفعة.",
 walletLoadFailureStatus: "تعذر تحميل معلومات المحفظة. يرجى المحاولة مرة أخرى.",
 walletStatusPending: "قيد الانتظار",
@@ -7411,8 +7415,14 @@ async function loadSellerWallet() {
   }
 }
 
+const sellerWithdrawalRequestStorageKey = "khan_market_withdrawal_request_key_v1";
 let sellerWithdrawalRequestKey = null;
 let sellerWithdrawalRequestSignature = null;
+try {
+  sellerWithdrawalRequestKey = sessionStorage.getItem(sellerWithdrawalRequestStorageKey) || null;
+} catch (storageError) {
+  sellerWithdrawalRequestKey = null;
+}
 
 document.getElementById("wallet-withdraw-button")?.addEventListener("click", () => {
   const form = document.getElementById("wallet-withdrawal-form");
@@ -7436,10 +7446,16 @@ document.getElementById("wallet-withdraw-submit")?.addEventListener("click", asy
     return;
   }
   const signature = JSON.stringify({ storeId, amount, currency, method, account });
-  if (signature !== sellerWithdrawalRequestSignature) {
-    sellerWithdrawalRequestSignature = signature;
+  if (!sellerWithdrawalRequestKey ||
+      (sellerWithdrawalRequestSignature !== null && signature !== sellerWithdrawalRequestSignature)) {
     sellerWithdrawalRequestKey = crypto.randomUUID();
+    try {
+      sessionStorage.setItem(sellerWithdrawalRequestStorageKey, sellerWithdrawalRequestKey);
+    } catch (storageError) {
+      // The in-memory request key still protects retries until this page is closed.
+    }
   }
+  sellerWithdrawalRequestSignature = signature;
 
   const wasDisabled = button.disabled;
   let walletRefreshed = false;
@@ -7458,6 +7474,9 @@ document.getElementById("wallet-withdraw-submit")?.addEventListener("click", asy
     if (data?.success !== true) throw new Error("Ombi halikuthibitishwa.");
     sellerWithdrawalRequestKey = null;
     sellerWithdrawalRequestSignature = null;
+    try {
+      sessionStorage.removeItem(sellerWithdrawalRequestStorageKey);
+    } catch (storageError) {}
     document.getElementById("wallet-withdraw-amount").value = "";
     document.getElementById("wallet-withdraw-account").value = "";
     document.getElementById("wallet-withdrawal-form").hidden = true;
@@ -7468,7 +7487,16 @@ document.getElementById("wallet-withdraw-submit")?.addEventListener("click", asy
     walletRefreshed = true;
   } catch (error) {
     console.error("Withdrawal request error:", error);
-    if (status) status.textContent = t("walletWithdrawalFailure") + (error.message || "Error");
+    if (String(error.message || "").includes("Request key already used for another request")) {
+      sellerWithdrawalRequestKey = null;
+      sellerWithdrawalRequestSignature = null;
+      try {
+        sessionStorage.removeItem(sellerWithdrawalRequestStorageKey);
+      } catch (storageError) {}
+      if (status) status.textContent = t("walletWithdrawalKeyConflict");
+    } else if (status) {
+      status.textContent = t("walletWithdrawalFailure") + (error.message || "Error");
+    }
   } finally {
     button.disabled = false;
   }
