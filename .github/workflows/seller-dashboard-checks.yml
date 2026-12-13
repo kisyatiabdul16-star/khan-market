@@ -825,7 +825,7 @@ jobs:
               locale_block = dictionary[locale_match.end():block_end]
               for key in sorted(markup_keys):
                   if not re.search(r"(?m)^\s*" + re.escape(key) + r"\s*:", locale_block):
-                      missing.append(f"{locale}:{key}")
+                      missing.append(f"{locale_match.group(1)}:{key}")
           if missing:
               raise SystemExit("Seller Dashboard translation coverage failed — missing: " + ", ".join(missing))
 
