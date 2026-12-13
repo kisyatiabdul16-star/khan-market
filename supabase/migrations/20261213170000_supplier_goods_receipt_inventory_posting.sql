@@ -82,6 +82,9 @@ CREATE TABLE private.supplier_goods_receipt_items (
 
 CREATE INDEX supplier_goods_receipts_store_status_idx
     ON private.supplier_goods_receipts(store_id, status, received_at DESC);
+CREATE UNIQUE INDEX supplier_goods_receipts_one_draft_per_po_idx
+    ON private.supplier_goods_receipts(store_id, purchase_order_id)
+    WHERE status = 'draft';
 CREATE INDEX supplier_goods_receipt_items_receipt_idx
     ON private.supplier_goods_receipt_items(store_id, receipt_id);
 CREATE INDEX supplier_goods_receipt_items_po_line_idx
@@ -301,6 +304,15 @@ BEGIN
     FOR SHARE;
     IF NOT FOUND OR v_location_active IS DISTINCT FROM true THEN
         RAISE EXCEPTION 'DESTINATION_LOCATION_NOT_FOUND_OR_INACTIVE';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM private.supplier_goods_receipts r
+        WHERE r.store_id = v_store_id
+          AND r.purchase_order_id = p_purchase_order_id
+          AND r.status = 'draft'
+    ) THEN
+        RAISE EXCEPTION 'SUPPLIER_RECEIPT_DRAFT_ALREADY_EXISTS';
     END IF;
 
     -- Lock PO lines in product order and prevent accepted quantity from exceeding the ordered amount.
