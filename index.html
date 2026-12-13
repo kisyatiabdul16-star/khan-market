@@ -3884,7 +3884,11 @@ async function updateOrderStatus(orderId, newStatus) {
 
     if (error) {
       console.error("UPDATE ORDER ERROR:", error);
-      alert(t("updateOrderError") + error.message);
+      if (error.message?.includes("ORDER_FULFILLMENT_NOT_READY_FOR_DISPATCH")) {
+        alert(t("orderFulfillmentNotReady"));
+      } else {
+        alert(t("updateOrderError") + error.message);
+      }
       return;
     }
 
@@ -4647,6 +4651,7 @@ orderSaveError: "Oda haijahifadhiwa: ",
    acceptOrder: "Kubali Oda",
 rejectOrder: "Kataa Oda", 
     updateOrderError: "Imeshindikana kubadilisha hali ya oda: ",
+    orderFulfillmentNotReady: "Kabla ya kukamilisha oda, warehouse lazima imalize picking, packing na kuiweka tayari kwa dispatch.",
     updateOrderSuccess: "Hali ya oda imebadilishwa kikamilifu.",
   sellerLoadingOrders: "Inapakia oda...",
 sellerStoreError: "Hitilafu: ",
@@ -5167,6 +5172,7 @@ orderSaveError: "Order could not be saved: ",
     acceptOrder: "Accept Order",
 rejectOrder: "Reject Order",
     updateOrderError: "Failed to update order status: ",
+    orderFulfillmentNotReady: "The warehouse must finish picking, packing, and mark the order ready for dispatch before completion.",
     updateOrderSuccess: "Order status updated successfully.",
   sellerLoadingOrders: "Loading orders...",
 sellerStoreError: "Error: ",
@@ -5683,6 +5689,7 @@ orderSaveError: "Impossible d'enregistrer la commande : ",
     acceptOrder: "Accepter la commande",
 rejectOrder: "Refuser la commande",
     updateOrderError: "Échec de la mise à jour du statut de la commande : ",
+    orderFulfillmentNotReady: "L’entrepôt doit terminer le prélèvement et l’emballage, puis marquer la commande prête à l’expédition avant sa clôture.",
     updateOrderSuccess: "Le statut de la commande a été mis à jour.",
     sellerLoadingOrders: "Chargement des commandes...",
 sellerStoreError: "Erreur : ",
@@ -6199,6 +6206,7 @@ orderSaveError: "تعذر حفظ الطلب: ",
  acceptOrder: "قبول الطلب",
 rejectOrder: "رفض الطلب",  
     updateOrderError: "تعذر تحديث حالة الطلب: ",
+    orderFulfillmentNotReady: "يجب على المستودع إكمال التجهيز والتغليف وتحديد الطلب جاهزًا للإرسال قبل إتمامه.",
     updateOrderSuccess: "تم تحديث حالة الطلب بنجاح.",
 sellerLoadingOrders: "جارٍ تحميل الطلبات...",
 sellerStoreError: "خطأ: ",
@@ -7697,20 +7705,27 @@ loadProducts();
 </section>
   
 <script>
-  async function performSellerFulfillmentAction(task, action) {
-  const requestId = crypto.randomUUID();
-  const args = {
-    p_allocation_id: task.allocation_id,
-    p_action: action,
-    p_request_id: requestId,
-    p_confirmed_quantity: action === "confirm_picked" ? Number(task.outstanding_quantity) : null
-  };
-  const { data, error } = await supabaseClient.rpc("seller_update_fulfillment_task", args);
-  if (error) {
-    alert(t("fulfillmentActionError") + error.message);
-    return;
+  async function performSellerFulfillmentAction(task, action, button) {
+  if (button) button.disabled = true;
+  try {
+    const requestId = crypto.randomUUID();
+    const args = {
+      p_allocation_id: task.allocation_id,
+      p_action: action,
+      p_request_id: requestId,
+      p_confirmed_quantity: action === "confirm_picked" ? Number(task.outstanding_quantity) : null
+    };
+    const { error } = await supabaseClient.rpc("seller_update_fulfillment_task", args);
+    if (error) {
+      alert(t("fulfillmentActionError") + error.message);
+      return;
+    }
+    await loadSellerFulfillmentQueue();
+  } catch (error) {
+    alert(t("fulfillmentActionError") + (error.message || ""));
+  } finally {
+    if (button) button.disabled = false;
   }
-  await loadSellerFulfillmentQueue();
 }
 
 async function loadSellerFulfillmentQueue() {
@@ -7766,7 +7781,7 @@ async function loadSellerFulfillmentQueue() {
       button.type = "button";
       button.className = "seller-button seller-button-primary";
       button.textContent = t(label);
-      button.addEventListener("click", () => performSellerFulfillmentAction(task, action));
+      button.addEventListener("click", () => performSellerFulfillmentAction(task, action, button));
       card.appendChild(button);
     }
     list.appendChild(card);
