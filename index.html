@@ -1381,45 +1381,60 @@ let sellerInventorySort = "default";
 function getProductInventoryBalance(product, locationId = null) {
   if (!product) return null;
 
-  const locations = sellerInventoryLocations.filter(
+  const activeLocations = sellerInventoryLocations.filter(
     location =>
       location.store_id === product.store_id &&
-      location.is_active
+      location.is_active === true
   );
 
-  const location = locationId
-    ? locations.find(item => item.id === locationId)
-    : locations.find(item => item.is_default) || locations[0];
+  if (!activeLocations.length) return null;
 
-  if (!location) return null;
+  // Transfer/POS workflows pass a location ID and must remain location-specific.
+  // Seller inventory summaries omit it and aggregate every active location.
+  const locations = locationId
+    ? activeLocations.filter(location => location.id === locationId)
+    : activeLocations;
 
-  const balance = sellerInventoryBalances.find(
-    item =>
-      Number(item.product_id) === Number(product.id) &&
-      item.store_id === product.store_id &&
-      item.location_id === location.id
+  if (!locations.length) return null;
+
+  const locationIds = new Set(locations.map(location => location.id));
+  const balances = sellerInventoryBalances.filter(item =>
+    Number(item.product_id) === Number(product.id) &&
+    item.store_id === product.store_id &&
+    locationIds.has(item.location_id)
   );
 
-  if (!balance) return null;
+  // No balance row is unknown, not zero stock.
+  if (!balances.length) return null;
 
-  const onHand = Number(balance.on_hand_units);
-  const reserved = Number(balance.reserved_units);
-  const blocked = Number(balance.blocked_units);
-  const available = Number(balance.available_units);
+  const totals = { onHand: 0, reserved: 0, blocked: 0, available: 0 };
+  for (const balance of balances) {
+    const values = [
+      Number(balance.on_hand_units),
+      Number(balance.reserved_units),
+      Number(balance.blocked_units),
+      Number(balance.available_units)
+    ];
 
-  if (
-    ![onHand, reserved, blocked, available].every(Number.isSafeInteger) ||
-    [onHand, reserved, blocked, available].some(value => value < 0)
-  ) {
-    return null;
+    if (
+      !values.every(Number.isSafeInteger) ||
+      values.some(value => value < 0)
+    ) {
+      return null;
+    }
+
+    totals.onHand += values[0];
+    totals.reserved += values[1];
+    totals.blocked += values[2];
+    totals.available += values[3];
   }
 
+  if (!Object.values(totals).every(Number.isSafeInteger)) return null;
+
   return {
-    location,
-    onHand,
-    reserved,
-    blocked,
-    available
+    location: locationId ? locations[0] : null,
+    locations,
+    ...totals
   };
 }    
 // ==========================================
@@ -1567,6 +1582,14 @@ const totalUnits = sellerInventoryProducts.reduce(
   },
   0
 );
+const totalReservedUnits = sellerInventoryProducts.reduce((sum, product) => {
+  const balance = getProductInventoryBalance(product);
+  return sum + (balance ? balance.reserved : 0);
+}, 0);
+const totalBlockedUnits = sellerInventoryProducts.reduce((sum, product) => {
+  const balance = getProductInventoryBalance(product);
+  return sum + (balance ? balance.blocked : 0);
+}, 0);
 
 const lowStock = sellerInventoryProducts.filter(product => {
   const stock = getStock(product);
@@ -1614,6 +1637,14 @@ const unknownStock = sellerInventoryProducts.filter(
         <div style="background:#e8f5e9;padding:15px;border-radius:10px;">
           <strong>${t("inventoryTotalUnits")}</strong>
           <h2>${totalUnits}</h2>
+        </div>
+        <div style="background:#e3f2fd;padding:15px;border-radius:10px;">
+          <strong>${t("inventoryReserved")}</strong>
+          <h2>${totalReservedUnits}</h2>
+        </div>
+        <div style="background:#eeeeee;padding:15px;border-radius:10px;">
+          <strong>${t("inventoryBlocked")}</strong>
+          <h2>${totalBlockedUnits}</h2>
         </div>
 
         <div style="background:#fff3e0;padding:15px;border-radius:10px;">
@@ -1952,6 +1983,7 @@ return `
       <p>🔒 ${t("inventoryReserved")}: <strong>${balance.reserved}</strong></p>
       <p>🚫 ${t("inventoryBlocked")}: <strong>${balance.blocked}</strong></p>
       <p>✅ ${t("inventoryAvailable")}: <strong>${balance.available}</strong></p>
+      <p style="font-size:12px;color:#64748b;">${balance.locations.length} ${currentLanguage === "sw" ? "maeneo hai yenye salio" : "active locations with balances"}</p>
     </div>
   `;
 })()} 
