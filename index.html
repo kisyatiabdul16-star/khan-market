@@ -2372,6 +2372,7 @@ async function loadSellerTransfers() {
     approved: "transferApproved",
     in_transit: "transferInTransit",
     received: "transferReceived",
+    partially_received: "transferInTransit",
     cancelled: "transferCancelled"
   };
 
@@ -2437,11 +2438,10 @@ async function loadSellerTransfers() {
     };
 
     transferRows.forEach(transfer => {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          counts,
-          transfer.status
-        )
+      if (transfer.status === "partially_received") {
+        counts.in_transit++;
+      } else if (
+        Object.prototype.hasOwnProperty.call(counts, transfer.status)
       ) {
         counts[transfer.status]++;
       }
@@ -2532,7 +2532,7 @@ async function loadSellerTransfers() {
         card.appendChild(button);
       };
 
-      if (transfer.status === "requested" && transfer.submitted_by !== userData.user.id) {
+      if (transfer.status === "requested" && transfer.submitted_by && transfer.submitted_by !== userData.user.id) {
         addAction(t("transferApprove"), approveSellerTransfer, "#166534");
       }
       if (transfer.status === "approved") {
