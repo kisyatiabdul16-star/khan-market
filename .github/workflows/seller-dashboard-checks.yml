@@ -831,3 +831,37 @@ jobs:
 
           print(f"Validated {len(parser.ids)} unique HTML IDs and {len(markup_keys)} markup keys in each of Sw/En/Fr/Ar.")
           PY
+
+      - name: Validate selected-store inventory and active member access
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+
+          required = (
+              'const selectedStoreId = document.getElementById("seller-store-select")?.value || "";',
+              "const access = await applySellerStoreRoleAccess(selectedStoreId);",
+              '["inventory_manager", "warehouse_staff", "auditor"].includes(access.role)',
+              "const storeIds = [selectedStoreId];",
+              "else if (stores.length)",
+              "await loadSellerStores();",
+              "await loadSellerProducts();",
+              "await loadSellerArchivedProducts();",
+          )
+          for item in required:
+              if item not in html:
+                  raise SystemExit("Missing selected-store inventory guard: " + item)
+
+          store_change = html[html.index('document.getElementById("seller-store-select").addEventListener("change"'):
+                              html.index('document.getElementById("save-store-profile").addEventListener')]
+          if "await loadSellerProducts();" not in store_change:
+              raise SystemExit("Changing the selected store must refresh its inventory.")
+
+          toggle_start = html.index('document.getElementById("seller-toggle").addEventListener')
+          toggle_end = html.index('const productImagesInput', toggle_start)
+          toggle = html[toggle_start:toggle_end]
+          if toggle.index("await loadSellerStores();") > toggle.index("await loadSellerProducts();"):
+              raise SystemExit("Accessible stores and role must load before inventory.")
+
+          print("Selected-store inventory, active membership role gate, default store selection and refresh ordering validated.")
+          PY
