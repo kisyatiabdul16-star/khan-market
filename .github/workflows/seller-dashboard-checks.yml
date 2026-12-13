@@ -104,5 +104,25 @@ jobs:
           for key in wallet_translation_keys:
               if f'data-i18n="{key}"' not in html and key not in ("walletWithdrawalKeyConflict", "walletLedgerStatus"):
                   raise SystemExit(f"Missing translated wallet markup binding: {key}")
-          print("Checkout, fulfillment and four-language wallet guardrails found.")
+          order_lifecycle_guardrails = (
+              "seller_reserve_order_inventory",
+              "seller_reject_order_with_stock_release",
+              "seller_complete_order_with_inventory_fulfillment",
+              'if (["accepted", "rejected", "completed"].includes(newStatus))',
+          )
+          missing_order_guards = [item for item in order_lifecycle_guardrails if item not in html]
+          if missing_order_guards:
+              raise SystemExit("Missing protected order lifecycle wiring: " + ", ".join(missing_order_guards))
+
+          escaped_order_fields = (
+              "analyticsEscape(order.customer_name)",
+              "analyticsEscape(order.customer_phone)",
+              "analyticsEscape(order.delivery_address)",
+              "analyticsEscape(item.product_name)",
+          )
+          missing_escaped_fields = [item for item in escaped_order_fields if item not in html]
+          if missing_escaped_fields:
+              raise SystemExit("Unescaped seller order display fields: " + ", ".join(missing_escaped_fields))
+
+          print("Checkout, fulfillment, wallet translations, protected order lifecycle and order-output escaping guardrails found.")
           PY
