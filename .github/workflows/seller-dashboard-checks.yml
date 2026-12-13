@@ -803,7 +803,7 @@ jobs:
               raise SystemExit("Duplicate HTML IDs: " + ", ".join(duplicates))
 
           markup_keys = set(re.findall(
-              r'data-i18n(?:-placeholder|-aria-label)?=["\\']([^"\\']+)["\\']',
+              r"""data-i18n(?:-placeholder|-aria-label)?=["']([^"']+)["']""",
               html
           ))
           start = html.find("const translations =")
@@ -817,7 +817,7 @@ jobs:
           missing = []
           incomplete = []
           for key in sorted(markup_keys):
-              count = len(re.findall(r"(?m)^\\s*" + re.escape(key) + r"\\s*:", dictionary))
+              count = len(re.findall(r"(?m)^\s*" + re.escape(key) + r"\s*:", dictionary))
               if count == 0:
                   missing.append(key)
               elif count != 4:
