@@ -881,7 +881,7 @@ jobs:
           nav_links = (
               'id="seller-nav-products"', 'id="seller-nav-sales"',
               'id="seller-nav-analytics"', 'id="seller-nav-wallet"',
-              'id="seller-nav-team"', 'id="seller-nav-locations"',
+              'id="seller-nav-team"', 'id="seller-nav-product-create"', 'id="seller-nav-locations"',
               'id="seller-nav-transfers"', 'id="seller-nav-orders"',
               'id="seller-nav-fulfillment"', 'id="seller-nav-delivery"',
               'href="#seller-fulfillment-panel"', 'href="#seller-delivery-panel"',
@@ -895,6 +895,7 @@ jobs:
           access = html[access_start:access_end]
           for item in (
               'setHidden(ownerNavIds, !isOwner)',
+              'seller-nav-product-create',
               'setHidden(inventoryNavIds, !canViewInventory)',
               'setHidden(orderNavIds, !canManageOrders)',
               'setHidden(warehouseNavIds, !canProcessFulfillment)',

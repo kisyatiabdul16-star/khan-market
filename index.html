@@ -7194,7 +7194,7 @@ loadProducts();
       <a href="#seller-profile-card" data-i18n="sellerProfileTitle">Wasifu</a>
       <a href="#seller-store-management" data-i18n="myStores">Maduka</a>
       <a id="seller-nav-team" href="#seller-team-management" data-i18n="teamManagementTitle" hidden>Timu</a>
-      <a href="#seller-product-create" data-i18n="addProduct">Ongeza bidhaa</a>
+      <a id="seller-nav-product-create" href="#seller-product-create" data-i18n="addProduct" hidden>Ongeza bidhaa</a>
       <a id="seller-nav-products" href="#seller-products" data-i18n="myProducts" hidden>Bidhaa na stock</a>
       <a id="seller-nav-sales" href="#seller-sales-dashboard" data-i18n="salesDashboardTitle" hidden>Mauzo</a>
       <a id="seller-nav-analytics" href="#seller-advanced-analytics" data-i18n="advancedAnalyticsTitle" hidden>Analytics</a>
@@ -8448,7 +8448,7 @@ async function applySellerStoreRoleAccess(storeId) {
     "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
-  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team"];
+  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team", "seller-nav-product-create"];
   const inventoryNavIds = ["seller-nav-products"];
   const orderNavIds = ["seller-nav-sales", "seller-nav-analytics", "seller-nav-orders"];
   const warehouseNavIds = ["seller-nav-transfers", "seller-nav-fulfillment", "seller-nav-delivery"];
