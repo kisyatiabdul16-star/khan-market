@@ -856,12 +856,13 @@ jobs:
           required = (
               'const selectedStoreId = document.getElementById("seller-store-select")?.value || "";',
               "const access = await applySellerStoreRoleAccess(selectedStoreId);",
-              '["inventory_manager", "warehouse_staff", "auditor"].includes(access.role)',
+              '["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(access.role)',
               "const storeIds = [selectedStoreId];",
               "else if (stores.length)",
               "await loadSellerStores();",
               "await loadSellerProducts();",
               "await loadSellerArchivedProducts();",
+              "await loadSellerPosPanel();",
           )
           for item in required:
               if item not in html:
