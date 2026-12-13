@@ -4,6 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23075e3b'/%3E%3Ctext x='50%25' y='55%25' font-size='38' font-family='Arial' font-weight='700' text-anchor='middle' dominant-baseline='middle' fill='%23d6ad55'%3EK%3C/text%3E%3C/svg%3E">
 <title>Khan Market Tanzania</title>
 
 <style>
@@ -4712,8 +4713,8 @@ editSuccess: "Bidhaa imehaririwa kikamilifu!",
 editError: "Imeshindikana kuhariri bidhaa: ",  
  editButton: "Hariri", 
   archivedProductsTitle: "Bidhaa zilizowekwa kwenye kumbukumbu",
-archivedProductsEmpty: t("archivedProductsEmpty"),
-restoreButton: t("restoreButton"),
+archivedProductsEmpty: "Hakuna bidhaa zilizowekwa kwenye kumbukumbu.",
+restoreButton: "Rejesha",
 archivedAtLabel: "Imehifadhiwa:",
 deleteButton: "Hifadhi kwenye kumbukumbu",  
     deleteConfirm: "Una uhakika unataka kuweka bidhaa hii kwenye kumbukumbu?",
@@ -6744,10 +6745,6 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
   const key = element.getAttribute("data-i18n-placeholder");
   element.placeholder = t(key);
 });
-  document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
-    const key = element.getAttribute("data-i18n-placeholder");
-    element.placeholder = t(key);
-  });
 
   document.querySelectorAll("[data-i18n-alt]").forEach(element => {
     const key = element.getAttribute("data-i18n-alt");
