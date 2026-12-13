@@ -4080,130 +4080,169 @@ async function loadSellerSalesDashboard() {
   const todayElement = document.getElementById("seller-today-sales");
   const weeklyElement = document.getElementById("seller-weekly-sales");
   const monthlyElement = document.getElementById("seller-monthly-sales");
+  const breakdownElement = document.getElementById("seller-sales-currency-breakdown");
 
   if (!salesElement || !ordersElement || !completedElement ||
       !todayElement || !weeklyElement || !monthlyElement) return;
 
-  salesElement.textContent = "TSh 0";
-  ordersElement.textContent = "0";
-  completedElement.textContent = "0";
-  todayElement.textContent = "TSh 0";
-  weeklyElement.textContent = "TSh 0";
-  monthlyElement.textContent = "TSh 0";
+  [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+    element.textContent = "—";
+  });
+  ordersElement.textContent = "—";
+  completedElement.textContent = "—";
+  if (breakdownElement) breakdownElement.textContent = t("analyticsLoading");
 
-  const { data: userData, error: userError } =
-    await supabaseClient.auth.getUser();
+  try {
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError) throw userError;
+    if (!userData?.user) {
+      if (breakdownElement) breakdownElement.textContent = t("loginRequired");
+      return;
+    }
 
-  if (userError || !userData.user) return;
+    // Include owned stores and active memberships. RLS remains the authority
+    // for which order rows this user may actually read.
+    const [
+      { data: ownedStores, error: ownerError },
+      { data: memberships, error: membershipError }
+    ] = await Promise.all([
+      supabaseClient.from("stores").select("id").eq("owner_id", userData.user.id),
+      supabaseClient.from("store_members").select("store_id")
+        .eq("user_id", userData.user.id).eq("status", "active")
+    ]);
 
-  const { data: stores, error: storeError } = await supabaseClient
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userData.user.id);
+    if (ownerError) throw ownerError;
+    if (membershipError) throw membershipError;
 
-  if (storeError || !stores || stores.length === 0) return;
+    const storeIds = [...new Set([
+      ...(ownedStores || []).map(store => store.id),
+      ...(memberships || []).map(member => member.store_id)
+    ].filter(Boolean))];
 
-  const storeIds = stores.map(store => store.id);
+    if (storeIds.length === 0) {
+      [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+        element.textContent = money(0);
+      });
+      ordersElement.textContent = "0";
+      completedElement.textContent = "0";
+      if (breakdownElement) breakdownElement.textContent = t("sellerNoStore");
+      return;
+    }
 
-  const { data: orders, error: orderError } = await supabaseClient
-    .from("orders")
-    .select("total_amount, status, created_at")
-    .in("store_id", storeIds);
+    const { data: orders, error: orderError } = await supabaseClient
+      .from("orders")
+      .select("total_amount, status, created_at, currency")
+      .in("store_id", storeIds)
+      .order("created_at", { ascending: false });
 
-  if (orderError) {
-    console.error("SALES DASHBOARD ERROR:", orderError);
-    return;
+    if (orderError) throw orderError;
+
+    const allOrders = orders || [];
+    const completedOrders = allOrders.filter(order => order.status === "completed");
+    const currencyOf = order => {
+      const code = String(order.currency || "TZS").trim().toUpperCase();
+      return /^[A-Z]{3}$/.test(code) ? code : "TZS";
+    };
+    const amountOf = order => {
+      const amount = Number(order.total_amount);
+      return Number.isFinite(amount) ? amount : 0;
+    };
+    const formatCurrency = (amount, currency) => {
+      try {
+        return new Intl.NumberFormat(
+          currentLanguage === "sw" ? "sw-TZ" :
+          currentLanguage === "fr" ? "fr-FR" :
+          currentLanguage === "ar" ? "ar" : "en",
+          { style: "currency", currency, maximumFractionDigits: 2 }
+        ).format(amount);
+      } catch (_) {
+        return currency + " " + amount.toLocaleString();
+      }
+    };
+    const totalsByCurrency = list => list.reduce((totals, order) => {
+      const currency = currencyOf(order);
+      totals[currency] = (totals[currency] || 0) + amountOf(order);
+      return totals;
+    }, {});
+    const formatTotals = totals => {
+      const entries = Object.entries(totals).sort(([a], [b]) => a.localeCompare(b));
+      return entries.length
+        ? entries.map(([currency, amount]) => formatCurrency(amount, currency)).join(" · ")
+        : formatCurrency(0, "TZS");
+    };
+
+    // A date key generated in the Tanzania business timezone avoids UTC-day drift.
+    const tz = "Africa/Dar_es_Salaam";
+    const dateKey = value => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date(value));
+      const part = type => parts.find(item => item.type === type)?.value || "";
+      return part("year") + "-" + part("month") + "-" + part("day");
+    };
+    const today = dateKey(new Date());
+    const [year, month, day] = today.split("-").map(Number);
+    const todayUtc = new Date(Date.UTC(year, month - 1, day));
+    const mondayOffset = (todayUtc.getUTCDay() + 6) % 7;
+    const monday = new Date(todayUtc);
+    monday.setUTCDate(todayUtc.getUTCDate() - mondayOffset);
+    const weekStart = monday.toISOString().slice(0, 10);
+    const monthStart = year + "-" + String(month).padStart(2, "0") + "-01";
+
+    const inPeriod = (order, start, end) => {
+      const key = dateKey(order.created_at);
+      return key >= start && key <= end;
+    };
+    const todayOrders = completedOrders.filter(order => inPeriod(order, today, today));
+    const weeklyOrders = completedOrders.filter(order => inPeriod(order, weekStart, today));
+    const monthlyOrders = completedOrders.filter(order => inPeriod(order, monthStart, today));
+
+    // Legacy headline values remain meaningful for single-currency stores.
+    // Multi-currency totals are never added together; the exact breakdown is shown below.
+    const currencies = Object.keys(totalsByCurrency(completedOrders));
+    const displaySingleCurrency = list => {
+      const totals = totalsByCurrency(list);
+      const keys = Object.keys(totals);
+      return keys.length <= 1
+        ? formatCurrency(keys.length ? totals[keys[0]] : 0, keys[0] || "TZS")
+        : t("multipleCurrencies");
+    };
+
+    salesElement.textContent = displaySingleCurrency(completedOrders);
+    ordersElement.textContent = String(allOrders.length);
+    completedElement.textContent = String(completedOrders.length);
+    todayElement.textContent = displaySingleCurrency(todayOrders);
+    weeklyElement.textContent = displaySingleCurrency(weeklyOrders);
+    monthlyElement.textContent = displaySingleCurrency(monthlyOrders);
+
+    if (breakdownElement) {
+      breakdownElement.replaceChildren();
+      const heading = document.createElement("strong");
+      heading.textContent = t("salesByCurrencyTitle");
+      breakdownElement.appendChild(heading);
+      const totals = totalsByCurrency(completedOrders);
+      if (Object.keys(totals).length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = t("noCompletedSales");
+        breakdownElement.appendChild(empty);
+      } else {
+        Object.entries(totals).sort(([a], [b]) => a.localeCompare(b)).forEach(([currency, amount]) => {
+          const line = document.createElement("p");
+          line.textContent = currency + ": " + formatCurrency(amount, currency);
+          breakdownElement.appendChild(line);
+        });
+      }
+    }
+  } catch (error) {
+    console.error("SALES DASHBOARD ERROR:", error);
+    [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+      element.textContent = "—";
+    });
+    ordersElement.textContent = "—";
+    completedElement.textContent = "—";
+    if (breakdownElement) breakdownElement.textContent =
+      t("analyticsLoadError") + (error?.message || "");
   }
-
-  const allOrders = orders || [];
-
-  const completedOrders = allOrders.filter(
-    order => order.status === "completed"
-  );
-
-  const totalSales = completedOrders.reduce(
-    (sum, order) => sum + Number(order.total_amount || 0),
-    0
-  );
-
-  const tz = "Africa/Dar_es_Salaam";
-
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date());
-
-  const todaySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate === today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  const nowParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
-
-  const year = Number(nowParts.find(p => p.type === "year").value);
-  const month = Number(nowParts.find(p => p.type === "month").value);
-  const day = Number(nowParts.find(p => p.type === "day").value);
-
-  const todayDate = new Date(Date.UTC(year, month - 1, day));
-  const mondayOffset = (todayDate.getUTCDay() + 6) % 7;
-
-  const monday = new Date(todayDate);
-  monday.setUTCDate(todayDate.getUTCDate() - mondayOffset);
-
-  const weekStart = monday.toISOString().slice(0, 10);
-  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
-
-  const weeklySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate >= weekStart && orderDate <= today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  const monthlySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate >= monthStart && orderDate <= today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  salesElement.textContent = money(totalSales);
-  ordersElement.textContent = allOrders.length;
-  completedElement.textContent = completedOrders.length;
-
-  todayElement.textContent = money(todaySales);
-  weeklyElement.textContent = money(weeklySales);
-  monthlyElement.textContent = money(monthlySales);
 }
 
 async function editProduct(productId) {
