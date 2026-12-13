@@ -1196,7 +1196,7 @@ jobs:
               if item not in migration:
                   raise SystemExit("POS cash-sale contract missing: " + item)
 
-          functions = re.split(r"CREATE OR REPLACE FUNCTION public\\.", migration, flags=re.IGNORECASE)[1:]
+          functions = re.split(r"CREATE OR REPLACE FUNCTION public[.]", migration, flags=re.IGNORECASE)[1:]
           if len(functions) != 6:
               raise SystemExit(f"Expected 6 POS RPCs, found {len(functions)}")
           for block in functions:
