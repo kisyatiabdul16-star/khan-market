@@ -8837,9 +8837,8 @@ function openStockAdjustment(productId) {
 stockAdjustmentRequestId = null;
 stockAdjustmentRequestSignature = null;
 stockAdjustmentInFlight = false;
- const currentStock = product.stock === null
-  ? null
-  : Number(product.stock); 
+ const currentBalance = getProductInventoryBalance(product);
+const currentStock = currentBalance ? currentBalance.onHand : null; 
 document.removeEventListener(
   "keydown",
   handleStockAdjustmentEscape
