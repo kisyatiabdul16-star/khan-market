@@ -7193,16 +7193,18 @@ loadProducts();
     <nav id="seller-quick-nav" aria-label="Seller dashboard navigation">
       <a href="#seller-profile-card" data-i18n="sellerProfileTitle">Wasifu</a>
       <a href="#seller-store-management" data-i18n="myStores">Maduka</a>
-      <a href="#seller-team-management" data-i18n="teamManagementTitle">Timu</a>
+      <a id="seller-nav-team" href="#seller-team-management" data-i18n="teamManagementTitle" hidden>Timu</a>
       <a href="#seller-product-create" data-i18n="addProduct">Ongeza bidhaa</a>
-      <a href="#seller-product-management" data-i18n="myProducts">Bidhaa</a>
-      <a href="#seller-sales-dashboard" data-i18n="salesDashboardTitle">Mauzo</a>
-      <a href="#seller-advanced-analytics" data-i18n="advancedAnalyticsTitle">Analytics</a>
-      <a href="#seller-wallet" data-i18n="sellerWalletTitle">Wallet</a>
+      <a id="seller-nav-products" href="#seller-products" data-i18n="myProducts" hidden>Bidhaa na stock</a>
+      <a id="seller-nav-sales" href="#seller-sales-dashboard" data-i18n="salesDashboardTitle" hidden>Mauzo</a>
+      <a id="seller-nav-analytics" href="#seller-advanced-analytics" data-i18n="advancedAnalyticsTitle" hidden>Analytics</a>
+      <a id="seller-nav-wallet" href="#seller-wallet" data-i18n="sellerWalletTitle" hidden>Wallet</a>
       <a href="#seller-notifications-center" data-i18n="sellerNotificationsTitle">Arifa</a>
-      <a href="#seller-location-management" data-i18n="locationCreateTitle">Locations</a>
-      <a href="#seller-warehouse-transfers" data-i18n="transferTitle">Transfers</a>
-      <a href="#seller-orders" data-i18n="sellerOrderTitle">Oda</a>
+      <a id="seller-nav-locations" href="#seller-location-management" data-i18n="locationCreateTitle" hidden>Locations</a>
+      <a id="seller-nav-transfers" href="#seller-warehouse-transfers" data-i18n="transferTitle" hidden>Transfers</a>
+      <a id="seller-nav-orders" href="#seller-orders" data-i18n="sellerOrderTitle" hidden>Oda</a>
+      <a id="seller-nav-fulfillment" href="#seller-fulfillment-panel" data-i18n="fulfillmentQueueTitle" hidden>Utekelezaji wa oda</a>
+      <a id="seller-nav-delivery" href="#seller-delivery-panel" data-i18n="deliveryPanelTitle" hidden>Usafirishaji</a>
       <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
       <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
     </nav>
@@ -8446,6 +8448,11 @@ async function applySellerStoreRoleAccess(storeId) {
     "seller-product-create", "seller-archived-products-card",
     "seller-wallet", "edit-store-card", "seller-team-management"
   ];
+  const ownerNavIds = ["seller-nav-wallet", "seller-nav-team"];
+  const inventoryNavIds = ["seller-nav-products"];
+  const orderNavIds = ["seller-nav-sales", "seller-nav-analytics", "seller-nav-orders"];
+  const warehouseNavIds = ["seller-nav-transfers", "seller-nav-fulfillment", "seller-nav-delivery"];
+  const locationNavIds = ["seller-nav-locations"];
   const orderManagerIds = [
     "seller-sales-dashboard", "seller-advanced-analytics",
     "seller-order-filters", "seller-orders"
@@ -8460,6 +8467,11 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
+    setHidden(ownerNavIds, true);
+    setHidden(inventoryNavIds, true);
+    setHidden(orderNavIds, true);
+    setHidden(warehouseNavIds, true);
+    setHidden(locationNavIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
     return { role: null, isOwner: false };
   }
@@ -8470,6 +8482,11 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
+    setHidden(ownerNavIds, true);
+    setHidden(inventoryNavIds, true);
+    setHidden(orderNavIds, true);
+    setHidden(warehouseNavIds, true);
+    setHidden(locationNavIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
     return { role: null, isOwner: false };
   }
@@ -8482,6 +8499,11 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
+    setHidden(ownerNavIds, true);
+    setHidden(inventoryNavIds, true);
+    setHidden(orderNavIds, true);
+    setHidden(warehouseNavIds, true);
+    setHidden(locationNavIds, true);
     setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
     return { role: null, isOwner: false };
   }
@@ -8506,6 +8528,11 @@ async function applySellerStoreRoleAccess(storeId) {
   setHidden(ownerOnlyIds, !isOwner);
   setHidden(["seller-products"], !canViewInventory);
   setHidden(orderManagerIds, !canManageOrders);
+  setHidden(ownerNavIds, !isOwner);
+  setHidden(inventoryNavIds, !canViewInventory);
+  setHidden(orderNavIds, !canManageOrders);
+  setHidden(warehouseNavIds, !canProcessFulfillment);
+  setHidden(locationNavIds, !canManageLocations);
   setHidden(["seller-location-management"], !canManageLocations);
   setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
   setHidden(["seller-delivery-panel"], !canProcessFulfillment);

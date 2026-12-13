@@ -878,5 +878,32 @@ jobs:
           if toggle.index("await loadSellerStores();") > toggle.index("await loadSellerProducts();"):
               raise SystemExit("Accessible stores and role must load before inventory.")
 
-          print("Selected-store inventory, active membership role gate, default store selection and refresh ordering validated.")
+          nav_links = (
+              'id="seller-nav-products"', 'id="seller-nav-sales"',
+              'id="seller-nav-analytics"', 'id="seller-nav-wallet"',
+              'id="seller-nav-team"', 'id="seller-nav-locations"',
+              'id="seller-nav-transfers"', 'id="seller-nav-orders"',
+              'id="seller-nav-fulfillment"', 'id="seller-nav-delivery"',
+              'href="#seller-fulfillment-panel"', 'href="#seller-delivery-panel"',
+          )
+          for item in nav_links:
+              if item not in html:
+                  raise SystemExit("Missing Seller Dashboard navigation item: " + item)
+
+          access_start = html.index("async function applySellerStoreRoleAccess")
+          access_end = html.index("async function loadSellerStores", access_start)
+          access = html[access_start:access_end]
+          for item in (
+              'setHidden(ownerNavIds, !isOwner)',
+              'setHidden(inventoryNavIds, !canViewInventory)',
+              'setHidden(orderNavIds, !canManageOrders)',
+              'setHidden(warehouseNavIds, !canProcessFulfillment)',
+              'setHidden(locationNavIds, !canManageLocations)',
+          ):
+              if item not in access:
+                  raise SystemExit("Role-aware quick navigation missing gate: " + item)
+          if access.count("setHidden(ownerNavIds, true)") != 3:
+              raise SystemExit("Quick navigation must fail closed when no valid store access exists.")
+
+          print("Selected-store inventory, active member role access, role-aware navigation and refresh ordering validated.")
           PY
