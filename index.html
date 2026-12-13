@@ -9230,9 +9230,9 @@ async function loadSellerReports() {
       status: "Hali ya oda",
       product: "Bidhaa",
       quantity: "Idadi",
-      unitPrice: "Bei kwa moja (TSh)",
-      subtotal: "Jumla ya bidhaa (TSh)",
-      orderTotal: "Jumla ya oda (TSh)",
+      unitPrice: "Bei kwa moja",
+      subtotal: "Jumla ya bidhaa",
+      orderTotal: "Jumla ya oda",
       unknownProduct: "Bidhaa isiyojulikana",
       filename: "Khan_Market_Ripoti"
     },
@@ -9254,9 +9254,9 @@ async function loadSellerReports() {
       status: "Order status",
       product: "Product",
       quantity: "Quantity",
-      unitPrice: "Unit price (TSh)",
-      subtotal: "Item subtotal (TSh)",
-      orderTotal: "Order total (TSh)",
+      unitPrice: "Unit price",
+      subtotal: "Item subtotal",
+      orderTotal: "Order total",
       unknownProduct: "Unknown product",
       filename: "Khan_Market_Report"
     },
@@ -9278,9 +9278,9 @@ async function loadSellerReports() {
       status: "Statut",
       product: "Produit",
       quantity: "Quantité",
-      unitPrice: "Prix unitaire (TSh)",
-      subtotal: "Sous-total (TSh)",
-      orderTotal: "Total commande (TSh)",
+      unitPrice: "Prix unitaire",
+      subtotal: "Sous-total",
+      orderTotal: "Total commande",
       unknownProduct: "Produit inconnu",
       filename: "Khan_Market_Rapport"
     },
@@ -9302,9 +9302,9 @@ async function loadSellerReports() {
       status: "حالة الطلب",
       product: "المنتج",
       quantity: "الكمية",
-      unitPrice: "سعر الوحدة (TSh)",
-      subtotal: "إجمالي المنتج (TSh)",
-      orderTotal: "إجمالي الطلب (TSh)",
+      unitPrice: "سعر الوحدة",
+      subtotal: "إجمالي المنتج",
+      orderTotal: "إجمالي الطلب",
       unknownProduct: "منتج غير معروف",
       filename: "Khan_Market_Report"
     }
@@ -9401,9 +9401,15 @@ async function loadSellerReports() {
           return totals;
         }, new Map()).entries()];
 
-      // CSV ESCAPING
-      const csvCell = value =>
-        '"' + String(value ?? "").replace(/"/g, '""') + '"';
+      // CSV escaping + spreadsheet formula-injection protection.
+      // Only text cells are prefixed; numeric values remain numeric.
+      const csvCell = value => {
+        let text = String(value ?? "");
+        if (typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)) {
+          text = "'" + text;
+        }
+        return '"' + text.replace(/"/g, '""') + '"';
+      };
 
       // REPORT HEADER
       const rows = [
