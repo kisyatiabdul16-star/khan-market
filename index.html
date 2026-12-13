@@ -7105,6 +7105,9 @@ async function loadSellerWallet() {
   }
 }
 
+let sellerWithdrawalRequestKey = null;
+let sellerWithdrawalRequestSignature = null;
+
 document.getElementById("wallet-withdraw-button")?.addEventListener("click", () => {
   const form = document.getElementById("wallet-withdrawal-form");
   if (form) form.hidden = false;
@@ -7126,6 +7129,12 @@ document.getElementById("wallet-withdraw-submit")?.addEventListener("click", asy
     if (status) status.textContent = "Jaza kiasi, njia ya malipo na namba/akaunti sahihi.";
     return;
   }
+  const signature = JSON.stringify({ storeId, amount, currency, method, account });
+  if (signature !== sellerWithdrawalRequestSignature) {
+    sellerWithdrawalRequestSignature = signature;
+    sellerWithdrawalRequestKey = crypto.randomUUID();
+  }
+
   button.disabled = true;
   if (status) status.textContent = "Ombi linatumwa...";
   try {
@@ -7135,10 +7144,12 @@ document.getElementById("wallet-withdraw-submit")?.addEventListener("click", asy
       p_currency: currency,
       p_payment_method: method,
       p_account_reference: account,
-      p_request_key: crypto.randomUUID()
+      p_request_key: sellerWithdrawalRequestKey
     });
     if (error) throw error;
     if (data?.success !== true) throw new Error("Ombi halikuthibitishwa.");
+    sellerWithdrawalRequestKey = null;
+    sellerWithdrawalRequestSignature = null;
     document.getElementById("wallet-withdraw-amount").value = "";
     document.getElementById("wallet-withdraw-account").value = "";
     document.getElementById("wallet-withdrawal-form").hidden = true;
