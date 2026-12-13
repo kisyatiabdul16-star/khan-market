@@ -9090,6 +9090,8 @@ async function loadSellerAdvancedAnalytics() {
       items.forEach(item => {
         const name = item.product_name ||
           tr("analyticsUnknownProduct", "Unknown Product");
+        const currency = String(order.currency || "TZS").toUpperCase();
+        const productKey = currency + "::" + name;
 
         const quantity = Number(item.quantity || 0);
 
@@ -9098,15 +9100,15 @@ async function loadSellerAdvancedAnalytics() {
           (Number(item.unit_price || 0) * quantity)
         );
 
-        if (!productSales[name]) {
-          productSales[name] = {
+        if (!productSales[productKey]) {
+          productSales[productKey] = {
             quantity: 0,
             revenue: 0
           };
         }
 
-        productSales[name].quantity += quantity;
-        productSales[name].revenue += subtotal;
+        productSales[productKey].quantity += quantity;
+        productSales[productKey].revenue += subtotal;
       });
     });
 
@@ -9118,11 +9120,11 @@ async function loadSellerAdvancedAnalytics() {
       ? `
         <h4>${tr("topProductsTitle", "Top-Selling Products")}</h4>
 
-        ${topProducts.map(([name, data], index) => `
+        ${topProducts.map(([productKey, data], index) => `
           <div style="padding:10px;border-bottom:1px solid #ddd;">
-            <strong>${index + 1}. ${analyticsEscape(name)}</strong>
+            <strong>${index + 1}. ${analyticsEscape(productKey.slice(productKey.indexOf("::") + 2))}</strong>
             <p>${tr("analyticsQuantitySold", "Quantity Sold")}: ${data.quantity}</p>
-            <p>${tr("analyticsSales", "Sales")}: ${formatMoney(data.revenue)}</p>
+            <p>${tr("analyticsSales", "Sales")}: ${formatMoney(data.revenue, productKey.slice(0, productKey.indexOf("::")))}</p>
           </div>
         `).join("")}
       `
@@ -9221,7 +9223,7 @@ async function loadSellerReports() {
       period: "Kipindi",
       reportDate: "Tarehe ya ripoti",
       totalOrders: "Jumla ya oda",
-      completedSales: "Mauzo ya oda zilizokamilika (TSh)",
+      completedSales: "Mauzo yaliyokamilika kwa kila sarafu",
       orderId: "Namba ya oda",
       date: "Tarehe",
       customer: "Mteja",
@@ -9245,7 +9247,7 @@ async function loadSellerReports() {
       period: "Period",
       reportDate: "Report date",
       totalOrders: "Total orders",
-      completedSales: "Completed sales (TSh)",
+      completedSales: "Completed sales by currency",
       orderId: "Order ID",
       date: "Date",
       customer: "Customer",
@@ -9269,7 +9271,7 @@ async function loadSellerReports() {
       period: "Période",
       reportDate: "Date du rapport",
       totalOrders: "Nombre total de commandes",
-      completedSales: "Ventes terminées (TSh)",
+      completedSales: "Ventes terminées par devise",
       orderId: "N° commande",
       date: "Date",
       customer: "Client",
@@ -9293,7 +9295,7 @@ async function loadSellerReports() {
       period: "الفترة",
       reportDate: "تاريخ التقرير",
       totalOrders: "إجمالي الطلبات",
-      completedSales: "المبيعات المكتملة (TSh)",
+      completedSales: "المبيعات المكتملة حسب العملة",
       orderId: "رقم الطلب",
       date: "التاريخ",
       customer: "العميل",
@@ -9391,12 +9393,13 @@ async function loadSellerReports() {
       }
 
       // COMPLETED SALES
-      const completedSales = filteredOrders
-        .filter(order =>
-          String(order.status).toLowerCase() === "completed"
-        )
-        .reduce((sum, order) =>
-          sum + Number(order.total_amount || 0), 0);
+      const completedSalesByCurrency = [...filteredOrders
+        .filter(order => String(order.status).toLowerCase() === "completed")
+        .reduce((totals, order) => {
+          const currency = String(order.currency || "TZS").toUpperCase();
+          totals.set(currency, (totals.get(currency) || 0) + Number(order.total_amount || 0));
+          return totals;
+        }, new Map()).entries()];
 
       // CSV ESCAPING
       const csvCell = value =>
@@ -9408,13 +9411,15 @@ async function loadSellerReports() {
         [selectedLanguage.period, periodLabels[period] || period],
         [selectedLanguage.reportDate, today],
         [selectedLanguage.totalOrders, filteredOrders.length],
-        [selectedLanguage.completedSales, completedSales],
+        [selectedLanguage.completedSales],
+        ...completedSalesByCurrency.map(([currency, total]) => [currency, total]),
         [],
         [
           selectedLanguage.orderId,
           selectedLanguage.date,
           selectedLanguage.customer,
           selectedLanguage.status,
+          "Currency",
           selectedLanguage.product,
           selectedLanguage.quantity,
           selectedLanguage.unitPrice,
@@ -9445,6 +9450,7 @@ async function loadSellerReports() {
             order.created_at,
             order.customer_name,
             order.status,
+            String(order.currency || "TZS").toUpperCase(),
             "",
             "",
             "",
@@ -9460,6 +9466,7 @@ async function loadSellerReports() {
             order.created_at,
             order.customer_name,
             order.status,
+            String(order.currency || "TZS").toUpperCase(),
             item.product_name || selectedLanguage.unknownProduct,
             Number(item.quantity || 0),
             Number(item.unit_price || 0),
