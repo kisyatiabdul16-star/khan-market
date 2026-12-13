@@ -5969,6 +5969,8 @@ loadProducts();
   step="1"
   data-i18n-placeholder="productStockUnknownPlaceholder"
 >
+      <label for="product-low-stock-threshold">Kiwango cha tahadhari ya stock ndogo</label>
+      <input id="product-low-stock-threshold" type="number" min="0" step="1" value="5">
       <label for="product-images" data-i18n="productImages">
         Picha za bidhaa (Chagua picha nyingi)
       </label>
@@ -6993,6 +6995,7 @@ document.getElementById("add-product").addEventListener("click", async () => {
   const price = Number(document.getElementById("product-price").value);
   const description = document.getElementById("product-description").value.trim();
   const stockInput = document.getElementById("product-stock").value.trim();
+  const lowStockThreshold = Number(document.getElementById("product-low-stock-threshold").value);
 
 const stock = stockInput === ""
   ? null
@@ -7004,8 +7007,11 @@ const stock = stockInput === ""
   const message = document.getElementById("product-message");
 if (
   !storeId ||
+  !storeId ||
   !name ||
   !category ||
+  !Number.isSafeInteger(lowStockThreshold) ||
+  lowStockThreshold < 0 ||
   !Number.isFinite(price) ||
   price <= 0 ||
   (
@@ -7053,6 +7059,7 @@ if (storeError || !store) {
   discount_percentage: discount,
   Dicription: description,
   category: category,
+  low_stock_threshold: lowStockThreshold,
   image_url: null,
   store_id: store.id
 })
@@ -7086,6 +7093,17 @@ if (productError) {
 const imageFiles = Array.from(
   document.getElementById("product-images").files
 );
+
+if (
+  imageFiles.length > 6 ||
+  imageFiles.some(file =>
+    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+    file.size > 5 * 1024 * 1024
+  )
+) {
+  message.textContent = "Chagua picha 6 au chini (JPG, PNG, WebP), kila moja isizidi 5 MB.";
+  return;
+}
 
 const savedImages = [];
 
@@ -7141,6 +7159,7 @@ if (savedImages.length > 0) {
   document.getElementById("product-discount").value = "0";
   document.getElementById("product-description").value = "";
   document.getElementById("product-stock").value = "";
+  document.getElementById("product-low-stock-threshold").value = "5";
   document.getElementById("product-category").value = "";
   document.getElementById("product-images").value = "";
 
