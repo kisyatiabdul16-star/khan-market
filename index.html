@@ -1299,6 +1299,27 @@ async function loadProducts() {
   const loadedProducts = data || [];
   const productIds = loadedProducts.map(p => p.id);
 
+  // Public availability is a minimal server-derived state. Never use the
+  // legacy products.stock field for marketplace decisions.
+  let availabilityByProduct = new Map();
+  // Keep each RPC request within the server-enforced 100-ID bound.
+  for (let offset = 0; offset < productIds.length; offset += 100) {
+    const productIdBatch = productIds.slice(offset, offset + 100);
+    const { data: availabilityRows, error: availabilityError } =
+      await supabaseClient.rpc("get_public_product_availability", {
+        p_product_ids: productIdBatch
+      });
+
+    if (availabilityError) {
+      console.error("PUBLIC INVENTORY AVAILABILITY ERROR:", availabilityError);
+      continue; // Fail closed: missing entries remain "unknown".
+    }
+
+    (availabilityRows || []).forEach(row => {
+      availabilityByProduct.set(String(row.product_id), row.availability);
+    });
+  }
+
   let images = [];
 
   if (productIds.length > 0) {
@@ -1325,7 +1346,7 @@ async function loadProducts() {
     storeName: p.store_name || "Duka halijatajwa",
     storeId: p.store_id,
     location: p.location || "Eneo halijatajwa",
-    stock: Number(p.stock ?? 0),
+    availability: availabilityByProduct.get(String(p.id)) || "unknown",
     currency: String(p.currency || "TZS").toUpperCase(),
     category: p.category || "other",
     images: images
@@ -7457,15 +7478,19 @@ const found = products.filter(p => {
 </div>
 
 <div class="availability">
-  ${p.stock > 0 ? t("inStock") : t("outOfStock")}
+  ${p.availability === "available"
+    ? t("inStock")
+    : p.availability === "out_of_stock"
+      ? t("outOfStock")
+      : t("inventoryUnknownStock")}
 </div>
 
 <div class="store-name">🏪 ${p.storeName}</div>
       
       <div class="store-location">📍 ${p.location}</div>
 
-      <button class="add" onclick="add(${p.id})">
-        ${t("add")}
+      <button class="add" onclick="add(${p.id})" ${p.availability !== "available" ? "disabled" : ""}>
+        ${p.availability === "available" ? t("add") : p.availability === "out_of_stock" ? t("outOfStock") : t("inventoryUnknownStock")}
       </button>
     </div>
   `).join("");
@@ -7473,9 +7498,16 @@ const found = products.filter(p => {
   showCart();
 }
 
-function add(id){cart[id]=(cart[id]||0)+1;showCart()}
+function add(id){
+  const product = products.find(item => Number(item.id) === Number(id));
+  if (!product || product.availability !== "available") return;
+  cart[id]=(cart[id]||0)+1;
+  showCart();
+}
 
 function change(id,n){
+const product = products.find(item => Number(item.id) === Number(id));
+if (n > 0 && (!product || product.availability !== "available")) return;
 cart[id]=(cart[id]||0)+n;
 if(cart[id]<=0)delete cart[id];
 showCart();
