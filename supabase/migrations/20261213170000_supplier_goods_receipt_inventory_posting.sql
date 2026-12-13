@@ -122,7 +122,8 @@ BEGIN
         IF OLD.status = 'posted' THEN
             RAISE EXCEPTION 'POSTED_SUPPLIER_GOODS_RECEIPT_IMMUTABLE';
         END IF;
-        RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+        IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+        RETURN NEW;
     END IF;
 
     IF TG_OP = 'INSERT' THEN
@@ -141,7 +142,8 @@ BEGIN
     IF v_status = 'posted' THEN
         RAISE EXCEPTION 'POSTED_SUPPLIER_GOODS_RECEIPT_IMMUTABLE';
     END IF;
-    RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
 END;
 $function$;
 
@@ -269,18 +271,6 @@ BEGIN
     IF NOT private.store_has_permission(v_store_id, 'goods_receipt.receive') THEN
         RAISE EXCEPTION 'STORE_PERMISSION_DENIED';
     END IF;
-    IF v_po_status NOT IN ('approved','partially_received') THEN
-        RAISE EXCEPTION 'PURCHASE_ORDER_NOT_READY_FOR_RECEIVING';
-    END IF;
-
-    SELECT l.is_active INTO v_location_active
-    FROM public.inventory_locations l
-    WHERE l.store_id = v_store_id AND l.id = p_location_id
-    FOR SHARE;
-    IF NOT FOUND OR v_location_active IS DISTINCT FROM true THEN
-        RAISE EXCEPTION 'DESTINATION_LOCATION_NOT_FOUND_OR_INACTIVE';
-    END IF;
-
     PERFORM pg_catalog.pg_advisory_xact_lock(
         pg_catalog.hashtextextended(v_store_id::text || ':' || p_request_id::text, 0)
     );
@@ -299,6 +289,18 @@ BEGIN
         END IF;
         RETURN QUERY SELECT v_existing.id, v_existing.receipt_number, v_existing.status, true;
         RETURN;
+    END IF;
+
+    IF v_po_status NOT IN ('approved','partially_received') THEN
+        RAISE EXCEPTION 'PURCHASE_ORDER_NOT_READY_FOR_RECEIVING';
+    END IF;
+
+    SELECT l.is_active INTO v_location_active
+    FROM public.inventory_locations l
+    WHERE l.store_id = v_store_id AND l.id = p_location_id
+    FOR SHARE;
+    IF NOT FOUND OR v_location_active IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'DESTINATION_LOCATION_NOT_FOUND_OR_INACTIVE';
     END IF;
 
     -- Lock PO lines in product order and prevent accepted quantity from exceeding the ordered amount.
@@ -383,6 +385,7 @@ DECLARE
     v_po_id uuid;
     v_location_id uuid;
     v_status text;
+    v_po_status text;
     v_existing_post uuid;
     v_item record;
     v_on_hand bigint;
@@ -431,11 +434,14 @@ BEGIN
         RAISE EXCEPTION 'SUPPLIER_GOODS_RECEIPT_ALREADY_POSTED';
     END IF;
 
-    PERFORM 1
+    SELECT po.status INTO v_po_status
     FROM private.purchase_orders po
     WHERE po.id = v_po_id AND po.store_id = v_store_id
     FOR UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_FOUND'; END IF;
+    IF v_po_status NOT IN ('approved','partially_received') THEN
+        RAISE EXCEPTION 'PURCHASE_ORDER_NOT_READY_FOR_RECEIPT_POSTING';
+    END IF;
 
     FOR v_item IN
         SELECT ri.*, i.ordered_quantity, i.received_good_quantity AS prior_good,
@@ -552,7 +558,15 @@ BEGIN
     ) INTO v_all_received;
 
     UPDATE private.purchase_orders
-    SET status = CASE WHEN v_all_received THEN 'received' ELSE 'partially_received' END,
+    SET status = CASE
+            WHEN v_all_received THEN 'received'
+            WHEN EXISTS (
+                SELECT 1 FROM private.purchase_order_items i
+                WHERE i.store_id = v_store_id AND i.purchase_order_id = v_po_id
+                  AND (i.received_good_quantity + i.received_damaged_quantity) > 0
+            ) THEN 'partially_received'
+            ELSE 'approved'
+        END,
         updated_by = v_user_id,
         updated_at = pg_catalog.now()
     WHERE id = v_po_id AND store_id = v_store_id;
