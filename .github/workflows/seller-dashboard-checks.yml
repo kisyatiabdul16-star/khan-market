@@ -299,7 +299,7 @@ jobs:
               raise SystemExit("Language dictionary or translator function is missing")
 
           dictionary = html[dictionary_start:translator_start]
-          if re.search(r":\\s*t\\s*\\(", dictionary):
+          if re.search(r":\s*t\s*\(", dictionary):
               raise SystemExit("Translation dictionary must not call t() while it is initializing")
 
           language_init = html.find("setLanguage(currentLanguage)")
@@ -307,7 +307,7 @@ jobs:
               raise SystemExit("Initial language application must run after dictionary initialization")
 
           setter_start = html.find("function setLanguage(")
-          setter_end = html.find("\\n}\\n", setter_start)
+          setter_end = html.find("\n}\n", setter_start)
           if setter_start < 0 or setter_end < 0:
               raise SystemExit("setLanguage function could not be located")
           setter = html[setter_start:setter_end]
