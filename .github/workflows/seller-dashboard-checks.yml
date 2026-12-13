@@ -85,9 +85,15 @@ jobs:
               "khan_checkout_request_id",
               "seller-fulfillment-readiness-warning",
               "locationFulfillmentRequired",
+              "sellerWithdrawalRequestStorageKey",
+              "walletWithdrawalKeyConflict",
+              "walletLedgerStatus",
           ]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing required seller-dashboard guardrails: " + ", ".join(missing))
-          print("Checkout idempotency and fulfillment readiness guardrails found.")
+          for key in ("walletWithdrawalKeyConflict", "walletLedgerStatus", "walletNoWithdrawalRequests"):
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} translation in all four languages")
+          print("Checkout, fulfillment and four-language wallet guardrails found.")
           PY
