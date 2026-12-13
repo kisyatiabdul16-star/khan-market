@@ -37,6 +37,7 @@ declare
   v_warehouse_candidates_denied boolean := false;
   v_null_status_blocked boolean := false;
   v_partner_mismatch_blocked boolean := false;
+  v_partner_update_mismatch_blocked boolean := false;
   v_partner_inactive_blocked boolean := false;
   v_warehouse_partners_denied boolean := false;
   v_error text;
@@ -111,6 +112,15 @@ begin
       v_store,v_partner,v_partner_update_request,'QA Carrier Updated','QA Contact',
       '+255000000000','https://carrier.example/track/{tracking_reference}',true
     );
+    begin
+      perform public.seller_update_delivery_partner(
+        v_store,v_partner,v_partner_update_request,'Conflicting Carrier Name','QA Contact',
+        '+255000000000','https://carrier.example/track/{tracking_reference}',true
+      );
+    exception when others then
+      v_partner_update_mismatch_blocked:=position('DELIVERY_PARTNER_REQUEST_ID_PAYLOAD_MISMATCH' in sqlerrm)>0;
+    end;
+    if not v_partner_update_mismatch_blocked then raise exception 'QA_PARTNER_UPDATE_PAYLOAD_MISMATCH_NOT_BLOCKED'; end if;
     if not exists(select 1 from public.seller_get_delivery_partners(v_store)
       where id=v_partner and display_name='QA Carrier Updated' and is_active) then
       raise exception 'QA_PARTNER_UPDATE_FAILED';
@@ -244,7 +254,7 @@ begin
     if v_error='QA_ROLLBACK_COMPLETE' then
       insert into pg_temp.seller_delivery_qa_results values (
         'seller_delivery_full_lifecycle',true,
-        'PASS: candidate allocation; partner create/update idempotency and payload mismatch guard; active/inactive partner enforcement; partner-linked delivery assignment; status idempotency and null-status rejection; handoff, transit, out-for-delivery; proof idempotency; delivered; over-allocation guard; manager proof/partner visibility; warehouse proof privacy and manager-only endpoint denial; unchanged inventory movements. All fixture writes rolled back.'
+        'PASS: candidate allocation; partner create/update idempotency and create/update payload mismatch guards; active/inactive partner enforcement; partner-linked delivery assignment; status idempotency and null-status rejection; handoff, transit, out-for-delivery; proof idempotency; delivered; over-allocation guard; manager proof/partner visibility; warehouse proof privacy and manager-only endpoint denial; unchanged inventory movements. All fixture writes rolled back.'
       );
     else
       insert into pg_temp.seller_delivery_qa_results values (
