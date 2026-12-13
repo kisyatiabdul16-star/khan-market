@@ -6767,6 +6767,17 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
   document.getElementById("search").placeholder = t("search");
 
   showProducts();
+
+  // Refresh dynamic seller content after a language switch. The first
+  // language initialization happens before seller modules are loaded.
+  if (
+    typeof loadSellerAdvancedAnalytics === "function" &&
+    !document.getElementById("seller-info")?.hidden
+  ) {
+    loadSellerAdvancedAnalytics();
+    loadSellerReports();
+    loadSellerWallet();
+  }
 }
 
 setLanguage(currentLanguage);
@@ -9523,6 +9534,11 @@ async function loadSellerReports() {
   
  
 // =============================================
+// Re-render analytics whenever the selected reporting period changes.
+document.getElementById("analytics-period")?.addEventListener("change", () => {
+  loadSellerAdvancedAnalytics();
+});
+
 // KHAN MARKET - SELLER SETTINGS
 // =============================================
 async function loadSellerSettings() {
