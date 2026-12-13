@@ -9134,6 +9134,7 @@ document.getElementById("seller-procurement-refresh")?.addEventListener("click",
 
 let sellerPosSession = null;
 let sellerPosCart = [];
+let sellerPosCreating = false;
 let sellerPosDraft = null;
 let sellerPosOpenRequestId = null;
 let sellerPosCreateRequestId = null;
@@ -9207,11 +9208,20 @@ function posRenderCart() {
     remove.type = "button";
     remove.textContent = t("posRemove");
     remove.dataset.posRemove = String(product.id);
+    remove.disabled = sellerPosCreating;
     row.append(details, remove);
     list.appendChild(row);
   });
   totalEl.textContent = posMoney(total, currency);
-  if (createButton) createButton.disabled = !sellerPosCart.length || Boolean(sellerPosDraft);
+  if (createButton) createButton.disabled = !sellerPosCart.length || Boolean(sellerPosDraft) || sellerPosCreating;
+  const addButton = document.getElementById("pos-add-line-button");
+  const productSelect = document.getElementById("pos-product");
+  const quantityInput = document.getElementById("pos-quantity");
+  if (addButton) addButton.disabled = !sellerPosSession || Boolean(sellerPosDraft) || sellerPosCreating;
+  if (productSelect) productSelect.disabled = Boolean(sellerPosDraft) || sellerPosCreating;
+  if (quantityInput) quantityInput.disabled = Boolean(sellerPosDraft) || sellerPosCreating;
+  const closeButton = document.getElementById("pos-close-session-button");
+  if (closeButton) closeButton.disabled = Boolean(sellerPosDraft);
   if (!sellerPosCart.length) {
     const empty = document.createElement("p");
     empty.textContent = t("posNoProducts");
@@ -9413,6 +9423,7 @@ async function posOpenSession() {
   await loadSellerPosPanel();
 }
 function posAddCartLine() {
+  if (sellerPosDraft || sellerPosCreating) return;
   if (!sellerPosSession) {
     posMessage(t("posSessionRequired"), true);
     return;
@@ -9436,7 +9447,9 @@ function posAddCartLine() {
 async function posCreateDraft() {
   if (!sellerPosSession || !sellerPosCart.length || sellerPosDraft) return;
   const button = document.getElementById("pos-create-draft-button");
+  sellerPosCreating = true;
   button.disabled = true;
+  posRenderCart();
   const payload = sellerPosCart.map(x => ({ product_id: x.product_id, quantity: x.quantity }));
   const payloadKey = JSON.stringify(payload);
   if (sellerPosCreatePayload !== payloadKey) {
@@ -9448,7 +9461,9 @@ async function posCreateDraft() {
     p_lines: payload,
     p_request_id: sellerPosCreateRequestId
   });
+  sellerPosCreating = false;
   button.disabled = false;
+  posRenderCart();
   if (error) {
     posMessage(t("posError") + error.message, true);
     return;
