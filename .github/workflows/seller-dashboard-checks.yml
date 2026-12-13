@@ -554,8 +554,8 @@ jobs:
                         "for delete to authenticated", "revoke all on function", "from public, anon"):
               if guard not in sql:
                   raise SystemExit("Missing orphan cleanup authorization guard: " + guard)
-          if "using(false)" not in sql:
-              raise SystemExit("The blanket no-delete policy must be replaced only by an orphan-scoped policy")
+          if "drop policy if exists khan_delivery_proofs_no_delete" not in sql:
+              raise SystemExit("The previous blanket no-delete policy must be explicitly replaced")
           if 'storage.from("khan-delivery-proofs").remove([evidencePath])' not in html:
               raise SystemExit("Failed proof submission must attempt safe orphan cleanup")
           if 't("deliveryProofCleanupError")' not in html:
