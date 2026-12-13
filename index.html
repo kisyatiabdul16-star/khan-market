@@ -3655,6 +3655,15 @@ async function updateOrderStatus(orderId, newStatus) {
           p_order_id: orderId
         }
       );
+    } else if (newStatus === "accepted") {
+      // Stock reservation and order acceptance are one atomic server transaction.
+      result = await supabaseClient.rpc(
+        "seller_reserve_order_inventory",
+        {
+          p_order_id: orderId,
+          p_request_id: crypto.randomUUID()
+        }
+      );
     } else {
       result = await supabaseClient.rpc(
         "seller_update_order_status",
