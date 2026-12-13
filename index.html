@@ -4583,6 +4583,7 @@ const translations = {
     deliveryProofSuccess: "Uthibitisho umehifadhiwa; delivery imewekwa delivered.",
     deliveryProofError: "Imeshindikana kurekodi uthibitisho: ",
     deliveryProofCleanupError: "Faili halikuweza kusafishwa: " ,
+    deliveryProofUncertain: "Hatujathibitisha kama uthibitisho umehifadhiwa. Onyesha upya delivery kabla ya kujaribu tena.",
     deliveryStatusPlanned: "Imepangwa",
     deliveryStatusAssigned: "Imepangiwa mtoa huduma",
     deliveryStatusHandedOver: "Imekabidhiwa",
@@ -5174,6 +5175,7 @@ txAdjustmentDebit: "Marekebisho ya kupunguza"
     deliveryProofSuccess: "Proof saved; delivery marked delivered.",
     deliveryProofError: "Could not record proof: ",
     deliveryProofCleanupError: "File cleanup failed: " ,
+    deliveryProofUncertain: "We could not confirm whether proof was saved. Refresh the delivery before retrying.",
     deliveryStatusPlanned: "Planned",
     deliveryStatusAssigned: "Assigned",
     deliveryStatusHandedOver: "Handed over",
@@ -5762,6 +5764,7 @@ txAdjustmentDebit: "Debit adjustment"
     deliveryProofSuccess: "Preuve enregistrée ; livraison marquée comme livrée.",
     deliveryProofError: "Impossible d’enregistrer la preuve : ",
     deliveryProofCleanupError: "Échec du nettoyage du fichier : " ,
+    deliveryProofUncertain: "Impossible de confirmer l’enregistrement de la preuve. Actualisez la livraison avant de réessayer.",
     deliveryStatusPlanned: "Planifiée",
     deliveryStatusAssigned: "Attribuée",
     deliveryStatusHandedOver: "Remise au transporteur",
@@ -6349,6 +6352,7 @@ txAdjustmentDebit: "Ajustement débiteur"
     deliveryProofSuccess: "تم حفظ الإثبات ووضع حالة التوصيل كمُسلّم.",
     deliveryProofError: "تعذّر تسجيل الإثبات: ",
     deliveryProofCleanupError: "تعذر تنظيف الملف: " ,
+    deliveryProofUncertain: "تعذر التأكد من حفظ الإثبات. حدّث بيانات التوصيل قبل إعادة المحاولة.",
     deliveryStatusPlanned: "مخطط",
     deliveryStatusAssigned: "مُعيّن",
     deliveryStatusHandedOver: "تم التسليم للناقل",
@@ -8327,17 +8331,19 @@ async function loadSellerDeliveryPanel() {
         if(method.value==="manual_witness"&&witness.value.trim().length<2){alert(t("deliveryWitnessRequired"));return;}
         submit.disabled=true;
         let evidencePath=null;
-        if(method.value==="photo"){
-          const photo=file.files?.[0];
-          if(!photo){alert(t("deliveryPhotoRequired"));submit.disabled=false;return;}
-          if(photo.size>5242880){alert(t("deliveryFileTooLarge"));submit.disabled=false;return;}
-          if(!["image/jpeg","image/png","image/webp"].includes(photo.type)){alert(t("deliveryPhotoType"));submit.disabled=false;return;}
-          const ext=photo.type==="image/jpeg"?"jpg":photo.type==="image/png"?"png":"webp";
-          evidencePath=storeId+"/"+delivery.id+"/"+crypto.randomUUID()+"."+ext;
-          const {error:uploadError}=await supabaseClient.storage.from("khan-delivery-proofs").upload(evidencePath,photo,{contentType:photo.type,upsert:false});
-          if(uploadError){alert(t("deliveryProofError")+uploadError.message);submit.disabled=false;return;}
-        }
+        let proofRequestStarted=false;
         try {
+          if(method.value==="photo"){
+            const photo=file.files?.[0];
+            if(!photo){alert(t("deliveryPhotoRequired"));return;}
+            if(photo.size>5242880){alert(t("deliveryFileTooLarge"));return;}
+            if(!["image/jpeg","image/png","image/webp"].includes(photo.type)){alert(t("deliveryPhotoType"));return;}
+            const ext=photo.type==="image/jpeg"?"jpg":photo.type==="image/png"?"png":"webp";
+            evidencePath=storeId+"/"+delivery.id+"/"+crypto.randomUUID()+"."+ext;
+            const {error:uploadError}=await supabaseClient.storage.from("khan-delivery-proofs").upload(evidencePath,photo,{contentType:photo.type,upsert:false});
+            if(uploadError)throw uploadError;
+          }
+          proofRequestStarted=true;
           const {error:proofError}=await supabaseClient.rpc("seller_record_order_delivery_proof",{p_delivery_id:delivery.id,p_request_id:crypto.randomUUID(),p_recipient_name:recipient.value.trim(),p_recipient_relationship:relationship.value.trim()||null,p_confirmation_method:method.value,p_evidence_object_path:evidencePath,p_confirmation_reference:null,p_witness_name:method.value==="manual_witness"?witness.value.trim():null,p_witness_contact:method.value==="manual_witness"?witnessPhone.value.trim()||null:null});
           if(proofError){
             let cleanupMessage="";
@@ -8351,12 +8357,16 @@ async function loadSellerDeliveryPanel() {
           alert(t("deliveryProofSuccess"));
           await loadSellerDeliveryPanel();
         } catch(error) {
-          let cleanupMessage="";
-          if(evidencePath){
-            const {error:cleanupError}=await supabaseClient.storage.from("khan-delivery-proofs").remove([evidencePath]);
-            if(cleanupError)cleanupMessage=" · "+t("deliveryProofCleanupError")+cleanupError.message;
+          if(proofRequestStarted){
+            alert(t("deliveryProofUncertain"));
+          } else {
+            let cleanupMessage="";
+            if(evidencePath){
+              const {error:cleanupError}=await supabaseClient.storage.from("khan-delivery-proofs").remove([evidencePath]);
+              if(cleanupError)cleanupMessage=" · "+t("deliveryProofCleanupError")+cleanupError.message;
+            }
+            alert(t("deliveryProofError")+(error?.message||String(error))+cleanupMessage);
           }
-          alert(t("deliveryProofError")+(error?.message||String(error))+cleanupMessage);
         } finally {
           submit.disabled=false;
         }
