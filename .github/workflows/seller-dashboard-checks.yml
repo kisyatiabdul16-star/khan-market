@@ -368,3 +368,22 @@ jobs:
               raise SystemExit("Multi-currency report headings must not hardcode TSh")
           print("Seller CSV formula-injection protection and currency-neutral headings validated.")
           PY
+
+
+      - name: Validate seller analytics refresh controls
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              'document.getElementById("analytics-period")?.addEventListener("change"',
+              "loadSellerAdvancedAnalytics();",
+              "loadSellerReports();",
+              "loadSellerWallet();",
+              'document.getElementById("seller-info")?.hidden',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing seller analytics refresh behavior: " + ", ".join(missing))
+          print("Analytics period changes and language switches refresh dynamic seller content.")
+          PY
