@@ -3194,10 +3194,11 @@ async function loadSellerProducts() {
     }
 
     const { data: stores, error: storeError } = await supabaseClient
-  .from("stores")
-  .select("id");
+      .from("stores")
+      .select("id")
+      .eq("owner_id", userData.user.id);
 
-if (storeError) throw storeError;
+    if (storeError) throw storeError;
 
     if (!stores || stores.length === 0) {
       sellerInventoryProducts = [];
@@ -3455,15 +3456,15 @@ function renderSellerOrders() {
 
           <h4>${t("sellerOrderTitle")} #${order.id}</h4>
 
-          <p>👤 ${t("sellerCustomer")}: ${order.customer_name}</p>
-          <p>📞 ${t("sellerPhone")}: ${order.customer_phone}</p>
-          <p>📍 ${t("sellerAddress")}: ${order.delivery_address}</p>
+          <p>👤 ${t("sellerCustomer")}: ${analyticsEscape(order.customer_name)}</p>
+          <p>📞 ${t("sellerPhone")}: ${analyticsEscape(order.customer_phone)}</p>
+          <p>📍 ${t("sellerAddress")}: ${analyticsEscape(order.delivery_address)}</p>
 
           <h4>${t("sellerOrderedProducts")}:</h4>
 
           ${items.map(item => `
             <p>
-              ${item.product_name} —
+              ${analyticsEscape(item.product_name)} —
               ${t("sellerQuantity")}: ${item.quantity} —
               ${t("sellerSubtotal")}: ${money(item.subtotal)}
             </p>
@@ -3478,7 +3479,7 @@ function renderSellerOrders() {
             order.status === "accepted" ? t("orderAccepted") :
             order.status === "rejected" ? t("orderRejected") :
             order.status === "completed" ? t("orderCompleted") :
-            order.status
+            analyticsEscape(order.status)
           }</p>
 
           ${order.status === "pending" ? `
@@ -6858,24 +6859,34 @@ document.getElementById("register-store").addEventListener("click", async () => 
 
  message.textContent = t("registeringStore"); 
 
-  const { error } = await supabaseClient
+  const { data: newStore, error } = await supabaseClient
     .from("stores")
     .insert({
       owner_id: userData.user.id,
       store_name: storeName,
       phone: phone,
       location: location
-    });
+    })
+    .select("id")
+    .single();
 
-  if (error) {
-    message.textContent = t("storeError") + error.message;
+  if (error || !newStore) {
+    message.textContent = t("storeError") + (error?.message || "");
     return;
   }
 
-message.textContent = t("storeSuccess");
+  message.textContent = t("storeSuccess");
+  document.getElementById("store-name").value = "";
+  document.getElementById("store-phone").value = "";
+  document.getElementById("store-location").value = "";
+  await loadSellerStores();
+  const storeSelect = document.getElementById("seller-store-select");
+  storeSelect.value = newStore.id;
+  storeSelect.dispatchEvent(new Event("change"));
 });
 
 document.getElementById("add-product").addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select").value;
   const name = document.getElementById("product-name").value.trim();
   const price = Number(document.getElementById("product-price").value);
   const description = document.getElementById("product-description").value.trim();
@@ -6890,6 +6901,7 @@ const stock = stockInput === ""
 );
   const message = document.getElementById("product-message");
 if (
+  !storeId ||
   !name ||
   !category ||
   !Number.isFinite(price) ||
@@ -6917,21 +6929,19 @@ if (
   
   message.textContent = t("savingProduct");
 
-  const { data: stores, error: storeError } = await supabaseClient
-  .from("stores")
-  .select("id")
-  .eq("owner_id", userData.user.id)
-  .limit(1);
+  const { data: store, error: storeError } = await supabaseClient
+    .from("stores")
+    .select("id")
+    .eq("id", storeId)
+    .eq("owner_id", userData.user.id)
+    .maybeSingle();
 
-if (storeError || !stores || stores.length === 0) {
+if (storeError || !store) {
   message.textContent =
-  t("storeNotFound") +
-  (storeError?.message || t("noStoreAvailable"));
+    t("storeNotFound") + (storeError?.message || t("noStoreAvailable"));
   console.error("STORE ERROR:", storeError);
   return;
 }
-
-const store = stores[0];
 
   const { data: product, error: productError } = await supabaseClient
   .from("products")
@@ -7033,6 +7043,7 @@ if (savedImages.length > 0) {
   document.getElementById("product-images").value = "";
 
   await loadProducts();
+  await loadSellerProducts();
 });
   document.getElementById("save-seller-profile").addEventListener("click", async () => {
   const message = document.getElementById("seller-profile-message");
