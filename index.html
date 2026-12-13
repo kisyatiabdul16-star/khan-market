@@ -736,6 +736,104 @@ footer {
   #seller-quick-nav a { font-size: 12px; padding: 7px 10px; }
 }
 
+
+/* KHAN MARKET SELLER WORKSPACE — cohesive responsive visual system */
+#seller-section {
+  --seller-ink:#102b22; --seller-muted:#64756d; --seller-line:#e4ebe6;
+  --seller-surface:#fff; --seller-soft:#f5f8f6; --seller-green:#08734a;
+  max-width:1440px !important; margin:42px auto !important; padding:clamp(18px,3vw,36px) !important;
+  background:#f4f7f5 !important; border:1px solid #e1e9e3 !important;
+  border-radius:26px !important; box-shadow:0 18px 55px rgba(16,43,34,.08) !important;
+  color:var(--seller-ink);
+}
+#seller-section .seller-heading {
+  position:relative; overflow:hidden; text-align:left; margin:0 0 22px; padding:clamp(24px,4vw,42px);
+  border-radius:22px; color:#fff; background:radial-gradient(circle at 88% 10%,rgba(214,173,85,.28),transparent 30%),linear-gradient(125deg,#073d2a,#08734a 72%,#0b8052);
+}
+#seller-section .seller-heading:after {
+  content:""; position:absolute; width:230px; height:230px; right:-90px; bottom:-145px;
+  border:1px solid rgba(255,255,255,.16); border-radius:50%; box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025);
+}
+#seller-section .seller-heading h2 { position:relative; z-index:1; margin:0 0 8px; color:#fff; font-size:clamp(25px,3vw,36px); letter-spacing:-.7px; }
+#seller-section .seller-heading p { position:relative; z-index:1; max-width:760px; margin:7px 0 0; color:#dcefe5; }
+#seller-section .seller-heading p:first-of-type { color:#f3d99e; font-size:11px; letter-spacing:2px; font-weight:800; }
+#seller-section .seller-card,#seller-section #seller-account,#seller-section #seller-info,
+#seller-section #seller-store-management,#seller-section #seller-wallet {
+  background:var(--seller-surface) !important; border:1px solid var(--seller-line) !important;
+  border-radius:18px !important; padding:clamp(17px,2.2vw,26px) !important;
+  margin:16px 0 !important; box-shadow:0 5px 18px rgba(16,43,34,.045) !important;
+}
+#seller-section h3 { color:var(--seller-ink) !important; font-size:19px !important; letter-spacing:-.25px; }
+#seller-section label { color:#40574c !important; font-size:13px; font-weight:700; }
+#seller-section input,#seller-section select,#seller-section textarea {
+  min-height:46px; padding:12px 14px !important; border:1px solid #d8e3dc !important;
+  border-radius:11px !important; color:#18372a; background:#fff !important;
+  box-shadow:inset 0 1px 2px rgba(16,43,34,.025); transition:border-color .18s,box-shadow .18s;
+}
+#seller-section input:focus,#seller-section select:focus,#seller-section textarea:focus {
+  outline:none !important; border-color:#16845a !important; box-shadow:0 0 0 3px rgba(22,132,90,.13) !important;
+}
+#seller-section button {
+  min-height:42px; border-radius:11px; padding:10px 16px; font-weight:750;
+  transition:transform .18s,box-shadow .18s,background .18s;
+}
+#seller-section button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 7px 16px rgba(8,115,74,.16); }
+#seller-section button:focus-visible,#seller-section a:focus-visible {
+  outline:3px solid rgba(214,173,85,.85); outline-offset:3px;
+}
+#seller-section button:disabled { opacity:.58; cursor:not-allowed; transform:none; box-shadow:none; }
+#seller-section .seller-account-buttons { gap:10px; }
+#seller-section #seller-login,#seller-section #seller-signup,#seller-section #register-store,
+#seller-section #add-product,#seller-section #seller-toggle {
+  background:linear-gradient(135deg,#08734a,#075b3b); color:#fff;
+}
+#seller-section #seller-logout,#seller-section #seller-forgot {
+  color:#24543d; background:#edf5ef; border:1px solid #dcebe0;
+}
+#seller-section #seller-quick-nav {
+  top:10px; padding:10px; border:1px solid #dce7df; border-radius:15px;
+  background:rgba(255,255,255,.94); backdrop-filter:blur(12px);
+}
+#seller-section #seller-quick-nav a { min-height:40px; padding:9px 14px; border-radius:10px; }
+#seller-section #seller-quick-nav a:hover { text-decoration:none; }
+#seller-section .sales-summary,#seller-section .wallet-summary {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px;
+}
+#seller-section .sales-card,#seller-section .wallet-card {
+  border:1px solid var(--seller-line); border-radius:16px; padding:20px;
+  background:linear-gradient(155deg,#fff,#f7faf8); box-shadow:0 4px 14px rgba(16,43,34,.035);
+}
+#seller-section .sales-card h4,#seller-section .wallet-card h4 { color:var(--seller-muted); font-weight:700; }
+#seller-section .sales-card p,#seller-section .wallet-card p { color:#08734a; font-size:clamp(21px,2.3vw,28px); letter-spacing:-.5px; }
+#seller-section #seller-products { grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:16px; }
+#seller-section #seller-products > * { min-width:0; }
+#seller-section #seller-orders > *,#seller-section #seller-store-list > *,
+#seller-section #seller-locations > *,#seller-section #wallet-transactions > * {
+  border-radius:14px;
+}
+#seller-section .wallet-transaction-item { background:#f8faf9; border-color:var(--seller-line); }
+#seller-section #wallet-withdraw-button { background:#08734a; }
+#seller-section hr { border-color:var(--seller-line); }
+#seller-section [role="status"],#seller-section [aria-live] { overflow-wrap:anywhere; }
+@media (min-width:900px) {
+  #seller-section #seller-account { max-width:100%; }
+  #seller-section .seller-password-row { max-width:760px; }
+}
+@media (max-width:640px) {
+  #seller-section { margin:20px 8px !important; padding:12px !important; border-radius:19px !important; }
+  #seller-section .seller-heading { padding:24px 19px; border-radius:17px; }
+  #seller-section .seller-heading h2 { font-size:25px; }
+  #seller-section .seller-card,#seller-section #seller-account,#seller-section #seller-info,
+  #seller-section #seller-store-management,#seller-section #seller-wallet { padding:16px !important; }
+  #seller-section .seller-account-buttons { display:grid; grid-template-columns:1fr 1fr; }
+  #seller-section .seller-account-buttons button { width:100%; margin:0; }
+  #seller-section .wallet-transaction-item { align-items:flex-start; flex-wrap:wrap; }
+  #seller-section #seller-quick-nav { top:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #seller-section *,#seller-section *:before,#seller-section *:after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}
+
 </style>
 
 </head>
