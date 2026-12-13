@@ -489,6 +489,46 @@ jobs:
           print("Inventory visibility, product edit, stock adjustment and auditor transfer controls validated.")
           PY
 
+      - name: Validate Seller Dashboard foreign-key indexes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/migrations/20261213140000_seller_dashboard_fk_indexes.sql")
+          if not migration.exists():
+              raise SystemExit("Seller Dashboard foreign-key index migration is missing")
+          sql = migration.read_text(encoding="utf-8").lower()
+          required = (
+              "order_delivery_events_delivery_fk_idx",
+              "order_delivery_events_performed_by_idx",
+              "order_delivery_items_delivery_fk_idx",
+              "order_delivery_proofs_delivery_fk_idx",
+              "order_delivery_proofs_recorded_by_idx",
+              "store_delivery_partners_store_id_idx",
+              "store_delivery_partners_created_by_idx",
+              "order_fulfillment_task_events_task_id_idx",
+              "order_fulfillment_task_events_performed_by_idx",
+              "order_fulfillment_tasks_allocation_fk_idx",
+              "order_fulfillment_tasks_assigned_to_idx",
+              "inventory_transfers_approved_by_idx",
+              "inventory_transfers_destination_location_idx",
+              "inventory_transfers_received_by_idx",
+              "inventory_transfers_requested_by_idx",
+              "inventory_transfers_shipped_by_idx",
+              "inventory_transfers_source_location_idx",
+              "inventory_transfers_submitted_by_idx",
+              "inventory_transfer_dispatches_dispatched_by_idx",
+              "inventory_transfer_items_transfer_store_idx",
+              "inventory_transfer_dispatch_items_dispatch_store_idx",
+              "inventory_transfer_receipts_received_by_idx",
+          )
+          missing = [name for name in required if name not in sql]
+          if missing:
+              raise SystemExit("Missing Seller Dashboard FK indexes: " + ", ".join(missing))
+          if sql.count("create index if not exists") != len(required):
+              raise SystemExit("Unexpected index statement count in Seller Dashboard FK migration")
+          print("Delivery, fulfillment and inventory-transfer foreign-key indexes validated.")
+          PY
+
       - name: Validate delivery status lock ordering and rollback integration QA
         run: |
           python3 - <<'PY'
