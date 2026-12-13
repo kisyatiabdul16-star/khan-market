@@ -526,6 +526,14 @@ jobs:
               raise SystemExit("Missing Seller Dashboard FK indexes: " + ", ".join(missing))
           if sql.count("create index if not exists") != len(required):
               raise SystemExit("Unexpected index statement count in Seller Dashboard FK migration")
+          receipt_migration = Path("supabase/migrations/20261213143000_inventory_transfer_receipt_fk_indexes.sql")
+          if not receipt_migration.exists():
+              raise SystemExit("Inventory transfer receipt FK index migration is missing")
+          receipt_sql = receipt_migration.read_text(encoding="utf-8").lower()
+          for name in ("inventory_transfer_receipt_items_dispatch_fk_idx",
+                       "inventory_transfer_receipt_items_header_transfer_fk_idx"):
+              if name not in receipt_sql:
+                  raise SystemExit("Missing receipt-line FK index: " + name)
           print("Delivery, fulfillment and inventory-transfer foreign-key indexes validated.")
           PY
 
