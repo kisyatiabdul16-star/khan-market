@@ -1771,7 +1771,7 @@ return `
           cursor:pointer;
         "
       >
-        🗑️ ${t("deleteButton")}
+        📁 ${t("deleteButton")}
       </button>
 
       <button
@@ -4067,7 +4067,7 @@ async function loadSellerArchivedProducts() {
   }
   const storeIds = (stores || []).map(store => store.id);
   if (!storeIds.length) {
-    container.textContent = "Hakuna bidhaa zilizowekwa kwenye kumbukumbu.";
+    container.textContent = t("archivedProductsEmpty");
     return;
   }
 
@@ -4085,7 +4085,7 @@ async function loadSellerArchivedProducts() {
   }
   container.replaceChildren();
   if (!products?.length) {
-    container.textContent = "Hakuna bidhaa zilizowekwa kwenye kumbukumbu.";
+    container.textContent = t("archivedProductsEmpty");
     return;
   }
 
@@ -4097,11 +4097,11 @@ async function loadSellerArchivedProducts() {
     const title = document.createElement("strong");
     title.textContent = product.Name || ("Product #" + product.id);
     const date = document.createElement("small");
-    date.textContent = "Imehifadhiwa: " + new Date(product.archived_at).toLocaleString();
+    date.textContent = t("archivedAtLabel") + " " + new Date(product.archived_at).toLocaleString();
     details.append(title, date);
     const restore = document.createElement("button");
     restore.type = "button";
-    restore.textContent = "Rejesha";
+    restore.textContent = t("restoreButton");
     restore.addEventListener("click", () => restoreSellerProduct(product.id));
     row.append(details, restore);
     container.appendChild(row);
@@ -4304,7 +4304,11 @@ newProductPrice: "Ingiza bei mpya:",
 editSuccess: "Bidhaa imehaririwa kikamilifu!",
 editError: "Imeshindikana kuhariri bidhaa: ",  
  editButton: "Hariri", 
-  deleteButton: "Hifadhi kwenye kumbukumbu",  
+  archivedProductsTitle: "Bidhaa zilizowekwa kwenye kumbukumbu",
+archivedProductsEmpty: t("archivedProductsEmpty"),
+restoreButton: t("restoreButton"),
+archivedAtLabel: "Imehifadhiwa:",
+deleteButton: "Hifadhi kwenye kumbukumbu",  
     deleteConfirm: "Una uhakika unataka kuweka bidhaa hii kwenye kumbukumbu?",
 deleteError: "Imeshindikana kufuta bidhaa: ",
 deleteSuccess: "Bidhaa imehifadhiwa kwenye kumbukumbu.",
@@ -4722,7 +4726,11 @@ newProductPrice: "Enter the new price:",
 editSuccess: "Product updated successfully!",
 editError: "Failed to update product: ",
     editButton: "Edit",
-   deleteButton: "Archive", 
+   archivedProductsTitle: "Archived products",
+archivedProductsEmpty: "No archived products.",
+restoreButton: "Restore",
+archivedAtLabel: "Archived:",
+deleteButton: "Archive", 
     deleteConfirm: "Archive this product? It will be hidden from the marketplace but its order history will remain.",
 deleteError: "Failed to delete product: ",
 deleteSuccess: "Product archived successfully.",
@@ -5136,7 +5144,11 @@ newProductPrice: "Saisissez le nouveau prix :",
 editSuccess: "Produit modifié avec succès !",
 editError: "Échec de la modification du produit : ",  
    editButton: "Modifier", 
-   deleteButton: "Archiver",
+   archivedProductsTitle: "Produits archivés",
+archivedProductsEmpty: "Aucun produit archivé.",
+restoreButton: "Restaurer",
+archivedAtLabel: "Archivé le :",
+deleteButton: "Archiver",
     deleteConfirm: "Archiver ce produit ? Son historique de commandes sera conservé.",
 deleteError: "Échec de la suppression du produit : ",
 deleteSuccess: "Produit archivé avec succès.",
@@ -5550,7 +5562,11 @@ newProductPrice: "أدخل السعر الجديد:",
 editSuccess: "تم تعديل المنتج بنجاح!",
 editError: "تعذر تعديل المنتج: ",  
  editButton: "تعديل",  
-    deleteButton: "أرشفة",
+    archivedProductsTitle: "المنتجات المؤرشفة",
+archivedProductsEmpty: "لا توجد منتجات مؤرشفة.",
+restoreButton: "استعادة",
+archivedAtLabel: "تاريخ الأرشفة:",
+deleteButton: "أرشفة",
     deleteConfirm: "هل تريد أرشفة هذا المنتج مع الاحتفاظ بسجل الطلبات؟",
 deleteError: "تعذر حذف المنتج: ",
 deleteSuccess: "تمت أرشفة المنتج بنجاح.",
@@ -6701,7 +6717,7 @@ loadProducts();
   <p data-i18n="emptySellerProducts">Bidhaa zako zitaonekana hapa.</p>
 </div>
 <div class="seller-card" id="seller-archived-products-card">
-  <h4>Bidhaa zilizowekwa kwenye kumbukumbu</h4>
+  <h4 data-i18n="archivedProductsTitle">${t("archivedProductsTitle")}</h4>
   <div id="seller-archived-products"><p>Inapakia...</p></div>
 </div>
 
