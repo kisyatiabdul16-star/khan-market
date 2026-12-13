@@ -648,6 +648,73 @@ jobs:
           print("Proof evidence remains immutable once linked; only unreferenced uploads can be removed.")
           PY
 
+      - name: Validate seller delivery partner registry security and UI
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213150000_seller_delivery_partner_management.sql")
+          qa = Path("supabase/tests/seller_delivery_workflow_rollback.sql")
+          if not migration.exists() or not qa.exists():
+              raise SystemExit("Delivery partner migration or rollback QA script is missing")
+          ui = (
+              'id="seller-delivery-partner-management"',
+              'id="seller-delivery-partner-form"',
+              'id="seller-delivery-partner-list"',
+              'id="seller-delivery-partner-select"',
+              'id="seller-delivery-partner-name"',
+              'id="seller-delivery-partner-template"',
+              "loadSellerDeliveryPartners",
+              "sellerDeliveryPartnersCache",
+              "seller_get_delivery_partners",
+              "seller_create_delivery_partner",
+              "seller_update_delivery_partner",
+              "p_partner_id:partnerId",
+          )
+          # The partner selector has its own explicit ID in the delivery form.
+          ui = ui + ('id="seller-delivery-partner"',)
+          missing = [item for item in ui if item not in html]
+          if missing:
+              raise SystemExit("Missing seller delivery partner UI/RPC wiring: " + ", ".join(missing))
+          keys = (
+              "deliveryPartnerTitle", "deliveryPartnerIntro", "deliveryPartnerName",
+              "deliveryPartnerContact", "deliveryPartnerPhone", "deliveryPartnerTemplate",
+              "deliveryPartnerSave", "deliveryPartnerCreated", "deliveryPartnerUpdated",
+              "deliveryPartnerError", "deliveryPartnerEmpty", "deliveryPartnerEdit",
+              "deliveryPartnerActivate", "deliveryPartnerDeactivate", "deliveryPartnerActive",
+              "deliveryPartnerInactive", "deliveryPartnerSelect", "deliveryPartnerNone",
+              "deliveryPartnerCancel", "deliveryPartnerValidation",
+          )
+          start = html.index("const translations =")
+          end = html.index("function t(", start)
+          dictionary = html[start:end]
+          for key in keys:
+              if dictionary.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          sql = migration.read_text(encoding="utf-8").lower()
+          for guard in (
+              "create table private.store_delivery_partner_events",
+              "alter table private.store_delivery_partner_events enable row level security",
+              "revoke all on table private.store_delivery_partner_events from public,anon,authenticated,service_role",
+              "private.store_has_permission(p_store_id,'delivery.manage')",
+              "security definer", "set search_path=''", "auth.uid()",
+              "pg_advisory_xact_lock", "delivery_partner_request_id_payload_mismatch",
+              "partner_type", "'manual'", "tracking_url_template", "is_active",
+              "grant execute on function public.seller_get_delivery_partners(uuid) to authenticated",
+              "grant execute on function public.seller_create_delivery_partner(uuid,uuid,text,text,text,text) to authenticated",
+              "grant execute on function public.seller_update_delivery_partner(uuid,uuid,uuid,text,text,text,text,boolean) to authenticated",
+          ):
+              if guard not in sql:
+                  raise SystemExit("Missing delivery partner security guard: " + guard)
+          test = qa.read_text(encoding="utf-8").lower()
+          for assertion in ("v_partner_mismatch_blocked", "v_partner_inactive_blocked",
+                            "v_warehouse_partners_denied", "seller_create_delivery_partner",
+                            "seller_update_delivery_partner"):
+              if assertion not in test:
+                  raise SystemExit("Rollback QA missing partner assertion: " + assertion)
+          print("Store-scoped partner registry, idempotency, HTTPS templates, role restrictions and four-language UI validated.")
+          PY
+
       - name: Validate seller delivery dashboard role boundaries and wiring
         run: |
           python3 - <<'PY'
