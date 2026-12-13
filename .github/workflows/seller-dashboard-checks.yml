@@ -712,7 +712,7 @@ jobs:
               if guard not in sql:
                   raise SystemExit("Missing delivery partner security guard: " + guard)
           test = qa.read_text(encoding="utf-8").lower()
-          for assertion in ("v_partner_mismatch_blocked", "v_partner_update_mismatch_blocked", "v_partner_inactive_blocked",
+          for assertion in ("v_partner_mismatch_blocked", "v_partner_update_mismatch_blocked", "v_partner_events_immutable", "v_partner_inactive_blocked",
                             "v_warehouse_partners_denied", "seller_create_delivery_partner",
                             "seller_update_delivery_partner"):
               if assertion not in test:
