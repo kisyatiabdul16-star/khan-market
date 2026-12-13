@@ -282,7 +282,10 @@ BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'AUTHENTICATION_REQUIRED'; END IF;
   IF p_store_id IS NULL OR p_location_id IS NULL OR p_currency IS NULL
      OR p_opening_float IS NULL OR p_opening_float < 0
-     OR p_currency !~ '^[A-Z]{3}
+     OR p_currency !~ '^[A-Z]{3}$' OR p_request_id IS NULL
+     OR p_drawer_name IS NULL OR length(btrim(p_drawer_name)) NOT BETWEEN 1 AND 80
+  THEN RAISE EXCEPTION 'INVALID_CASH_SESSION_INPUT'; END IF;
+
   v_hash := md5(p_store_id::text || ':' || p_location_id::text || ':' ||
     p_currency || ':' || p_opening_float::text || ':' || btrim(p_drawer_name));
   PERFORM pg_catalog.pg_advisory_xact_lock(
