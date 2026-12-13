@@ -41,6 +41,17 @@ VALUES
  ('auditor','cash_session.view')
 ON CONFLICT (role_name, permission_key) DO NOTHING;
 
+ALTER TABLE public.inventory_movements
+    DROP CONSTRAINT IF EXISTS inventory_movements_movement_type_check;
+ALTER TABLE public.inventory_movements
+    ADD CONSTRAINT inventory_movements_movement_type_check
+    CHECK (movement_type = ANY (ARRAY[
+      'opening'::text,'receipt'::text,'adjustment'::text,'reservation'::text,
+      'reservation_release'::text,'transfer_out'::text,'transfer_in'::text,
+      'block'::text,'unblock'::text,'damage'::text,'return'::text,
+      'fulfillment'::text,'loss'::text,'sale'::text
+    ]));
+
 -- A drawer is scoped to one store and one inventory location.
 CREATE TABLE private.cash_drawers (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -373,7 +384,7 @@ BEGIN
       AND p.archived_at IS NULL
     FOR SHARE;
     IF NOT FOUND THEN RAISE EXCEPTION 'ACTIVE_STORE_PRODUCT_REQUIRED'; END IF;
-    IF v_product.price IS NULL OR v_product.price<0 OR v_product.currency<>v_session.currency
+    IF v_product."Price" IS NULL OR v_product.price<0 OR v_product.currency<>v_session.currency
        OR v_product.discount_percentage<0 OR v_product.discount_percentage>100
     THEN RAISE EXCEPTION 'PRODUCT_PRICE_OR_CURRENCY_INVALID'; END IF;
 
