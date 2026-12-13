@@ -948,6 +948,32 @@ message.textContent = t("resetSuccess");
   <script>
 
 let products = [];
+let checkoutAttemptKey = null;
+let checkoutAttemptFingerprint = null;
+
+function getCheckoutRequestKey(fingerprint) {
+  try {
+    const savedFingerprint = sessionStorage.getItem("khan_checkout_fingerprint");
+    const savedKey = sessionStorage.getItem("khan_checkout_request_id");
+    if (savedKey && savedFingerprint === fingerprint) {
+      checkoutAttemptKey = savedKey;
+      checkoutAttemptFingerprint = fingerprint;
+      return savedKey;
+    }
+    const nextKey = crypto.randomUUID();
+    sessionStorage.setItem("khan_checkout_fingerprint", fingerprint);
+    sessionStorage.setItem("khan_checkout_request_id", nextKey);
+    checkoutAttemptKey = nextKey;
+    checkoutAttemptFingerprint = fingerprint;
+    return nextKey;
+  } catch (storageError) {
+    if (!checkoutAttemptKey || checkoutAttemptFingerprint !== fingerprint) {
+      checkoutAttemptKey = crypto.randomUUID();
+      checkoutAttemptFingerprint = fingerprint;
+    }
+    return checkoutAttemptKey;
+  }
+}
 
 async function order(){
   if(!Object.keys(cart).length){
@@ -970,24 +996,32 @@ async function order(){
       stockNotSet: "Muuzaji bado hajaweka idadi ya bidhaa hii kwenye stock.",
       insufficientStock: "Samahani, idadi uliyoagiza haipatikani kwenye stock.",
       productMissing: "Bidhaa hii haipatikani tena.",
+      fulfillmentNotConfigured: "Duka halijawezesha eneo la kuhudumia oda. Tafadhali muuzaji awashe eneo la kutimiza oda.",
+      fulfillmentStock: "Samahani, stock inayoweza kuhudumia oda haitoshi kwa sasa.",
       generalError: "Oda haikuweza kuhifadhiwa. Tafadhali jaribu tena."
     },
     en: {
       stockNotSet: "The seller has not set the stock quantity for this product yet.",
       insufficientStock: "Sorry, the requested quantity is not available.",
       productMissing: "This product is no longer available.",
+      fulfillmentNotConfigured: "This store has not enabled an order-fulfillment location yet. Please contact the seller.",
+      fulfillmentStock: "Sorry, there is not enough fulfillable stock for this order.",
       generalError: "Your order could not be saved. Please try again."
     },
     fr: {
       stockNotSet: "Le vendeur n'a pas encore défini le stock de ce produit.",
       insufficientStock: "Désolé, la quantité demandée n'est pas disponible.",
       productMissing: "Ce produit n'est plus disponible.",
+      fulfillmentNotConfigured: "Cette boutique n'a pas encore activé de lieu de traitement des commandes. Veuillez contacter le vendeur.",
+      fulfillmentStock: "Désolé, le stock disponible pour l'expédition est insuffisant.",
       generalError: "Votre commande n'a pas pu être enregistrée. Veuillez réessayer."
     },
     ar: {
       stockNotSet: "لم يحدد البائع كمية مخزون هذا المنتج بعد.",
       insufficientStock: "عذراً، الكمية المطلوبة غير متوفرة.",
       productMissing: "هذا المنتج لم يعد متاحاً.",
+      fulfillmentNotConfigured: "لم يفعّل المتجر موقعاً لتنفيذ الطلبات بعد. يرجى التواصل مع البائع.",
+      fulfillmentStock: "عذراً، المخزون المتاح لتنفيذ الطلب غير كافٍ حالياً.",
       generalError: "تعذر حفظ طلبك. يرجى المحاولة مرة أخرى."
     }
   };
@@ -1004,14 +1038,24 @@ const msg = checkoutMessages[checkoutLanguage];
     quantity: Number(qty)
   }));
 
-  // Secure server-side checkout
+  // Stable idempotency key: a network retry must not create duplicate orders.
+  const checkoutFingerprint = JSON.stringify({
+    customer_name: name.trim(),
+    customer_phone: phone.trim(),
+    delivery_address: address.trim(),
+    items: cartItems
+  });
+  const checkoutRequestId = getCheckoutRequestKey(checkoutFingerprint);
+
+  // Server-side checkout creates the order and reserves normalized inventory atomically.
   const { data, error } = await supabaseClient.rpc(
-    "create_market_orders",
+    "create_market_orders_with_inventory",
     {
       p_customer_name: name.trim(),
       p_customer_phone: phone.trim(),
       p_delivery_address: address.trim(),
-      p_items: cartItems
+      p_items: cartItems,
+      p_checkout_request_id: checkoutRequestId
     }
   );
 
@@ -1024,8 +1068,19 @@ if(error){
       return;
     }
 
-    if(error.message.includes("INSUFFICIENT_STOCK")){
-      alert(msg.insufficientStock);
+    if(error.message.includes("INSUFFICIENT_STOCK") ||
+       error.message.includes("INSUFFICIENT_FULFILLMENT_STOCK")){
+      alert(msg.fulfillmentStock);
+      return;
+    }
+
+    if(error.message.includes("FULFILLMENT_LOCATION_NOT_CONFIGURED")){
+      alert(msg.fulfillmentNotConfigured);
+      return;
+    }
+
+    if(error.message.includes("PRODUCT_NOT_AVAILABLE")){
+      alert(msg.productMissing);
       return;
     }
 
@@ -1038,10 +1093,18 @@ if(error){
     return;
   }
 
-  if(!data || !data.success){
+  if(!data || !data.success || data.inventory_reserved !== true){
     alert(msg.generalError);
     return;
   }
+
+  checkoutAttemptKey = null;
+  checkoutAttemptFingerprint = null;
+  try {
+    sessionStorage.removeItem("khan_checkout_fingerprint");
+    sessionStorage.removeItem("khan_checkout_request_id");
+  } catch (storageError) {}
+
 const currencyTotals = data.grand_totals_by_currency || {};
 
 const currencyLines = Object.entries(currencyTotals).map(
