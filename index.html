@@ -2617,7 +2617,7 @@ document.getElementById("seller-location-create")?.addEventListener("click", asy
     console.error("SELLER LOCATION CREATE ERROR:", error);
     message.textContent = t("locationCreateError") + (error.message || "");
   } finally {
-    if (!walletRefreshed) button.disabled = wasDisabled;
+    button.disabled = false;
   }
 });
 
