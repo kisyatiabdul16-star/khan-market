@@ -2348,10 +2348,13 @@ function renderSellerLocationFulfillment() {
     const enabledInput = document.createElement("input");
     enabledInput.type = "checkbox";
     enabledInput.checked = Boolean(location.fulfillment_enabled);
-    enabledInput.disabled = !location.is_active;
-    enabledLabel.append(enabledInput, document.createTextNode(
-      enabledInput.checked ? t("locationDisableFulfillment") : t("locationEnableFulfillment")
-    ));
+    enabledInput.disabled = !location.is_active && !location.fulfillment_enabled;
+    enabledLabel.append(enabledInput, document.createTextNode(t("locationEnableFulfillment")));
+    enabledInput.addEventListener("change", () => {
+      status.textContent = enabledInput.checked
+        ? t("locationFulfillmentEnabled")
+        : t("locationFulfillmentDisabled");
+    });
 
     const priorityLabel = document.createElement("label");
     priorityLabel.textContent = t("locationPriority") + ": ";
