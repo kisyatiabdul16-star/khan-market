@@ -289,6 +289,20 @@ The live permission catalogue now includes `sales.*` and `cash_session.*` permis
 
 The first POS role mapping is: owner has store authority; cashier can open/use/close their own cash session and create/complete/cancel their own drafts; inventory_manager can operate POS and view store sales; auditor is read-only; warehouse_staff has no POS sales or customer-account access. Cashiers see only their own sales history and receipts. This is a narrow first step, not a complete manager/accountant role model.
 
+### 19.1 Tanzania market evidence
+
+The FinScope Tanzania MSME 2026 brief reports that 95.1% of MSMEs are micro enterprises and about nine in ten rely on walk-in customers. It also reports 77% mobile-money use, but only 12% of MSMEs receiving digital customer payments; 61% say they need a business loan, while 72% do not borrow. The same brief notes 29% experienced a scam/fraud attempt and only 17% of those who lost money recovered it.
+
+Sources:
+- [FSDT — FinScope Tanzania MSME 2026 summary, page 1](https://www.fsdt.or.tz/wp-content/uploads/2026/12/FinScope-Tanzania-MSME-2026_Summary.pdf#page=1)
+- [FSDT — FinScope Tanzania MSME 2026 summary, page 2](https://www.fsdt.or.tz/wp-content/uploads/2026/12/FinScope-Tanzania-MSME-2026_Summary.pdf#page=2)
+
+Product implications:
+- Keep cash and walk-in checkout first-class; do not assume digital payment or a formal business account.
+- Make recording a customer balance optional for ordinary cash sales; make the credit workflow explicit and permissioned.
+- Provide clear receipts, payment allocation history and dispute evidence to reduce confusion and fraud.
+- Do not turn bookkeeping data into an automated lending/credit score. The platform records a merchant's own receivable; it does not lend money.
+
 The next debt/repayment domain should define only the permissions it needs, such as:
 
 - `customer.view`, `customer.manage`
