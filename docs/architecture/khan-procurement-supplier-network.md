@@ -294,3 +294,101 @@ Before any migration:
 6. Implement one thin vertical slice and test it with rollback-only fixtures.
 
 **Recommended first vertical slice:** buyer-private supplier → requisition → approved PO → partial goods receipt → authoritative inventory movement → supplier payable reminder. This proves real business value without requiring a public supplier marketplace or payment custody.
+
+
+---
+
+## 16. Live Inventory Engine integration contract (verified 2026-12-13)
+
+This section records the live database contract verified after the original proposal. It is not a migration.
+
+### Existing receipt behavior that must be reused conceptually
+
+The current inventory transfer receiving command is:
+
+`public.seller_receive_inventory_transfer(uuid, uuid, jsonb, text, text)`
+
+It is a `SECURITY DEFINER` PL/pgSQL command with an empty search path, authenticates through `auth.uid()`, locks the transfer header, checks `private.store_has_permission(store_id, 'transfer.receive')`, serializes idempotency by store/request key, canonicalizes the request payload and rejects reuse of a key with a different payload.
+
+Its inventory semantics are important:
+- Good + damaged physical units increase `inventory_balances.on_hand_units`.
+- Damaged units also increase `blocked_units`, so they do not become available.
+- The ledger writes a physical inbound movement and a separate `damage` movement for the blocked delta.
+- Lost units are audit-only at receipt because they were already deducted at dispatch.
+- Balance updates trigger the existing inventory alert queue.
+- The ledger is append-only; movement rows cannot be updated or deleted.
+
+**Do not call this transfer RPC for supplier goods.** Its foreign keys and state machine are tied to `inventory_transfers`, dispatches and dispatch items. Supplier goods must have their own purchase-receipt source records and reference those records from inventory movements.
+
+### Live database constraints to preserve
+
+- `inventory_balances` is tenant-scoped by `(store_id, location_id, product_id)`; store/location and store/product composite foreign keys are enforced.
+- `on_hand_units`, `reserved_units`, and `blocked_units` cannot be negative.
+- `reserved_units + blocked_units <= on_hand_units`.
+- `inventory_movements` has before/after snapshots, delta checks, store-scoped unique `request_id`, and append-only protection.
+- Allowed movement types currently include `receipt`, `damage`, `loss`, `adjustment`, and transfer types.
+- `inventory_balances` changes enqueue stock alert recalculation.
+
+### Supplier receipt posting contract
+
+A supplier receipt command should accept a purchase order, destination location, idempotency key and a bounded JSON array of PO-line quantities:
+- `accepted_good_quantity`
+- `accepted_damaged_quantity`
+- `rejected_quantity` (physically not accepted; no stock increase)
+- explicit damage/rejection reasons where applicable.
+
+Do not use `lost_quantity` as a synonym for rejected goods: loss is a transit/accountability concept, while rejection is a supplier-quality/acceptance outcome.
+
+At posting time:
+1. Authenticate the caller; resolve store from the locked PO, never trust a caller-supplied store ID.
+2. Check a dedicated `goods_receipt.post` permission and active destination location.
+3. Lock PO header, eligible PO lines, and destination balances in deterministic product order.
+4. Reject excess quantities beyond remaining open PO quantity unless an explicit manager-approved over-receipt policy permits them.
+5. Record a posted goods-receipt header and immutable receipt lines, including received, accepted-good, accepted-damaged, rejected, reason, actor and timestamp.
+6. Increase on-hand by accepted-good + accepted-damaged only. Increase blocked by accepted-damaged. Rejected goods do not increase on-hand.
+7. Write a `receipt` movement for the accepted physical quantity and a separate `damage` movement for the blocked delta, each with exact before/after snapshots and a source reference to the supplier goods receipt.
+8. Let the existing balance trigger enqueue alert recalculation; do not manually duplicate alert events.
+9. Update received quantities and PO receiving state in the same transaction.
+10. A failed line rolls back the complete receipt. Posted receipts cannot be edited or deleted; corrections require a linked supplier return/reversal workflow.
+
+### Idempotency contract
+
+- Unique key scope: `(store_id, request_id)`.
+- Serialize same-key requests with a transaction advisory lock.
+- Canonicalize line JSON sorted by PO-line ID and include PO ID, destination, quantities, reasons and external delivery reference.
+- Same key + same payload returns the original receipt ID and `replayed=true`.
+- Same key + changed payload raises `IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD`.
+- Different request keys cannot cause accepted quantities to exceed the PO line's remaining receivable quantity because the PO and lines are row-locked.
+
+### Permission catalogue reconciliation
+
+Live catalogue currently contains 21 keys; there are no procurement-specific keys yet. Existing role mappings show:
+- `inventory_manager`: inventory view/adjust, transfer approve/receive/dispatch, orders and delivery management.
+- `warehouse_staff`: inventory view, transfer receive/dispatch, privacy-safe fulfillment and delivery handoff; no order/customer PII view.
+- `auditor`: inventory view and audit view only.
+
+Candidate new permissions must be inserted into `private.store_permission_catalog` and `private.store_role_permissions` only after role semantics are approved. Proposed separation:
+- `procurement.view`
+- `procurement.manage`
+- `procurement.approve`
+- `goods_receipt.view`
+- `goods_receipt.receive`
+- `goods_receipt.post`
+
+Initial role recommendation:
+- Owner: full access; high-value approval remains maker-checker.
+- Inventory manager: manage/approve PO and post receipts.
+- Warehouse staff: view relevant PO lines and record counts/condition; cannot approve PO or post supplier payable.
+- Auditor: read-only.
+- Supplier: separate invited supplier identity; never reuse buyer's store-member role.
+
+### Required negative tests before migration release
+
+- Supplier receipt RPC rejects an inventory transfer ID and cannot mutate transfer tables.
+- Caller cannot post receipt into another store's PO or location.
+- Warehouse receiver cannot approve PO or record supplier payment.
+- Same idempotency key with changed destination/line quantity/reason is rejected.
+- Concurrent receipts cannot over-receive a PO line.
+- Rejected/damaged quantities follow the accepted-stock policy exactly.
+- Insufficient or invalid balance state rolls back header, lines, PO totals, movements and alerts.
+- Reversal creates compensating movements and preserves original posted receipt.
