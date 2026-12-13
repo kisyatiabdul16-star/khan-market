@@ -289,11 +289,12 @@ The live permission catalogue now includes `sales.*` and `cash_session.*` permis
 
 The first POS role mapping is: owner has store authority; cashier can open/use/close their own cash session and create/complete/cancel their own drafts; inventory_manager can operate POS and view store sales; auditor is read-only; warehouse_staff has no POS sales or customer-account access. Cashiers see only their own sales history and receipts. This is a narrow first step, not a complete manager/accountant role model.
 
-Candidate future permissions include:
+The next debt/repayment domain should define only the permissions it needs, such as:
 
-- `sales.view`, `sales.create`, `sales.complete`, `sales.void`
-- `cash_session.view`, `cash_session.open`, `cash_session.close`, `cash_session.reconcile`
 - `customer.view`, `customer.manage`
+- `receivable.view`, `receivable.create`, `receivable.adjust`, `receivable.write_off`
+- `repayment.record`, `repayment.allocate`, `repayment.reverse`
+- A narrowly scoped cash-session reconciliation permission for cash repayments.
 
 Owner retains store authority; cashier is restricted to assigned location/session; inventory manager may view stock but should not automatically gain customer PII; warehouse staff remain outside POS sales and customer records; auditor is read-only with minimized personal data. Manager and accountant roles require an explicit role-catalogue migration and permission mapping before they are offered in UI.
 
