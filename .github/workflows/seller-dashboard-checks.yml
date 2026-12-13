@@ -908,3 +908,55 @@ jobs:
 
           print("Selected-store inventory, active member role access, role-aware navigation and refresh ordering validated.")
           PY
+
+      - name: Validate procurement supplier and purchase order migration security
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213160000_procurement_supplier_po_foundation.sql").read_text(encoding="utf-8")
+
+          required = (
+              "CREATE TABLE private.store_suppliers",
+              "CREATE TABLE private.purchase_orders",
+              "CREATE TABLE private.purchase_order_items",
+              "ALTER TABLE private.store_suppliers ENABLE ROW LEVEL SECURITY",
+              "ALTER TABLE private.purchase_orders ENABLE ROW LEVEL SECURITY",
+              "ALTER TABLE private.purchase_order_items ENABLE ROW LEVEL SECURITY",
+              "REVOKE ALL ON TABLE private.store_suppliers, private.purchase_orders, private.purchase_order_items",
+              "private.store_has_permission(p_store_id, 'procurement.manage')",
+              "private.store_has_permission(v_store_id, 'procurement.manage')",
+              "private.store_has_permission(v_store_id, 'procurement.approve')",
+              "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+              "ON CONFLICT (permission_key) DO UPDATE",
+              "ON CONFLICT (role_name, permission_key) DO NOTHING",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Procurement migration missing security contract: " + item)
+
+          functions = re.findall(
+              r"CREATE OR REPLACE FUNCTION public\.(seller_[a-z_]+)\([\s\S]*?\$function\$;",
+              migration,
+              flags=re.IGNORECASE,
+          )
+          if len(functions) != 7:
+              raise SystemExit(f"Expected 7 procurement RPCs, found {len(functions)}")
+
+          blocks = re.split(r"CREATE OR REPLACE FUNCTION public\.", migration, flags=re.IGNORECASE)[1:]
+          for block in blocks:
+              name = block.split("(", 1)[0].strip()
+              body = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in body or "SET search_path = ''" not in body:
+                  raise SystemExit(f"RPC {name} must be SECURITY DEFINER with an empty search_path")
+              if "auth.uid()" not in block:
+                  raise SystemExit(f"RPC {name} must explicitly authenticate the caller")
+
+          if "GRANT SELECT ON TABLE private." in migration or "GRANT ALL ON TABLE private." in migration:
+              raise SystemExit("Private procurement tables must not receive direct client table grants")
+          if "inventory_balances" in migration or "inventory_movements" in migration:
+              raise SystemExit("PO draft foundation must not mutate inventory directly")
+
+          print("Validated private procurement tables, RLS, tenant permission gates, RPC ACL patterns, idempotency and no direct inventory writes.")
+          PY
