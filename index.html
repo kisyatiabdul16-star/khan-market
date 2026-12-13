@@ -692,6 +692,168 @@ footer {
     gap: 12px;
   }
 }
+
+#seller-quick-nav {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px;
+  margin: 0 0 20px;
+  background: rgba(255,255,255,.96);
+  border: 1px solid #dce7df;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(15,23,42,.07);
+  scrollbar-width: thin;
+}
+#seller-quick-nav a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: #14532d;
+  background: #f0f7f2;
+  border: 1px solid #d8e9dc;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+#seller-quick-nav a:hover,
+#seller-quick-nav a:focus-visible {
+  color: #fff;
+  background: #075e3b;
+  outline: 2px solid #d6ad55;
+  outline-offset: 2px;
+}
+#seller-info [id] { scroll-margin-top: 80px; }
+@media (max-width: 600px) {
+  #seller-quick-nav { top: 4px; margin-left: -4px; margin-right: -4px; }
+  #seller-quick-nav a { font-size: 12px; padding: 7px 10px; }
+}
+
+
+/* KHAN MARKET SELLER WORKSPACE — cohesive responsive visual system */
+#seller-section {
+  --seller-ink:#102b22; --seller-muted:#64756d; --seller-line:#e4ebe6;
+  --seller-surface:#fff; --seller-soft:#f5f8f6; --seller-green:#08734a;
+  max-width:1440px !important; margin:42px auto !important; padding:clamp(18px,3vw,36px) !important;
+  background:#f4f7f5 !important; border:1px solid #e1e9e3 !important;
+  border-radius:26px !important; box-shadow:0 18px 55px rgba(16,43,34,.08) !important;
+  color:var(--seller-ink);
+}
+#seller-section .seller-heading {
+  position:relative; overflow:hidden; text-align:left; margin:0 0 22px; padding:clamp(24px,4vw,42px);
+  border-radius:22px; color:#fff; background:radial-gradient(circle at 88% 10%,rgba(214,173,85,.28),transparent 30%),linear-gradient(125deg,#073d2a,#08734a 72%,#0b8052);
+}
+#seller-section .seller-heading:after {
+  content:""; position:absolute; width:230px; height:230px; right:-90px; bottom:-145px;
+  border:1px solid rgba(255,255,255,.16); border-radius:50%; box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 50px rgba(255,255,255,.025);
+}
+#seller-section .seller-heading h2 { position:relative; z-index:1; margin:0 0 8px; color:#fff; font-size:clamp(25px,3vw,36px); letter-spacing:-.7px; }
+#seller-section .seller-heading p { position:relative; z-index:1; max-width:760px; margin:7px 0 0; color:#dcefe5; }
+#seller-section .seller-heading p:first-of-type { color:#f3d99e; font-size:11px; letter-spacing:2px; font-weight:800; }
+#seller-section .seller-card,#seller-section #seller-account,#seller-section #seller-info,
+#seller-section #seller-store-management,#seller-section #seller-wallet {
+  background:var(--seller-surface) !important; border:1px solid var(--seller-line) !important;
+  border-radius:18px !important; padding:clamp(17px,2.2vw,26px) !important;
+  margin:16px 0 !important; box-shadow:0 5px 18px rgba(16,43,34,.045) !important;
+}
+#seller-section h3 { color:var(--seller-ink) !important; font-size:19px !important; letter-spacing:-.25px; }
+#seller-section label { color:#40574c !important; font-size:13px; font-weight:700; }
+#seller-section input,#seller-section select,#seller-section textarea {
+  min-height:46px; padding:12px 14px !important; border:1px solid #d8e3dc !important;
+  border-radius:11px !important; color:#18372a; background:#fff !important;
+  box-shadow:inset 0 1px 2px rgba(16,43,34,.025); transition:border-color .18s,box-shadow .18s;
+}
+#seller-section input:focus,#seller-section select:focus,#seller-section textarea:focus {
+  outline:none !important; border-color:#16845a !important; box-shadow:0 0 0 3px rgba(22,132,90,.13) !important;
+}
+#seller-section button {
+  min-height:42px; border-radius:11px; padding:10px 16px; font-weight:750;
+  transition:transform .18s,box-shadow .18s,background .18s;
+}
+#seller-section button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 7px 16px rgba(8,115,74,.16); }
+#seller-section button:focus-visible,#seller-section a:focus-visible {
+  outline:3px solid rgba(214,173,85,.85); outline-offset:3px;
+}
+#seller-section button:disabled { opacity:.58; cursor:not-allowed; transform:none; box-shadow:none; }
+#seller-section .seller-account-buttons { gap:10px; }
+#seller-section #seller-login,#seller-section #seller-signup,#seller-section #register-store,
+#seller-section #add-product,#seller-section #seller-toggle {
+  background:linear-gradient(135deg,#08734a,#075b3b); color:#fff;
+}
+#seller-section #seller-logout,#seller-section #seller-forgot {
+  color:#24543d; background:#edf5ef; border:1px solid #dcebe0;
+}
+#seller-section #seller-quick-nav {
+  top:10px; padding:10px; border:1px solid #dce7df; border-radius:15px;
+  background:rgba(255,255,255,.94); backdrop-filter:blur(12px);
+}
+#seller-section #seller-quick-nav a { min-height:40px; padding:9px 14px; border-radius:10px; }
+#seller-section #seller-quick-nav a:hover { text-decoration:none; }
+#seller-section .sales-summary,#seller-section .wallet-summary {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px;
+}
+#seller-section .sales-card,#seller-section .wallet-card {
+  border:1px solid var(--seller-line); border-radius:16px; padding:20px;
+  background:linear-gradient(155deg,#fff,#f7faf8); box-shadow:0 4px 14px rgba(16,43,34,.035);
+}
+#seller-section .sales-card h4,#seller-section .wallet-card h4 { color:var(--seller-muted); font-weight:700; }
+#seller-section .analytics-currency-breakdown {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px;
+  margin:12px 0 4px; padding:14px 16px; border:1px solid var(--seller-line);
+  border-radius:13px; background:#f8faf9; color:var(--seller-muted);
+  font-size:13px;
+}
+#seller-section .analytics-currency-breakdown strong { color:var(--seller-ink); }
+#seller-section .analytics-currency-breakdown p { margin:0; font-weight:750; color:var(--seller-green); }
+
+#seller-section .sales-card p,#seller-section .wallet-card p { color:#08734a; font-size:clamp(21px,2.3vw,28px); letter-spacing:-.5px; }
+#seller-section #seller-products { grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:16px; }
+#seller-section #seller-products > * { min-width:0; }
+#seller-section #seller-orders > *,#seller-section #seller-store-list > *,
+#seller-section #seller-locations > *,#seller-section #wallet-transactions > * {
+  border-radius:14px;
+}
+#seller-section .wallet-transaction-item { background:#f8faf9; border-color:var(--seller-line); }
+#seller-section #wallet-withdraw-button { background:#08734a; }
+#seller-section hr { border-color:var(--seller-line); }
+#seller-section [role="status"],#seller-section [aria-live] { overflow-wrap:anywhere; }
+@media (min-width:900px) {
+  #seller-section #seller-account { max-width:100%; }
+  #seller-section .seller-password-row { max-width:760px; }
+}
+@media (max-width:640px) {
+  #seller-section { margin:20px 8px !important; padding:12px !important; border-radius:19px !important; }
+  #seller-section .seller-heading { padding:24px 19px; border-radius:17px; }
+  #seller-section .seller-heading h2 { font-size:25px; }
+  #seller-section .seller-card,#seller-section #seller-account,#seller-section #seller-info,
+  #seller-section #seller-store-management,#seller-section #seller-wallet { padding:16px !important; }
+  #seller-section .seller-account-buttons { display:grid; grid-template-columns:1fr 1fr; }
+  #seller-section .seller-account-buttons button { width:100%; margin:0; }
+  #seller-section .wallet-transaction-item { align-items:flex-start; flex-wrap:wrap; }
+  #seller-section #seller-quick-nav { top:4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #seller-section *,#seller-section *:before,#seller-section *:after { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}
+
+.team-member-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px;margin:10px 0;border:1px solid #e2ebe5;border-radius:12px;background:#f8fbf9}
+#seller-team-management .team-member-row span{flex:1 1 220px;overflow-wrap:anywhere;font-size:13px;color:#334b3d}
+#seller-team-management .team-member-row select{width:auto;min-width:145px;flex:1 1 145px}
+#seller-team-management .team-member-row button{flex:0 1 auto}
+@media(max-width:600px){#seller-team-management .team-member-row>*{width:100%;}.team-member-row{align-items:stretch}}
+.fulfillment-task-card{border:1px solid var(--seller-line,#dce8df);border-radius:14px;padding:14px;margin:10px 0;background:var(--seller-surface,#fff)}
+.fulfillment-task-card h4{margin:0 0 9px;color:var(--seller-ink,#183c2b)}
+.fulfillment-task-card p{margin:5px 0;color:var(--seller-muted,#52665a);overflow-wrap:anywhere}
+.fulfillment-task-card button{margin-top:10px;border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#176b45,#0d5033);color:#fff;font-weight:700;cursor:pointer;min-height:42px}
+.fulfillment-task-card button:focus-visible{outline:3px solid #d6aa42;outline-offset:3px}
+.fulfillment-task-card button:disabled{opacity:.55;cursor:not-allowed}
 </style>
 
 </head>
@@ -904,6 +1066,32 @@ message.textContent = t("resetSuccess");
   <script>
 
 let products = [];
+let checkoutAttemptKey = null;
+let checkoutAttemptFingerprint = null;
+
+function getCheckoutRequestKey(fingerprint) {
+  try {
+    const savedFingerprint = sessionStorage.getItem("khan_checkout_fingerprint");
+    const savedKey = sessionStorage.getItem("khan_checkout_request_id");
+    if (savedKey && savedFingerprint === fingerprint) {
+      checkoutAttemptKey = savedKey;
+      checkoutAttemptFingerprint = fingerprint;
+      return savedKey;
+    }
+    const nextKey = crypto.randomUUID();
+    sessionStorage.setItem("khan_checkout_fingerprint", fingerprint);
+    sessionStorage.setItem("khan_checkout_request_id", nextKey);
+    checkoutAttemptKey = nextKey;
+    checkoutAttemptFingerprint = fingerprint;
+    return nextKey;
+  } catch (storageError) {
+    if (!checkoutAttemptKey || checkoutAttemptFingerprint !== fingerprint) {
+      checkoutAttemptKey = crypto.randomUUID();
+      checkoutAttemptFingerprint = fingerprint;
+    }
+    return checkoutAttemptKey;
+  }
+}
 
 async function order(){
   if(!Object.keys(cart).length){
@@ -926,24 +1114,32 @@ async function order(){
       stockNotSet: "Muuzaji bado hajaweka idadi ya bidhaa hii kwenye stock.",
       insufficientStock: "Samahani, idadi uliyoagiza haipatikani kwenye stock.",
       productMissing: "Bidhaa hii haipatikani tena.",
+      fulfillmentNotConfigured: "Duka halijawezesha eneo la kuhudumia oda. Tafadhali muuzaji awashe eneo la kutimiza oda.",
+      fulfillmentStock: "Samahani, stock inayoweza kuhudumia oda haitoshi kwa sasa.",
       generalError: "Oda haikuweza kuhifadhiwa. Tafadhali jaribu tena."
     },
     en: {
       stockNotSet: "The seller has not set the stock quantity for this product yet.",
       insufficientStock: "Sorry, the requested quantity is not available.",
       productMissing: "This product is no longer available.",
+      fulfillmentNotConfigured: "This store has not enabled an order-fulfillment location yet. Please contact the seller.",
+      fulfillmentStock: "Sorry, there is not enough fulfillable stock for this order.",
       generalError: "Your order could not be saved. Please try again."
     },
     fr: {
       stockNotSet: "Le vendeur n'a pas encore défini le stock de ce produit.",
       insufficientStock: "Désolé, la quantité demandée n'est pas disponible.",
       productMissing: "Ce produit n'est plus disponible.",
+      fulfillmentNotConfigured: "Cette boutique n'a pas encore activé de lieu de traitement des commandes. Veuillez contacter le vendeur.",
+      fulfillmentStock: "Désolé, le stock disponible pour l'expédition est insuffisant.",
       generalError: "Votre commande n'a pas pu être enregistrée. Veuillez réessayer."
     },
     ar: {
       stockNotSet: "لم يحدد البائع كمية مخزون هذا المنتج بعد.",
       insufficientStock: "عذراً، الكمية المطلوبة غير متوفرة.",
       productMissing: "هذا المنتج لم يعد متاحاً.",
+      fulfillmentNotConfigured: "لم يفعّل المتجر موقعاً لتنفيذ الطلبات بعد. يرجى التواصل مع البائع.",
+      fulfillmentStock: "عذراً، المخزون المتاح لتنفيذ الطلب غير كافٍ حالياً.",
       generalError: "تعذر حفظ طلبك. يرجى المحاولة مرة أخرى."
     }
   };
@@ -960,14 +1156,24 @@ const msg = checkoutMessages[checkoutLanguage];
     quantity: Number(qty)
   }));
 
-  // Secure server-side checkout
+  // Stable idempotency key: a network retry must not create duplicate orders.
+  const checkoutFingerprint = JSON.stringify({
+    customer_name: name.trim(),
+    customer_phone: phone.trim(),
+    delivery_address: address.trim(),
+    items: cartItems
+  });
+  const checkoutRequestId = getCheckoutRequestKey(checkoutFingerprint);
+
+  // Server-side checkout creates the order and reserves normalized inventory atomically.
   const { data, error } = await supabaseClient.rpc(
-    "create_market_orders",
+    "create_market_orders_with_inventory",
     {
       p_customer_name: name.trim(),
       p_customer_phone: phone.trim(),
       p_delivery_address: address.trim(),
-      p_items: cartItems
+      p_items: cartItems,
+      p_checkout_request_id: checkoutRequestId
     }
   );
 
@@ -980,8 +1186,19 @@ if(error){
       return;
     }
 
-    if(error.message.includes("INSUFFICIENT_STOCK")){
-      alert(msg.insufficientStock);
+    if(error.message.includes("INSUFFICIENT_STOCK") ||
+       error.message.includes("INSUFFICIENT_FULFILLMENT_STOCK")){
+      alert(msg.fulfillmentStock);
+      return;
+    }
+
+    if(error.message.includes("FULFILLMENT_LOCATION_NOT_CONFIGURED")){
+      alert(msg.fulfillmentNotConfigured);
+      return;
+    }
+
+    if(error.message.includes("PRODUCT_NOT_AVAILABLE")){
+      alert(msg.productMissing);
       return;
     }
 
@@ -994,10 +1211,18 @@ if(error){
     return;
   }
 
-  if(!data || !data.success){
+  if(!data || !data.success || data.inventory_reserved !== true){
     alert(msg.generalError);
     return;
   }
+
+  checkoutAttemptKey = null;
+  checkoutAttemptFingerprint = null;
+  try {
+    sessionStorage.removeItem("khan_checkout_fingerprint");
+    sessionStorage.removeItem("khan_checkout_request_id");
+  } catch (storageError) {}
+
 const currencyTotals = data.grand_totals_by_currency || {};
 
 const currencyLines = Object.entries(currencyTotals).map(
@@ -1727,7 +1952,7 @@ return `
           cursor:pointer;
         "
       >
-        🗑️ ${t("deleteButton")}
+        📁 ${t("deleteButton")}
       </button>
 
       <button
@@ -2273,6 +2498,136 @@ function handleInventorySort(value) {
   renderSellerInventory();
 }
 
+function renderSellerLocationFulfillment() {
+  const list = document.getElementById("seller-location-fulfillment-list");
+  if (!list) return;
+  list.replaceChildren();
+  const locations = sellerInventoryLocations || [];
+  const storeSelect = document.getElementById("seller-store-select");
+  const selectedStoreId = storeSelect?.value || "";
+  const readinessWarning = document.getElementById("seller-fulfillment-readiness-warning");
+  if (readinessWarning) {
+    const canFulfill = Boolean(selectedStoreId) && locations.some(location =>
+      location.store_id === selectedStoreId &&
+      location.is_active === true &&
+      location.fulfillment_enabled === true
+    );
+    readinessWarning.hidden = !selectedStoreId || canFulfill;
+    readinessWarning.textContent = readinessWarning.hidden ? "" : t("locationFulfillmentRequired");
+  }
+  if (storeSelect && storeSelect.dataset.fulfillmentWarningBound !== "true") {
+    storeSelect.addEventListener("change", renderSellerLocationFulfillment);
+    storeSelect.dataset.fulfillmentWarningBound = "true";
+  }
+  if (!locations.length) {
+    list.textContent = t("locationNoLocations");
+    return;
+  }
+
+  locations.forEach(location => {
+    const card = document.createElement("article");
+    card.className = "seller-location-fulfillment-card";
+    card.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:10px 0;border:1px solid #dbe5df;border-radius:12px;background:#fff;";
+
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = location.location_name || "";
+    const status = document.createElement("p");
+    status.textContent = location.fulfillment_enabled
+      ? t("locationFulfillmentEnabled")
+      : t("locationFulfillmentDisabled");
+    status.style.cssText = "margin:5px 0 0;font-size:13px;color:#64748b;";
+
+    const controls = document.createElement("div");
+    controls.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px;";
+    const enabledLabel = document.createElement("label");
+    enabledLabel.style.cssText = "display:inline-flex;align-items:center;gap:7px;";
+    const enabledInput = document.createElement("input");
+    enabledInput.type = "checkbox";
+    enabledInput.checked = Boolean(location.fulfillment_enabled);
+    enabledInput.disabled = !location.is_active && !location.fulfillment_enabled;
+    enabledLabel.append(enabledInput, document.createTextNode(t("locationEnableFulfillment")));
+    enabledInput.addEventListener("change", () => {
+      status.textContent = enabledInput.checked
+        ? t("locationFulfillmentEnabled")
+        : t("locationFulfillmentDisabled");
+    });
+
+    controls.append(enabledLabel);
+    details.append(name, status, controls);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = t("locationSaveFulfillmentSettings");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const { data, error } = await supabaseClient.rpc("seller_set_location_fulfillment", {
+          p_location_id: location.id,
+          p_enabled: enabledInput.checked,
+          p_priority: Number(location.fulfillment_priority ?? 100)
+        });
+        if (error) throw error;
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || result.location_id !== location.id) {
+          throw new Error("FULFILLMENT_UPDATE_NOT_CONFIRMED");
+        }
+        const current = sellerInventoryLocations.find(item => item.id === location.id);
+        if (current) {
+          current.fulfillment_enabled = result.fulfillment_enabled;
+          current.fulfillment_priority = result.fulfillment_priority;
+        }
+        renderSellerLocationFulfillment();
+        const message = document.getElementById("seller-location-message");
+        if (message) message.textContent = t("locationFulfillmentSaved");
+      } catch (error) {
+        console.error("LOCATION FULFILLMENT UPDATE ERROR:", error);
+        const message = document.getElementById("seller-location-message");
+        if (message) message.textContent = t("locationFulfillmentError") + (error.message || "");
+        button.disabled = false;
+      }
+    });
+    card.append(details, button);
+    list.appendChild(card);
+  });
+}
+
+document.getElementById("seller-location-create")?.addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const name = document.getElementById("seller-location-name")?.value.trim();
+  const type = document.getElementById("seller-location-type")?.value;
+  const address = document.getElementById("seller-location-address")?.value.trim() || null;
+  const message = document.getElementById("seller-location-message");
+  const button = document.getElementById("seller-location-create");
+
+  if (!storeId || !name) {
+    message.textContent = t("selectStore") + " / " + t("locationName");
+    return;
+  }
+  button.disabled = true;
+  message.textContent = t("savingStoreChanges");
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_create_inventory_location", {
+      p_store_id: storeId,
+      p_location_name: name,
+      p_location_type: type,
+      p_address: address
+    });
+    if (error) throw error;
+    if (!data || !data.length) throw new Error("LOCATION_NOT_CREATED");
+    message.textContent = t("locationCreated");
+    document.getElementById("seller-location-name").value = "";
+    document.getElementById("seller-location-address").value = "";
+    await loadSellerProducts();
+    await loadSellerTransferForm();
+  } catch (error) {
+    console.error("SELLER LOCATION CREATE ERROR:", error);
+    message.textContent = t("locationCreateError") + (error.message || "");
+  } finally {
+    if (!walletRefreshed) button.disabled = wasDisabled;
+  }
+});
+
 async function loadSellerTransfers() {
   const history = document.getElementById("transfer-history");
 
@@ -2292,6 +2647,7 @@ async function loadSellerTransfers() {
     approved: "transferApproved",
     in_transit: "transferInTransit",
     received: "transferReceived",
+    partially_received: "transferInTransit",
     cancelled: "transferCancelled"
   };
 
@@ -2330,6 +2686,7 @@ async function loadSellerTransfers() {
         .select(`
           id,
           store_id,
+          submitted_by,
           source_location_id,
           destination_location_id,
           status,
@@ -2356,11 +2713,10 @@ async function loadSellerTransfers() {
     };
 
     transferRows.forEach(transfer => {
-      if (
-        Object.prototype.hasOwnProperty.call(
-          counts,
-          transfer.status
-        )
+      if (transfer.status === "partially_received") {
+        counts.in_transit++;
+      } else if (
+        Object.prototype.hasOwnProperty.call(counts, transfer.status)
       ) {
         counts[transfer.status]++;
       }
@@ -2440,12 +2796,29 @@ async function loadSellerTransfers() {
           transfer.destination_location_id
         }`;
 
-      card.append(
-        title,
-        status,
-        source,
-        destination
-      );
+      card.append(title, status, source, destination);
+
+      const addAction = (label, handler, color) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.style.background = color || "#075e3b";
+        button.addEventListener("click", () => handler(transfer.id));
+        card.appendChild(button);
+      };
+
+      if (transfer.status === "requested" && transfer.submitted_by && transfer.submitted_by !== userData.user.id) {
+        addAction(t("transferApprove"), approveSellerTransfer, "#166534");
+      }
+      if (transfer.status === "approved") {
+        addAction(t("transferDispatch"), dispatchSellerTransfer, "#1d4ed8");
+      }
+      if (["in_transit", "partially_received"].includes(transfer.status)) {
+        addAction(t("transferReceive"), receiveSellerTransfer, "#0f766e");
+      }
+      if (["draft", "requested", "approved"].includes(transfer.status)) {
+        addAction(t("transferCancel"), cancelSellerTransfer, "#b91c1c");
+      }
 
       if (transfer.notes) {
         const notes = document.createElement("p");
@@ -2465,6 +2838,175 @@ async function loadSellerTransfers() {
     history.textContent =
       t("transferError") +
       (error?.message ? " " + error.message : "");
+  }
+}
+
+async function approveSellerTransfer(transferId) {
+  if (!confirm(t("transferApprove") + "?")) return;
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_approve_inventory_transfer", {
+      p_transfer_id: transferId
+    });
+    if (error) throw error;
+    if (!data?.length || !["approved", "in_transit", "partially_received", "received"].includes(data[0].transfer_status)) {
+      throw new Error("TRANSFER_APPROVAL_NOT_CONFIRMED");
+    }
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER APPROVAL ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function dispatchSellerTransfer(transferId) {
+  try {
+    const { data: items, error: itemsError } = await supabaseClient
+      .from("inventory_transfer_items")
+      .select("product_id, requested_quantity, shipped_quantity")
+      .eq("transfer_id", transferId)
+      .order("product_id");
+    if (itemsError) throw itemsError;
+    if (!items?.length) throw new Error("TRANSFER_HAS_NO_ITEMS");
+
+    const payload = [];
+    for (const item of items) {
+      const remaining = Number(item.requested_quantity) - Number(item.shipped_quantity || 0);
+      if (remaining <= 0) continue;
+      const raw = prompt(t("transferQuantity") + " · Product #" + item.product_id, String(remaining));
+      if (raw === null) return;
+      const quantity = Number(raw);
+      if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > remaining) {
+        throw new Error("INVALID_DISPATCH_QUANTITY");
+      }
+      if (quantity > 0) payload.push({ product_id: item.product_id, quantity });
+    }
+    if (!payload.length) throw new Error("DISPATCH_QUANTITY_REQUIRED");
+
+    const reference = prompt(t("transferReference"), "") || null;
+    const notes = prompt(t("transferNotes"), "") || null;
+    const { data, error } = await supabaseClient.rpc("seller_dispatch_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_items: payload,
+      p_dispatch_reference: reference,
+      p_notes: notes
+    });
+    if (error) throw error;
+    if (!data?.length) throw new Error("TRANSFER_DISPATCH_NOT_CONFIRMED");
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER DISPATCH ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function receiveSellerTransfer(transferId) {
+  try {
+    const [dispatchResult, receiptResult] = await Promise.all([
+      supabaseClient.from("inventory_transfer_dispatch_items")
+        .select("id, product_id, shipped_quantity")
+        .eq("transfer_id", transferId)
+        .order("product_id"),
+      supabaseClient.from("inventory_transfer_receipt_items")
+        .select("dispatch_item_id, good_quantity, damaged_quantity, lost_quantity")
+        .eq("transfer_id", transferId)
+    ]);
+    if (dispatchResult.error) throw dispatchResult.error;
+    if (receiptResult.error) throw receiptResult.error;
+    if (!dispatchResult.data?.length) throw new Error("DISPATCH_ITEMS_NOT_FOUND");
+
+    const receivedByDispatch = new Map();
+    (receiptResult.data || []).forEach(row => {
+      const current = receivedByDispatch.get(row.dispatch_item_id) || 0;
+      receivedByDispatch.set(row.dispatch_item_id, current +
+        Number(row.good_quantity || 0) +
+        Number(row.damaged_quantity || 0) +
+        Number(row.lost_quantity || 0));
+    });
+
+    const payload = [];
+    for (const item of dispatchResult.data) {
+      const remaining = Number(item.shipped_quantity) -
+        (receivedByDispatch.get(item.id) || 0);
+      if (remaining <= 0) continue;
+
+      const goodRaw = prompt(t("transferGoodQuantity") + " · Product #" + item.product_id, String(remaining));
+      if (goodRaw === null) return;
+      const damagedRaw = prompt(t("transferDamagedQuantity") + " · Product #" + item.product_id, "0");
+      if (damagedRaw === null) return;
+      const lostRaw = prompt(t("transferLostQuantity") + " · Product #" + item.product_id, "0");
+      if (lostRaw === null) return;
+
+      const good = Number(goodRaw), damaged = Number(damagedRaw), lost = Number(lostRaw);
+      if (![good, damaged, lost].every(v => Number.isSafeInteger(v) && v >= 0) ||
+          good + damaged + lost > remaining || good + damaged + lost === 0) {
+        throw new Error("INVALID_RECEIPT_QUANTITIES");
+      }
+
+      let damageReason = null, lossReason = null;
+      if (damaged > 0) {
+        damageReason = prompt(t("transferDamageReason"), "");
+        if (!damageReason?.trim()) throw new Error("DAMAGE_REASON_REQUIRED");
+      }
+      if (lost > 0) {
+        lossReason = prompt(t("transferLossReason"), "");
+        if (!lossReason?.trim()) throw new Error("LOSS_REASON_REQUIRED");
+      }
+
+      payload.push({
+        dispatch_item_id: item.id,
+        good_quantity: good,
+        damaged_quantity: damaged,
+        lost_quantity: lost,
+        damage_reason: damageReason,
+        loss_reason: lossReason
+      });
+    }
+    if (!payload.length) throw new Error("NO_REMAINING_SHIPMENT_QUANTITY");
+
+    const reference = prompt(t("transferReference"), "") || null;
+    const notes = prompt(t("transferNotes"), "") || null;
+    const { data, error } = await supabaseClient.rpc("seller_receive_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_items: payload,
+      p_receipt_reference: reference,
+      p_notes: notes
+    });
+    if (error) throw error;
+    if (!data?.length) throw new Error("TRANSFER_RECEIPT_NOT_CONFIRMED");
+    alert(t("transferSubmitSuccess"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER RECEIPT ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
+  }
+}
+
+async function cancelSellerTransfer(transferId) {
+  const reason = prompt(t("transferCancel"), "");
+  if (!reason?.trim()) return;
+  try {
+    const { data, error } = await supabaseClient.rpc("seller_cancel_inventory_transfer", {
+      p_transfer_id: transferId,
+      p_request_id: crypto.randomUUID(),
+      p_reason: reason.trim()
+    });
+    if (error) throw error;
+    if (!data?.length || data[0].transfer_status !== "cancelled") {
+      throw new Error("TRANSFER_CANCELLATION_NOT_CONFIRMED");
+    }
+    alert(t("transferCancelled"));
+    await loadSellerTransfers();
+    await loadSellerProducts();
+  } catch (error) {
+    console.error("TRANSFER CANCELLATION ERROR:", error);
+    alert(t("transferError") + " " + (error.message || ""));
   }
 }
 
@@ -3194,10 +3736,11 @@ async function loadSellerProducts() {
     }
 
     const { data: stores, error: storeError } = await supabaseClient
-  .from("stores")
-  .select("id");
+      .from("stores")
+      .select("id")
+      .eq("owner_id", userData.user.id);
 
-if (storeError) throw storeError;
+    if (storeError) throw storeError;
 
     if (!stores || stores.length === 0) {
       sellerInventoryProducts = [];
@@ -3215,6 +3758,7 @@ if (storeError) throw storeError;
       .from("products")
       .select("*")
       .in("store_id", storeIds)
+      .is("archived_at", null)
       .order("id", { ascending: false });
 
     if (productError) throw productError;
@@ -3226,7 +3770,7 @@ if (storeError) throw storeError;
       await supabaseClient
         .from("inventory_locations")
         .select(
-          "id, store_id, location_name, location_type, is_default, is_active"
+          "id, store_id, location_name, location_type, is_default, is_active, fulfillment_enabled, fulfillment_priority"
         )
         .in("store_id", storeIds)
         .eq("is_active", true)
@@ -3236,6 +3780,7 @@ if (storeError) throw storeError;
     if (locationError) throw locationError;
 
     sellerInventoryLocations = locations || [];
+    renderSellerLocationFulfillment();
 
     // 3. Load inventory balances
     const { data: balances, error: balanceError } =
@@ -3307,6 +3852,24 @@ async function updateOrderStatus(orderId, newStatus) {
           p_order_id: orderId
         }
       );
+    } else if (newStatus === "accepted") {
+      // Stock reservation and order acceptance are one atomic server transaction.
+      result = await supabaseClient.rpc(
+        "seller_reserve_order_inventory",
+        {
+          p_order_id: orderId,
+          p_request_id: crypto.randomUUID()
+        }
+      );
+    } else if (newStatus === "completed") {
+      // Convert the reserved quantity into fulfilled stock and ledger movements.
+      result = await supabaseClient.rpc(
+        "seller_complete_order_with_inventory_fulfillment",
+        {
+          p_order_id: orderId,
+          p_request_id: crypto.randomUUID()
+        }
+      );
     } else {
       result = await supabaseClient.rpc(
         "seller_update_order_status",
@@ -3321,7 +3884,11 @@ async function updateOrderStatus(orderId, newStatus) {
 
     if (error) {
       console.error("UPDATE ORDER ERROR:", error);
-      alert(t("updateOrderError") + error.message);
+      if (error.message?.includes("ORDER_FULFILLMENT_NOT_READY_FOR_DISPATCH")) {
+        alert(t("orderFulfillmentNotReady"));
+      } else {
+        alert(t("updateOrderError") + error.message);
+      }
       return;
     }
 
@@ -3359,22 +3926,36 @@ async function loadSellerOrders() {
     return;
   }
 
-  const { data: stores, error: storeError } = await supabaseClient
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userData.user.id);
+  // Owners and active store members are considered here. The orders RLS
+  // policy still decides whether the signed-in user may see each store's orders.
+  const [
+    { data: ownedStores, error: ownerStoreError },
+    { data: memberships, error: membershipError }
+  ] = await Promise.all([
+    supabaseClient.from("stores")
+      .select("id")
+      .eq("owner_id", userData.user.id),
+    supabaseClient.from("store_members")
+      .select("store_id")
+      .eq("user_id", userData.user.id)
+      .eq("status", "active")
+  ]);
 
-  if (storeError) {
-    container.textContent = t("sellerStoreError") + storeError.message;
+  if (ownerStoreError || membershipError) {
+    const accessError = ownerStoreError || membershipError;
+    container.textContent = t("sellerStoreError") + accessError.message;
     return;
   }
 
-  if (!stores || stores.length === 0) {
+  const storeIds = [...new Set([
+    ...(ownedStores || []).map(store => store.id),
+    ...(memberships || []).map(member => member.store_id)
+  ])];
+
+  if (storeIds.length === 0) {
     container.textContent = t("sellerNoStore");
     return;
   }
-
-  const storeIds = stores.map(store => store.id);
 
   const { data: orders, error: orderError } = await supabaseClient
     .from("orders")
@@ -3455,15 +4036,15 @@ function renderSellerOrders() {
 
           <h4>${t("sellerOrderTitle")} #${order.id}</h4>
 
-          <p>👤 ${t("sellerCustomer")}: ${order.customer_name}</p>
-          <p>📞 ${t("sellerPhone")}: ${order.customer_phone}</p>
-          <p>📍 ${t("sellerAddress")}: ${order.delivery_address}</p>
+          <p>👤 ${t("sellerCustomer")}: ${analyticsEscape(order.customer_name)}</p>
+          <p>📞 ${t("sellerPhone")}: ${analyticsEscape(order.customer_phone)}</p>
+          <p>📍 ${t("sellerAddress")}: ${analyticsEscape(order.delivery_address)}</p>
 
           <h4>${t("sellerOrderedProducts")}:</h4>
 
           ${items.map(item => `
             <p>
-              ${item.product_name} —
+              ${analyticsEscape(item.product_name)} —
               ${t("sellerQuantity")}: ${item.quantity} —
               ${t("sellerSubtotal")}: ${money(item.subtotal)}
             </p>
@@ -3478,7 +4059,7 @@ function renderSellerOrders() {
             order.status === "accepted" ? t("orderAccepted") :
             order.status === "rejected" ? t("orderRejected") :
             order.status === "completed" ? t("orderCompleted") :
-            order.status
+            analyticsEscape(order.status)
           }</p>
 
           ${order.status === "pending" ? `
@@ -3523,130 +4104,169 @@ async function loadSellerSalesDashboard() {
   const todayElement = document.getElementById("seller-today-sales");
   const weeklyElement = document.getElementById("seller-weekly-sales");
   const monthlyElement = document.getElementById("seller-monthly-sales");
+  const breakdownElement = document.getElementById("seller-sales-currency-breakdown");
 
   if (!salesElement || !ordersElement || !completedElement ||
       !todayElement || !weeklyElement || !monthlyElement) return;
 
-  salesElement.textContent = "TSh 0";
-  ordersElement.textContent = "0";
-  completedElement.textContent = "0";
-  todayElement.textContent = "TSh 0";
-  weeklyElement.textContent = "TSh 0";
-  monthlyElement.textContent = "TSh 0";
+  [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+    element.textContent = "—";
+  });
+  ordersElement.textContent = "—";
+  completedElement.textContent = "—";
+  if (breakdownElement) breakdownElement.textContent = t("analyticsLoading");
 
-  const { data: userData, error: userError } =
-    await supabaseClient.auth.getUser();
+  try {
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError) throw userError;
+    if (!userData?.user) {
+      if (breakdownElement) breakdownElement.textContent = t("loginRequired");
+      return;
+    }
 
-  if (userError || !userData.user) return;
+    // Include owned stores and active memberships. RLS remains the authority
+    // for which order rows this user may actually read.
+    const [
+      { data: ownedStores, error: ownerError },
+      { data: memberships, error: membershipError }
+    ] = await Promise.all([
+      supabaseClient.from("stores").select("id").eq("owner_id", userData.user.id),
+      supabaseClient.from("store_members").select("store_id")
+        .eq("user_id", userData.user.id).eq("status", "active")
+    ]);
 
-  const { data: stores, error: storeError } = await supabaseClient
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userData.user.id);
+    if (ownerError) throw ownerError;
+    if (membershipError) throw membershipError;
 
-  if (storeError || !stores || stores.length === 0) return;
+    const storeIds = [...new Set([
+      ...(ownedStores || []).map(store => store.id),
+      ...(memberships || []).map(member => member.store_id)
+    ].filter(Boolean))];
 
-  const storeIds = stores.map(store => store.id);
+    if (storeIds.length === 0) {
+      [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+        element.textContent = money(0);
+      });
+      ordersElement.textContent = "0";
+      completedElement.textContent = "0";
+      if (breakdownElement) breakdownElement.textContent = t("sellerNoStore");
+      return;
+    }
 
-  const { data: orders, error: orderError } = await supabaseClient
-    .from("orders")
-    .select("total_amount, status, created_at")
-    .in("store_id", storeIds);
+    const { data: orders, error: orderError } = await supabaseClient
+      .from("orders")
+      .select("total_amount, status, created_at, currency")
+      .in("store_id", storeIds)
+      .order("created_at", { ascending: false });
 
-  if (orderError) {
-    console.error("SALES DASHBOARD ERROR:", orderError);
-    return;
+    if (orderError) throw orderError;
+
+    const allOrders = orders || [];
+    const completedOrders = allOrders.filter(order => order.status === "completed");
+    const currencyOf = order => {
+      const code = String(order.currency || "TZS").trim().toUpperCase();
+      return /^[A-Z]{3}$/.test(code) ? code : "TZS";
+    };
+    const amountOf = order => {
+      const amount = Number(order.total_amount);
+      return Number.isFinite(amount) ? amount : 0;
+    };
+    const formatCurrency = (amount, currency) => {
+      try {
+        return new Intl.NumberFormat(
+          currentLanguage === "sw" ? "sw-TZ" :
+          currentLanguage === "fr" ? "fr-FR" :
+          currentLanguage === "ar" ? "ar" : "en",
+          { style: "currency", currency, maximumFractionDigits: 2 }
+        ).format(amount);
+      } catch (_) {
+        return currency + " " + amount.toLocaleString();
+      }
+    };
+    const totalsByCurrency = list => list.reduce((totals, order) => {
+      const currency = currencyOf(order);
+      totals[currency] = (totals[currency] || 0) + amountOf(order);
+      return totals;
+    }, {});
+    const formatTotals = totals => {
+      const entries = Object.entries(totals).sort(([a], [b]) => a.localeCompare(b));
+      return entries.length
+        ? entries.map(([currency, amount]) => formatCurrency(amount, currency)).join(" · ")
+        : formatCurrency(0, "TZS");
+    };
+
+    // A date key generated in the Tanzania business timezone avoids UTC-day drift.
+    const tz = "Africa/Dar_es_Salaam";
+    const dateKey = value => {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit"
+      }).formatToParts(new Date(value));
+      const part = type => parts.find(item => item.type === type)?.value || "";
+      return part("year") + "-" + part("month") + "-" + part("day");
+    };
+    const today = dateKey(new Date());
+    const [year, month, day] = today.split("-").map(Number);
+    const todayUtc = new Date(Date.UTC(year, month - 1, day));
+    const mondayOffset = (todayUtc.getUTCDay() + 6) % 7;
+    const monday = new Date(todayUtc);
+    monday.setUTCDate(todayUtc.getUTCDate() - mondayOffset);
+    const weekStart = monday.toISOString().slice(0, 10);
+    const monthStart = year + "-" + String(month).padStart(2, "0") + "-01";
+
+    const inPeriod = (order, start, end) => {
+      const key = dateKey(order.created_at);
+      return key >= start && key <= end;
+    };
+    const todayOrders = completedOrders.filter(order => inPeriod(order, today, today));
+    const weeklyOrders = completedOrders.filter(order => inPeriod(order, weekStart, today));
+    const monthlyOrders = completedOrders.filter(order => inPeriod(order, monthStart, today));
+
+    // Legacy headline values remain meaningful for single-currency stores.
+    // Multi-currency totals are never added together; the exact breakdown is shown below.
+    const currencies = Object.keys(totalsByCurrency(completedOrders));
+    const displaySingleCurrency = list => {
+      const totals = totalsByCurrency(list);
+      const keys = Object.keys(totals);
+      return keys.length <= 1
+        ? formatCurrency(keys.length ? totals[keys[0]] : 0, keys[0] || "TZS")
+        : t("multipleCurrencies");
+    };
+
+    salesElement.textContent = displaySingleCurrency(completedOrders);
+    ordersElement.textContent = String(allOrders.length);
+    completedElement.textContent = String(completedOrders.length);
+    todayElement.textContent = displaySingleCurrency(todayOrders);
+    weeklyElement.textContent = displaySingleCurrency(weeklyOrders);
+    monthlyElement.textContent = displaySingleCurrency(monthlyOrders);
+
+    if (breakdownElement) {
+      breakdownElement.replaceChildren();
+      const heading = document.createElement("strong");
+      heading.textContent = t("salesByCurrencyTitle");
+      breakdownElement.appendChild(heading);
+      const totals = totalsByCurrency(completedOrders);
+      if (Object.keys(totals).length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = t("noCompletedSales");
+        breakdownElement.appendChild(empty);
+      } else {
+        Object.entries(totals).sort(([a], [b]) => a.localeCompare(b)).forEach(([currency, amount]) => {
+          const line = document.createElement("p");
+          line.textContent = currency + ": " + formatCurrency(amount, currency);
+          breakdownElement.appendChild(line);
+        });
+      }
+    }
+  } catch (error) {
+    console.error("SALES DASHBOARD ERROR:", error);
+    [salesElement, todayElement, weeklyElement, monthlyElement].forEach(element => {
+      element.textContent = "—";
+    });
+    ordersElement.textContent = "—";
+    completedElement.textContent = "—";
+    if (breakdownElement) breakdownElement.textContent =
+      t("analyticsLoadError") + (error?.message || "");
   }
-
-  const allOrders = orders || [];
-
-  const completedOrders = allOrders.filter(
-    order => order.status === "completed"
-  );
-
-  const totalSales = completedOrders.reduce(
-    (sum, order) => sum + Number(order.total_amount || 0),
-    0
-  );
-
-  const tz = "Africa/Dar_es_Salaam";
-
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date());
-
-  const todaySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate === today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  const nowParts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
-
-  const year = Number(nowParts.find(p => p.type === "year").value);
-  const month = Number(nowParts.find(p => p.type === "month").value);
-  const day = Number(nowParts.find(p => p.type === "day").value);
-
-  const todayDate = new Date(Date.UTC(year, month - 1, day));
-  const mondayOffset = (todayDate.getUTCDay() + 6) % 7;
-
-  const monday = new Date(todayDate);
-  monday.setUTCDate(todayDate.getUTCDate() - mondayOffset);
-
-  const weekStart = monday.toISOString().slice(0, 10);
-  const monthStart = `${year}-${String(month).padStart(2, "0")}-01`;
-
-  const weeklySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate >= weekStart && orderDate <= today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  const monthlySales = completedOrders
-    .filter(order => {
-      const orderDate = new Intl.DateTimeFormat("en-CA", {
-        timeZone: tz,
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit"
-      }).format(new Date(order.created_at));
-
-      return orderDate >= monthStart && orderDate <= today;
-    })
-    .reduce((sum, order) =>
-      sum + Number(order.total_amount || 0), 0);
-
-  salesElement.textContent = money(totalSales);
-  ordersElement.textContent = allOrders.length;
-  completedElement.textContent = completedOrders.length;
-
-  todayElement.textContent = money(todaySales);
-  weeklyElement.textContent = money(weeklySales);
-  monthlyElement.textContent = money(monthlySales);
 }
 
 async function editProduct(productId) {
@@ -3742,95 +4362,133 @@ console.log("VERIFY ERROR:", verifyError);
   await loadSellerProducts();
   await loadProducts();
 }
-  async function deleteProduct(productId) {
+async function deleteProduct(productId) {
   const confirmed = confirm(t("deleteConfirm"));
   if (!confirmed) return;
 
-  const { data: userData, error: userError } =
-    await supabaseClient.auth.getUser();
-
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
   if (userError || !userData.user) {
     alert(t("loginRequired"));
     return;
   }
 
   const { data: stores, error: storeError } = await supabaseClient
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userData.user.id);
-
-  if (storeError || !stores || stores.length === 0) {
+    .from("stores").select("id").eq("owner_id", userData.user.id);
+  if (storeError || !stores?.length) {
     alert(t("storeNotFound"));
     return;
   }
 
   const storeIds = stores.map(store => store.id);
-
-  const { data: product, error } = await supabaseClient
+  const { data, error } = await supabaseClient
     .from("products")
-    .select("id")
+    .update({ archived_at: new Date().toISOString() })
     .eq("id", productId)
     .in("store_id", storeIds)
-    .single();
+    .is("archived_at", null)
+    .select("id")
+    .maybeSingle();
 
-  if (error || !product) {
-    alert(t("productSaveError"));
-    return;
-  }
-
-  const { data: images, error: imageError } = await supabaseClient
-    .from("product_images")
-    .select("storage_path")
-    .eq("product_id", productId);
-
-  if (imageError) {
-    alert(t("deleteError") + imageError.message);
-    return;
-  }
-
-  const paths = (images || [])
-    .map(image => image.storage_path)
-    .filter(Boolean);
-
-  if (paths.length > 0) {
-    const { error: storageError } = await supabaseClient
-      .storage
-      .from("product-images")
-      .remove(paths);
-
-    if (storageError) {
-      alert(t("deleteError") + storageError.message);
-      return;
-    }
-  }
-
-  const { error: imageDeleteError } = await supabaseClient
-    .from("product_images")
-    .delete()
-    .eq("product_id", productId);
-
-  if (imageDeleteError) {
-    alert(t("deleteError") + imageDeleteError.message);
-    return;
-  }
-
-  const { error: deleteError } = await supabaseClient
-    .from("products")
-    .delete()
-    .eq("id", productId)
-    .in("store_id", storeIds);
-
-  if (deleteError) {
-    alert(t("deleteError") + deleteError.message);
+  if (error || !data) {
+    alert(t("deleteError") + (error?.message || ""));
     return;
   }
 
   alert(t("deleteSuccess"));
-
   await loadSellerProducts();
+  await loadSellerArchivedProducts();
   await loadProducts();
-}  
-   
+}
+
+async function loadSellerArchivedProducts() {
+  const container = document.getElementById("seller-archived-products");
+  if (!container) return;
+
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !userData.user) {
+    container.textContent = t("loginRequired");
+    return;
+  }
+
+  const { data: stores, error: storeError } = await supabaseClient
+    .from("stores").select("id").eq("owner_id", userData.user.id);
+  if (storeError) {
+    container.textContent = storeError.message;
+    return;
+  }
+  const storeIds = (stores || []).map(store => store.id);
+  if (!storeIds.length) {
+    container.textContent = t("archivedProductsEmpty");
+    return;
+  }
+
+  const { data: products, error } = await supabaseClient
+    .from("products")
+    .select("id, Name, Price, archived_at")
+    .in("store_id", storeIds)
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    container.textContent = error.message;
+    return;
+  }
+  container.replaceChildren();
+  if (!products?.length) {
+    container.textContent = t("archivedProductsEmpty");
+    return;
+  }
+
+  products.forEach(product => {
+    const row = document.createElement("div");
+    row.className = "wallet-transaction-item";
+    const details = document.createElement("div");
+    details.className = "wallet-transaction-details";
+    const title = document.createElement("strong");
+    title.textContent = product.Name || ("Product #" + product.id);
+    const date = document.createElement("small");
+    date.textContent = t("archivedAtLabel") + " " + new Date(product.archived_at).toLocaleString();
+    details.append(title, date);
+    const restore = document.createElement("button");
+    restore.type = "button";
+    restore.textContent = t("restoreButton");
+    restore.addEventListener("click", () => restoreSellerProduct(product.id));
+    row.append(details, restore);
+    container.appendChild(row);
+  });
+}
+
+async function restoreSellerProduct(productId) {
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+  if (userError || !userData.user) {
+    alert(t("loginRequired"));
+    return;
+  }
+  const { data: stores, error: storeError } = await supabaseClient
+    .from("stores").select("id").eq("owner_id", userData.user.id);
+  if (storeError || !stores?.length) {
+    alert(t("storeNotFound"));
+    return;
+  }
+  const { data, error } = await supabaseClient
+    .from("products")
+    .update({ archived_at: null })
+    .eq("id", productId)
+    .in("store_id", stores.map(store => store.id))
+    .not("archived_at", "is", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error || !data) {
+    alert("Bidhaa haikuweza kurejeshwa: " + (error?.message || ""));
+    return;
+  }
+  await loadSellerProducts();
+  await loadSellerArchivedProducts();
+  await loadProducts();
+}
+
 let cart = {};
 
 let currentLanguage =
@@ -3838,6 +4496,61 @@ let currentLanguage =
 
 const translations = {
   sw: {
+    fulfillmentQueueTitle: "📦 Kazi za kutimiza oda",
+    fulfillmentQueueIntro: "Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.",
+    fulfillmentQueueLoading: "Inapakia kazi za ghala…",
+    fulfillmentQueueEmpty: "Hakuna kazi za kutimiza oda kwa sasa.",
+    fulfillmentQueueError: "Imeshindikana kupakia kazi za ghala: ",
+    fulfillmentOrder: "Oda",
+    fulfillmentProduct: "Bidhaa",
+    fulfillmentQuantity: "Kiasi kilichoagizwa",
+    fulfillmentLocation: "Eneo",
+    fulfillmentAllocated: "Kilichotengwa",
+    fulfillmentOutstanding: "Kilichobaki kutimiza",
+    fulfillmentStatus: "Hali",
+    fulfillmentTaskPending: "Inasubiri kuanza",
+    fulfillmentTaskPicking: "Inachukuliwa",
+    fulfillmentTaskPicked: "Imechukuliwa",
+    fulfillmentTaskPacking: "Inaandaliwa",
+    fulfillmentTaskPacked: "Imefungashwa",
+    fulfillmentTaskReady: "Tayari kwa dispatch",
+    fulfillmentStartPicking: "Anza kuchukua bidhaa",
+    fulfillmentConfirmPicked: "Thibitisha bidhaa zimechukuliwa",
+    fulfillmentStartPacking: "Anza kufungasha",
+    fulfillmentConfirmPacked: "Thibitisha zimefungashwa",
+    fulfillmentReadyDispatch: "Weka tayari kwa dispatch",
+    fulfillmentActionError: "Hatua haikufanikiwa: ",
+    teamManagementTitle: "👥 Usimamizi wa Timu",
+    teamManagementIntro: "Alika watumiaji wenye akaunti ya Khan Market na wape majukumu yanayofaa.",
+    teamInviteEmail: "Barua pepe ya mwanachama",
+    teamInviteEmailPlaceholder: "mfano@barua.com",
+    teamRole: "Jukumu",
+    roleWarehouse: "Mfanyakazi wa ghala",
+    roleInventoryManager: "Msimamizi wa inventory",
+    roleAuditor: "Mkaguzi",
+    teamInviteButton: "Tuma mwaliko",
+    teamMembersTitle: "Wanachama wa duka",
+    teamInvitationsTitle: "Mialiko yangu ya timu",
+    teamInvitationsIntro: "Kubali mialiko ya kujiunga na maduka.",
+    teamPrivacyNote: "Wafanyakazi hawaoni taarifa za oda za wateja isipokuwa wawe na ruhusa maalum.",
+    teamInviteSuccess: "Mwaliko umetumwa. Mwanachama lazima aukubali.",
+    teamInviteError: "Mwaliko haukutumwa: ",
+    teamNoMembers: "Bado hakuna wanachama wa timu.",
+    teamNoInvitations: "Hakuna mialiko inayosubiri.",
+    teamAccept: "Kubali",
+    teamAccepted: "Mwaliko umekubaliwa.",
+    teamAcceptError: "Imeshindikana kukubali mwaliko: ",
+    teamRoleSaved: "Jukumu limebadilishwa.",
+    teamSuspended: "Mwanachama amesimamishwa.",
+    teamReactivated: "Mwanachama amerejeshwa.",
+    teamActionError: "Imeshindikana kusimamia mwanachama: ",
+    teamSetRole: "Badilisha jukumu",
+    teamSuspend: "Simamisha",
+    teamReactivate: "Rejesha",
+    teamPending: "Anasubiri",
+    teamActive: "Hai",
+    teamSuspendedLabel: "Amesimamishwa",
+    teamLoadError: "Imeshindikana kupakia timu: ",
     tag: "Soko lako la kidijitali Tanzania",
     welcome: "Karibu Khan Market!",
     filterOrders: "Chuja oda:",
@@ -3938,6 +4651,7 @@ orderSaveError: "Oda haijahifadhiwa: ",
    acceptOrder: "Kubali Oda",
 rejectOrder: "Kataa Oda", 
     updateOrderError: "Imeshindikana kubadilisha hali ya oda: ",
+    orderFulfillmentNotReady: "Kabla ya kukamilisha oda, warehouse lazima imalize picking, packing na kuiweka tayari kwa dispatch.",
     updateOrderSuccess: "Hali ya oda imebadilishwa kikamilifu.",
   sellerLoadingOrders: "Inapakia oda...",
 sellerStoreError: "Hitilafu: ",
@@ -3997,10 +4711,14 @@ newProductPrice: "Ingiza bei mpya:",
 editSuccess: "Bidhaa imehaririwa kikamilifu!",
 editError: "Imeshindikana kuhariri bidhaa: ",  
  editButton: "Hariri", 
-  deleteButton: "Futa",  
-    deleteConfirm: "Una uhakika unataka kufuta bidhaa hii?",
+  archivedProductsTitle: "Bidhaa zilizowekwa kwenye kumbukumbu",
+archivedProductsEmpty: t("archivedProductsEmpty"),
+restoreButton: t("restoreButton"),
+archivedAtLabel: "Imehifadhiwa:",
+deleteButton: "Hifadhi kwenye kumbukumbu",  
+    deleteConfirm: "Una uhakika unataka kuweka bidhaa hii kwenye kumbukumbu?",
 deleteError: "Imeshindikana kufuta bidhaa: ",
-deleteSuccess: "Bidhaa imefutwa kikamilifu!",
+deleteSuccess: "Bidhaa imehifadhiwa kwenye kumbukumbu.",
     sellerProfileTitle: "Wasifu Wangu",
 sellerProfileIntro: "Simamia taarifa zako binafsi za Khan Market.",
 profileFullName: "Jina kamili",
@@ -4033,6 +4751,10 @@ topProductsTitle: "🏆 Bidhaa Zinazouzwa Zaidi",
 recentOrdersTitle: "🧾 Oda za Hivi Karibuni",
 downloadSalesReport: "⬇️ Pakua Ripoti ya Mauzo",
 analyticsLoading: "Taarifa zitaonekana hapa.",
+multipleCurrencies: "Sarafu nyingi — angalia mgawanyo hapa chini.",
+salesByCurrencyTitle: "Mauzo yaliyokamilika kwa kila sarafu",
+noCompletedSales: "Bado hakuna mauzo yaliyokamilika.",
+analyticsLoadError: "Imeshindikana kupakia takwimu: ",
 analyticsNoSales: "Hakuna mauzo katika kipindi hiki.",
 analyticsNoProducts: "Hakuna bidhaa zilizouzwa katika kipindi hiki.",
 analyticsNoOrders: "Hakuna oda zilizopatikana.",
@@ -4069,6 +4791,33 @@ walletSelectStore: "Chagua duka kuona miamala.",
 walletLoadError: "Imeshindwa kupakia miamala. Jaribu tena.",
 walletBalancePendingSetup: "Salio litaonekana baada ya mfumo wa settlement kukamilika.",
 walletReadOnlyNote: "Historia ya miamala inasomwa kutoka Supabase. Utoaji wa fedha bado haujawezeshwa.",
+walletNoWithdrawalRequests: "Hakuna maombi ya kutoa fedha bado.",
+walletWithdrawalFormTitle: "Omba malipo ya salio",
+walletCurrency: "Sarafu",
+walletAmount: "Kiasi",
+walletPaymentMethod: "Njia ya malipo",
+walletMobileMoney: "Pesa kwa simu",
+walletBankTransfer: "Uhamisho wa benki",
+walletAccountReference: "Namba ya simu au akaunti ya benki",
+walletSubmitRequest: "Tuma ombi",
+walletCancelRequest: "Ghairi",
+walletWithdrawalHistory: "Historia ya maombi ya malipo",
+walletWithdrawalIntroStatus: "Maombi ya malipo hupitiwa na kuthibitishwa na timu ya Khan Market.",
+walletAdminNotePrefix: "Maelezo: ",
+walletPayoutReferencePrefix: "Rejea ya malipo: ",
+walletWithdrawalValidation: "Jaza kiasi, njia ya malipo na namba/akaunti sahihi.",
+walletWithdrawalSubmitting: "Ombi linatumwa...",
+walletWithdrawalAlreadySubmitted: "Ombi hili lilikuwa limepokelewa tayari.",
+walletWithdrawalSuccess: "Ombi limepokelewa na linasubiri mapitio ya Khan Market.",
+walletWithdrawalFailure: "Ombi halikufaulu: ",
+walletWithdrawalKeyConflict: "Maelezo ya ombi yamebadilika. Bonyeza tena kuthibitisha ombi jipya.",
+walletLedgerStatus: "Salio linatokana na ledger. Maombi mapya huhifadhiwa kama pending na hayamaanishi kuwa malipo tayari yametumwa.",
+walletLoadFailureStatus: "Imeshindikana kupakia taarifa za wallet. Tafadhali jaribu tena.",
+walletStatusPending: "Inasubiri",
+walletStatusApproved: "Imeidhinishwa",
+walletStatusRejected: "Imekataliwa",
+walletStatusPaid: "Imelipwa",
+walletStatusCancelled: "Imeghairiwa",
 walletNotConnected: "Mfumo wa malipo bado haujaunganishwa.",
 sellerSettingsTitle: "⚙️ Mipangilio ya Muuzaji",
 sellerSettingsIntro: "Simamia mipangilio ya akaunti na biashara yako.",
@@ -4126,6 +4875,25 @@ inventoryAvailable: "Stock Inayoweza Kuuzwa",
     inventoryLoadError: "Hitilafu wakati wa kupakia bidhaa.",
     inventoryImageAlt: "Picha ya bidhaa",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "Ongeza Eneo la Hifadhi",
+locationName: "Jina la eneo",
+locationType: "Aina ya eneo",
+locationAddress: "Anwani / maelezo ya eneo",
+locationCreateButton: "Ongeza eneo",
+locationFulfillmentTitle: "Usimamizi wa utimizaji wa oda",
+locationFulfillmentHelp: "Washa angalau eneo moja linaloweza kutimiza oda ili wateja waweze kuagiza bidhaa kutoka dukani.",
+locationFulfillmentRequired: "Tahadhari: duka hili haliwezi kupokea oda mpya mpaka uwashie angalau eneo moja hai la kutimiza oda.",
+locationFulfillmentEnabled: "Eneo hili linaweza kutimiza oda",
+locationFulfillmentDisabled: "Eneo hili halijachaguliwa kutimiza oda",
+locationEnableFulfillment: "Wezesha utimizaji",
+locationDisableFulfillment: "Zima utimizaji",
+locationPriority: "Kipaumbele cha eneo",
+locationFulfillmentSaved: "Mipangilio ya utimizaji imehifadhiwa.",
+locationFulfillmentError: "Imeshindikana kuhifadhi mipangilio: ",
+locationSaveFulfillmentSettings: "Hifadhi mipangilio",
+locationNoLocations: "Hakuna maeneo ya kuhifadhi yaliyopatikana.",
+locationCreated: "Eneo limeongezwa kikamilifu.",
+locationCreateError: "Eneo halikuweza kuongezwa: ",
 transferTitle: "Uhamishaji wa Bidhaa Kati ya Maghala",
 transferCreate: "Tengeneza Uhamishaji",
   unnamedProduct: "Bidhaa isiyo na jina",  
@@ -4141,6 +4909,12 @@ transferAddItem: "Ongeza Bidhaa",
 transferRemoveItem: "Ondoa",
 transferSubmit: "Wasilisha Ombi la Uhamishaji",
 transferApprove: "Idhinisha Uhamishaji",
+transferCancel: "Ghairi Uhamishaji",
+transferGoodQuantity: "Idadi iliyopokelewa ikiwa salama",
+transferDamagedQuantity: "Idadi iliyoharibika",
+transferLostQuantity: "Idadi iliyopotea",
+transferDamageReason: "Sababu ya uharibifu",
+transferLossReason: "Sababu ya upotevu",
 transferDispatch: "Tuma Bidhaa",
 transferReceive: "Pokea Bidhaa",
 transferHistory: "Historia ya Uhamishaji",
@@ -4243,6 +5017,61 @@ txAdjustmentDebit: "Marekebisho ya kupunguza"
   },
   
   en: {
+    fulfillmentQueueTitle: "📦 Order Fulfillment Queue",
+    fulfillmentQueueIntro: "Products and quantities to prepare, without customer personal information.",
+    fulfillmentQueueLoading: "Loading warehouse tasks…",
+    fulfillmentQueueEmpty: "No fulfillment tasks at the moment.",
+    fulfillmentQueueError: "Could not load warehouse tasks: ",
+    fulfillmentOrder: "Order",
+    fulfillmentProduct: "Product",
+    fulfillmentQuantity: "Ordered quantity",
+    fulfillmentLocation: "Location",
+    fulfillmentAllocated: "Allocated",
+    fulfillmentOutstanding: "Outstanding",
+    fulfillmentStatus: "Status",
+    fulfillmentTaskPending: "Waiting to start",
+    fulfillmentTaskPicking: "Picking",
+    fulfillmentTaskPicked: "Picked",
+    fulfillmentTaskPacking: "Packing",
+    fulfillmentTaskPacked: "Packed",
+    fulfillmentTaskReady: "Ready for dispatch",
+    fulfillmentStartPicking: "Start picking",
+    fulfillmentConfirmPicked: "Confirm items picked",
+    fulfillmentStartPacking: "Start packing",
+    fulfillmentConfirmPacked: "Confirm packed",
+    fulfillmentReadyDispatch: "Mark ready for dispatch",
+    fulfillmentActionError: "Action failed: ",
+    teamManagementTitle: "👥 Team Management",
+    teamManagementIntro: "Invite existing Khan Market accounts and assign appropriate roles.",
+    teamInviteEmail: "Member email",
+    teamInviteEmailPlaceholder: "name@example.com",
+    teamRole: "Role",
+    roleWarehouse: "Warehouse staff",
+    roleInventoryManager: "Inventory manager",
+    roleAuditor: "Auditor",
+    teamInviteButton: "Send invitation",
+    teamMembersTitle: "Store members",
+    teamInvitationsTitle: "My team invitations",
+    teamInvitationsIntro: "Accept invitations to join stores.",
+    teamPrivacyNote: "Staff cannot view customer order details unless explicitly authorized.",
+    teamInviteSuccess: "Invitation sent. The member must accept it.",
+    teamInviteError: "Invitation failed: ",
+    teamNoMembers: "No team members yet.",
+    teamNoInvitations: "No pending invitations.",
+    teamAccept: "Accept",
+    teamAccepted: "Invitation accepted.",
+    teamAcceptError: "Could not accept invitation: ",
+    teamRoleSaved: "Role updated.",
+    teamSuspended: "Member suspended.",
+    teamReactivated: "Member reactivated.",
+    teamActionError: "Could not update member: ",
+    teamSetRole: "Change role",
+    teamSuspend: "Suspend",
+    teamReactivate: "Reactivate",
+    teamPending: "Invited",
+    teamActive: "Active",
+    teamSuspendedLabel: "Suspended",
+    teamLoadError: "Could not load team: ",
     tag: "Your digital marketplace in Tanzania",
     welcome: "Welcome to Khan Market!",
     filterOrders: "Filter orders:",
@@ -4343,6 +5172,7 @@ orderSaveError: "Order could not be saved: ",
     acceptOrder: "Accept Order",
 rejectOrder: "Reject Order",
     updateOrderError: "Failed to update order status: ",
+    orderFulfillmentNotReady: "The warehouse must finish picking, packing, and mark the order ready for dispatch before completion.",
     updateOrderSuccess: "Order status updated successfully.",
   sellerLoadingOrders: "Loading orders...",
 sellerStoreError: "Error: ",
@@ -4402,10 +5232,14 @@ newProductPrice: "Enter the new price:",
 editSuccess: "Product updated successfully!",
 editError: "Failed to update product: ",
     editButton: "Edit",
-   deleteButton: "Delete", 
-    deleteConfirm: "Are you sure you want to delete this product?",
+   archivedProductsTitle: "Archived products",
+archivedProductsEmpty: "No archived products.",
+restoreButton: "Restore",
+archivedAtLabel: "Archived:",
+deleteButton: "Archive", 
+    deleteConfirm: "Archive this product? It will be hidden from the marketplace but its order history will remain.",
 deleteError: "Failed to delete product: ",
-deleteSuccess: "Product deleted successfully!",
+deleteSuccess: "Product archived successfully.",
 sellerProfileTitle: "My Profile",
 sellerProfileIntro: "Manage your Khan Market personal information.",
 profileFullName: "Full Name",
@@ -4438,6 +5272,10 @@ topProductsTitle: "🏆 Top-Selling Products",
 recentOrdersTitle: "🧾 Recent Orders",
 downloadSalesReport: "⬇️ Download Sales Report",
 analyticsLoading: "Information will appear here.",
+multipleCurrencies: "Multiple currencies — see the breakdown below.",
+salesByCurrencyTitle: "Completed sales by currency",
+noCompletedSales: "No completed sales yet.",
+analyticsLoadError: "Unable to load analytics: ",
 analyticsNoSales: "No sales during this period.",
 analyticsNoProducts: "No products were sold during this period.",
 analyticsNoOrders: "No orders found.",
@@ -4472,6 +5310,33 @@ walletSelectStore: "Select a store to view transactions.",
 walletLoadError: "Could not load transactions. Please try again.",
 walletBalancePendingSetup: "Balances will appear when the settlement system is implemented.",
 walletReadOnlyNote: "Transaction history is read from Supabase. Withdrawals are not yet enabled.",
+walletNoWithdrawalRequests: "No withdrawal requests yet.",
+walletWithdrawalFormTitle: "Request a balance payout",
+walletCurrency: "Currency",
+walletAmount: "Amount",
+walletPaymentMethod: "Payment method",
+walletMobileMoney: "Mobile money",
+walletBankTransfer: "Bank transfer",
+walletAccountReference: "Mobile number or bank account",
+walletSubmitRequest: "Submit request",
+walletCancelRequest: "Cancel",
+walletWithdrawalHistory: "Payout request history",
+walletWithdrawalIntroStatus: "Payout requests are reviewed and verified by the Khan Market team.",
+walletAdminNotePrefix: "Note: ",
+walletPayoutReferencePrefix: "Payout reference: ",
+walletWithdrawalValidation: "Enter a valid amount, payment method and account reference.",
+walletWithdrawalSubmitting: "Submitting request...",
+walletWithdrawalAlreadySubmitted: "This request has already been received.",
+walletWithdrawalSuccess: "Request received and awaiting Khan Market review.",
+walletWithdrawalFailure: "Request failed: ",
+walletWithdrawalKeyConflict: "The request details changed. Submit again to confirm a new request.",
+walletLedgerStatus: "Balances are calculated from the ledger. New requests are saved as pending and do not mean that a payout has been sent.",
+walletLoadFailureStatus: "Could not load wallet information. Please try again.",
+walletStatusPending: "Pending",
+walletStatusApproved: "Approved",
+walletStatusRejected: "Rejected",
+walletStatusPaid: "Paid",
+walletStatusCancelled: "Cancelled",
   walletNotConnected: "The payment system has not been connected yet.",
 sellerSettingsTitle: "⚙️ Seller Settings",
 sellerSettingsIntro: "Manage your account and business settings.",
@@ -4528,6 +5393,25 @@ inventoryAvailable: "Available Stock",
     inventoryLoadError: "Error loading products.",
     inventoryImageAlt: "Product image",
    // WAREHOUSE TRANSFERS
+locationCreateTitle: "Add Inventory Location",
+locationName: "Location name",
+locationType: "Location type",
+locationAddress: "Address / location details",
+locationCreateButton: "Add location",
+locationFulfillmentTitle: "Order fulfillment management",
+locationFulfillmentHelp: "Enable at least one active fulfillment location so customers can place orders from your store.",
+locationFulfillmentRequired: "Action required: this store cannot accept new orders until at least one active fulfillment location is enabled.",
+locationFulfillmentEnabled: "This location can fulfill orders",
+locationFulfillmentDisabled: "This location is not enabled for fulfillment",
+locationEnableFulfillment: "Enable fulfillment",
+locationDisableFulfillment: "Disable fulfillment",
+locationPriority: "Location priority",
+locationFulfillmentSaved: "Fulfillment settings saved.",
+locationFulfillmentError: "Could not save fulfillment settings: ",
+locationSaveFulfillmentSettings: "Save settings",
+locationNoLocations: "No inventory locations found.",
+locationCreated: "Location created successfully.",
+locationCreateError: "Could not create location: ",
 transferTitle: "Warehouse Transfers",
    unnamedProduct: "Unnamed product", 
 transferCreate: "Create Transfer",
@@ -4543,6 +5427,12 @@ transferAddItem: "Add Item",
 transferRemoveItem: "Remove",
 transferSubmit: "Submit Transfer",
 transferApprove: "Approve Transfer",
+transferCancel: "Cancel Transfer",
+transferGoodQuantity: "Good quantity received",
+transferDamagedQuantity: "Damaged quantity",
+transferLostQuantity: "Lost quantity",
+transferDamageReason: "Damage reason",
+transferLossReason: "Loss reason",
 transferDispatch: "Dispatch Transfer",
 transferReceive: "Receive Transfer",
 transferHistory: "Transfer History",
@@ -4645,6 +5535,61 @@ txAdjustmentDebit: "Debit adjustment"
   },
   
   fr: {
+    fulfillmentQueueTitle: "📦 File de préparation des commandes",
+    fulfillmentQueueIntro: "Produits et quantités à préparer, sans données personnelles du client.",
+    fulfillmentQueueLoading: "Chargement des tâches d’entrepôt…",
+    fulfillmentQueueEmpty: "Aucune tâche de préparation pour le moment.",
+    fulfillmentQueueError: "Impossible de charger les tâches : ",
+    fulfillmentOrder: "Commande",
+    fulfillmentProduct: "Produit",
+    fulfillmentQuantity: "Quantité commandée",
+    fulfillmentLocation: "Emplacement",
+    fulfillmentAllocated: "Alloué",
+    fulfillmentOutstanding: "Restant à traiter",
+    fulfillmentStatus: "Statut",
+    fulfillmentTaskPending: "En attente",
+    fulfillmentTaskPicking: "Préparation en cours",
+    fulfillmentTaskPicked: "Articles prélevés",
+    fulfillmentTaskPacking: "Emballage en cours",
+    fulfillmentTaskPacked: "Emballé",
+    fulfillmentTaskReady: "Prêt à expédier",
+    fulfillmentStartPicking: "Commencer le prélèvement",
+    fulfillmentConfirmPicked: "Confirmer le prélèvement",
+    fulfillmentStartPacking: "Commencer l’emballage",
+    fulfillmentConfirmPacked: "Confirmer l’emballage",
+    fulfillmentReadyDispatch: "Marquer prêt à expédier",
+    fulfillmentActionError: "Échec de l’action : ",
+    teamManagementTitle: "👥 Gestion de l’équipe",
+    teamManagementIntro: "Invitez des comptes Khan Market existants et attribuez les rôles appropriés.",
+    teamInviteEmail: "E-mail du membre",
+    teamInviteEmailPlaceholder: "nom@exemple.com",
+    teamRole: "Rôle",
+    roleWarehouse: "Personnel d’entrepôt",
+    roleInventoryManager: "Responsable des stocks",
+    roleAuditor: "Auditeur",
+    teamInviteButton: "Envoyer l’invitation",
+    teamMembersTitle: "Membres du magasin",
+    teamInvitationsTitle: "Mes invitations d’équipe",
+    teamInvitationsIntro: "Acceptez les invitations à rejoindre des magasins.",
+    teamPrivacyNote: "Le personnel ne voit pas les détails des commandes clients sans autorisation explicite.",
+    teamInviteSuccess: "Invitation envoyée. Le membre doit l’accepter.",
+    teamInviteError: "Échec de l’invitation : ",
+    teamNoMembers: "Aucun membre pour le moment.",
+    teamNoInvitations: "Aucune invitation en attente.",
+    teamAccept: "Accepter",
+    teamAccepted: "Invitation acceptée.",
+    teamAcceptError: "Impossible d’accepter l’invitation : ",
+    teamRoleSaved: "Rôle mis à jour.",
+    teamSuspended: "Membre suspendu.",
+    teamReactivated: "Membre réactivé.",
+    teamActionError: "Impossible de modifier le membre : ",
+    teamSetRole: "Modifier le rôle",
+    teamSuspend: "Suspendre",
+    teamReactivate: "Réactiver",
+    teamPending: "Invité",
+    teamActive: "Actif",
+    teamSuspendedLabel: "Suspendu",
+    teamLoadError: "Impossible de charger l’équipe : ",
     tag: "Votre marché numérique en Tanzanie",
     welcome: "Bienvenue sur Khan Market !",
     filterOrders: "Filtrer les commandes :",
@@ -4744,6 +5689,7 @@ orderSaveError: "Impossible d'enregistrer la commande : ",
     acceptOrder: "Accepter la commande",
 rejectOrder: "Refuser la commande",
     updateOrderError: "Échec de la mise à jour du statut de la commande : ",
+    orderFulfillmentNotReady: "L’entrepôt doit terminer le prélèvement et l’emballage, puis marquer la commande prête à l’expédition avant sa clôture.",
     updateOrderSuccess: "Le statut de la commande a été mis à jour.",
     sellerLoadingOrders: "Chargement des commandes...",
 sellerStoreError: "Erreur : ",
@@ -4803,10 +5749,14 @@ newProductPrice: "Saisissez le nouveau prix :",
 editSuccess: "Produit modifié avec succès !",
 editError: "Échec de la modification du produit : ",  
    editButton: "Modifier", 
-   deleteButton: "Supprimer",
-    deleteConfirm: "Voulez-vous vraiment supprimer ce produit ?",
+   archivedProductsTitle: "Produits archivés",
+archivedProductsEmpty: "Aucun produit archivé.",
+restoreButton: "Restaurer",
+archivedAtLabel: "Archivé le :",
+deleteButton: "Archiver",
+    deleteConfirm: "Archiver ce produit ? Son historique de commandes sera conservé.",
 deleteError: "Échec de la suppression du produit : ",
-deleteSuccess: "Produit supprimé avec succès !",
+deleteSuccess: "Produit archivé avec succès.",
     sellerProfileTitle: "Mon profil",
 sellerProfileIntro: "Gérez vos informations personnelles Khan Market.",
 profileFullName: "Nom complet",
@@ -4839,6 +5789,10 @@ topProductsTitle: "🏆 Produits les plus vendus",
 recentOrdersTitle: "🧾 Commandes récentes",
 downloadSalesReport: "⬇️ Télécharger le rapport des ventes",
 analyticsLoading: "Les informations apparaîtront ici.",
+multipleCurrencies: "Plusieurs devises — voir le détail ci-dessous.",
+salesByCurrencyTitle: "Ventes terminées par devise",
+noCompletedSales: "Aucune vente terminée pour le moment.",
+analyticsLoadError: "Impossible de charger les statistiques : ",
 analyticsNoSales: "Aucune vente pendant cette période.",
 analyticsNoProducts: "Aucun produit vendu pendant cette période.",
 analyticsNoOrders: "Aucune commande trouvée.",
@@ -4873,6 +5827,33 @@ walletSelectStore: "Sélectionnez une boutique pour voir les transactions.",
 walletLoadError: "Impossible de charger les transactions. Réessayez.",
 walletBalancePendingSetup: "Les soldes seront disponibles après la mise en place du règlement.",
 walletReadOnlyNote: "L'historique est lu depuis Supabase. Les retraits ne sont pas encore activés.",
+walletNoWithdrawalRequests: "Aucune demande de retrait pour le moment.",
+walletWithdrawalFormTitle: "Demander le versement du solde",
+walletCurrency: "Devise",
+walletAmount: "Montant",
+walletPaymentMethod: "Mode de paiement",
+walletMobileMoney: "Paiement mobile",
+walletBankTransfer: "Virement bancaire",
+walletAccountReference: "Numéro mobile ou compte bancaire",
+walletSubmitRequest: "Envoyer la demande",
+walletCancelRequest: "Annuler",
+walletWithdrawalHistory: "Historique des demandes de paiement",
+walletWithdrawalIntroStatus: "Les demandes de paiement sont examinées et vérifiées par l'équipe Khan Market.",
+walletAdminNotePrefix: "Note : ",
+walletPayoutReferencePrefix: "Référence du paiement : ",
+walletWithdrawalValidation: "Saisissez un montant, un mode de paiement et une référence de compte valides.",
+walletWithdrawalSubmitting: "Envoi de la demande...",
+walletWithdrawalAlreadySubmitted: "Cette demande a déjà été reçue.",
+walletWithdrawalSuccess: "Demande reçue et en attente d'examen par Khan Market.",
+walletWithdrawalFailure: "Échec de la demande : ",
+walletWithdrawalKeyConflict: "Les détails ont changé. Soumettez à nouveau pour confirmer une nouvelle demande.",
+walletLedgerStatus: "Les soldes sont calculés à partir du registre. Les nouvelles demandes restent en attente et ne signifient pas qu'un paiement a été envoyé.",
+walletLoadFailureStatus: "Impossible de charger les informations du portefeuille. Réessayez.",
+walletStatusPending: "En attente",
+walletStatusApproved: "Approuvée",
+walletStatusRejected: "Rejetée",
+walletStatusPaid: "Payée",
+walletStatusCancelled: "Annulée",
 walletNotConnected: "Le système de paiement n'est pas encore connecté.",
 sellerSettingsTitle: "⚙️ Paramètres du vendeur",
 sellerSettingsIntro: "Gérez les paramètres de votre compte et de votre activité.",
@@ -4929,6 +5910,25 @@ inventoryAvailable: "Stock disponible à la vente",
     inventoryLoadError: "Erreur lors du chargement des produits.",
     inventoryImageAlt: "Image du produit",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "Ajouter un emplacement de stock",
+locationName: "Nom de l’emplacement",
+locationType: "Type d’emplacement",
+locationAddress: "Adresse / détails",
+locationCreateButton: "Ajouter l’emplacement",
+locationFulfillmentTitle: "Gestion de l’exécution des commandes",
+locationFulfillmentHelp: "Activez au moins un emplacement de traitement pour permettre aux clients de commander dans votre boutique.",
+locationFulfillmentRequired: "Action requise : cette boutique ne peut pas recevoir de commandes tant qu’un emplacement actif de traitement n’est pas activé.",
+locationFulfillmentEnabled: "Cet emplacement peut traiter les commandes",
+locationFulfillmentDisabled: "Cet emplacement n’est pas activé pour le traitement",
+locationEnableFulfillment: "Activer le traitement",
+locationDisableFulfillment: "Désactiver le traitement",
+locationPriority: "Priorité de l’emplacement",
+locationFulfillmentSaved: "Paramètres de traitement enregistrés.",
+locationFulfillmentError: "Impossible d’enregistrer les paramètres : ",
+locationSaveFulfillmentSettings: "Enregistrer les paramètres",
+locationNoLocations: "Aucun emplacement de stock trouvé.",
+locationCreated: "Emplacement créé avec succès.",
+locationCreateError: "Impossible de créer l’emplacement : ",
 transferTitle: "Transferts entre entrepôts",
 transferCreate: "Créer un transfert",
   unnamedProduct: "Produit sans nom",  
@@ -4944,6 +5944,12 @@ transferAddItem: "Ajouter un produit",
 transferRemoveItem: "Supprimer",
 transferSubmit: "Soumettre le transfert",
 transferApprove: "Approuver le transfert",
+transferCancel: "Annuler le transfert",
+transferGoodQuantity: "Quantité reçue en bon état",
+transferDamagedQuantity: "Quantité endommagée",
+transferLostQuantity: "Quantité perdue",
+transferDamageReason: "Motif du dommage",
+transferLossReason: "Motif de la perte",
 transferDispatch: "Expédier le transfert",
 transferReceive: "Réceptionner le transfert",
 transferHistory: "Historique des transferts",
@@ -5046,6 +6052,61 @@ txAdjustmentDebit: "Ajustement débiteur"
   },
 
   ar: {
+    fulfillmentQueueTitle: "📦 قائمة تجهيز الطلبات",
+    fulfillmentQueueIntro: "المنتجات والكميات المطلوب تجهيزها دون بيانات العميل الشخصية.",
+    fulfillmentQueueLoading: "جارٍ تحميل مهام المستودع…",
+    fulfillmentQueueEmpty: "لا توجد مهام تجهيز حالياً.",
+    fulfillmentQueueError: "تعذر تحميل مهام المستودع: ",
+    fulfillmentOrder: "الطلب",
+    fulfillmentProduct: "المنتج",
+    fulfillmentQuantity: "الكمية المطلوبة",
+    fulfillmentLocation: "الموقع",
+    fulfillmentAllocated: "المخصص",
+    fulfillmentOutstanding: "المتبقي للتجهيز",
+    fulfillmentStatus: "الحالة",
+    fulfillmentTaskPending: "بانتظار البدء",
+    fulfillmentTaskPicking: "جارٍ التجهيز",
+    fulfillmentTaskPicked: "تم التجهيز",
+    fulfillmentTaskPacking: "جارٍ التغليف",
+    fulfillmentTaskPacked: "تم التغليف",
+    fulfillmentTaskReady: "جاهز للإرسال",
+    fulfillmentStartPicking: "بدء تجهيز المنتجات",
+    fulfillmentConfirmPicked: "تأكيد تجهيز المنتجات",
+    fulfillmentStartPacking: "بدء التغليف",
+    fulfillmentConfirmPacked: "تأكيد التغليف",
+    fulfillmentReadyDispatch: "تحديده جاهزًا للإرسال",
+    fulfillmentActionError: "تعذر تنفيذ الإجراء: ",
+    teamManagementTitle: "👥 إدارة الفريق",
+    teamManagementIntro: "ادعُ أصحاب حسابات Khan Market الحالية وحدد لهم الأدوار المناسبة.",
+    teamInviteEmail: "البريد الإلكتروني للعضو",
+    teamInviteEmailPlaceholder: "name@example.com",
+    teamRole: "الدور",
+    roleWarehouse: "موظف مستودع",
+    roleInventoryManager: "مدير المخزون",
+    roleAuditor: "مدقق",
+    teamInviteButton: "إرسال الدعوة",
+    teamMembersTitle: "أعضاء المتجر",
+    teamInvitationsTitle: "دعوات فريقي",
+    teamInvitationsIntro: "اقبل الدعوات للانضمام إلى المتاجر.",
+    teamPrivacyNote: "لا يمكن للموظفين عرض تفاصيل طلبات العملاء دون صلاحية صريحة.",
+    teamInviteSuccess: "تم إرسال الدعوة. يجب على العضو قبولها.",
+    teamInviteError: "فشل إرسال الدعوة: ",
+    teamNoMembers: "لا يوجد أعضاء في الفريق بعد.",
+    teamNoInvitations: "لا توجد دعوات معلقة.",
+    teamAccept: "قبول",
+    teamAccepted: "تم قبول الدعوة.",
+    teamAcceptError: "تعذر قبول الدعوة: ",
+    teamRoleSaved: "تم تحديث الدور.",
+    teamSuspended: "تم إيقاف العضو.",
+    teamReactivated: "تمت إعادة تفعيل العضو.",
+    teamActionError: "تعذر تحديث العضو: ",
+    teamSetRole: "تغيير الدور",
+    teamSuspend: "إيقاف",
+    teamReactivate: "إعادة تفعيل",
+    teamPending: "مدعو",
+    teamActive: "نشط",
+    teamSuspendedLabel: "موقوف",
+    teamLoadError: "تعذر تحميل الفريق: ",
     tag: "سوقك الرقمي في تنزانيا",
     welcome: "مرحباً بك في خان ماركت!",
     filterOrders: "تصفية الطلبات:",
@@ -5145,6 +6206,7 @@ orderSaveError: "تعذر حفظ الطلب: ",
  acceptOrder: "قبول الطلب",
 rejectOrder: "رفض الطلب",  
     updateOrderError: "تعذر تحديث حالة الطلب: ",
+    orderFulfillmentNotReady: "يجب على المستودع إكمال التجهيز والتغليف وتحديد الطلب جاهزًا للإرسال قبل إتمامه.",
     updateOrderSuccess: "تم تحديث حالة الطلب بنجاح.",
 sellerLoadingOrders: "جارٍ تحميل الطلبات...",
 sellerStoreError: "خطأ: ",
@@ -5204,10 +6266,14 @@ newProductPrice: "أدخل السعر الجديد:",
 editSuccess: "تم تعديل المنتج بنجاح!",
 editError: "تعذر تعديل المنتج: ",  
  editButton: "تعديل",  
-    deleteButton: "حذف",
-    deleteConfirm: "هل أنت متأكد أنك تريد حذف هذا المنتج؟",
+    archivedProductsTitle: "المنتجات المؤرشفة",
+archivedProductsEmpty: "لا توجد منتجات مؤرشفة.",
+restoreButton: "استعادة",
+archivedAtLabel: "تاريخ الأرشفة:",
+deleteButton: "أرشفة",
+    deleteConfirm: "هل تريد أرشفة هذا المنتج مع الاحتفاظ بسجل الطلبات؟",
 deleteError: "تعذر حذف المنتج: ",
-deleteSuccess: "تم حذف المنتج بنجاح!",
+deleteSuccess: "تمت أرشفة المنتج بنجاح.",
   sellerProfileTitle: "ملفي الشخصي",
 sellerProfileIntro: "أدر معلوماتك الشخصية في خان ماركت.",
 profileFullName: "الاسم الكامل",
@@ -5240,6 +6306,10 @@ topProductsTitle: "🏆 المنتجات الأكثر مبيعًا",
 recentOrdersTitle: "🧾 الطلبات الأخيرة",
 downloadSalesReport: "⬇️ تحميل تقرير المبيعات",
 analyticsLoading: "ستظهر المعلومات هنا.",
+multipleCurrencies: "عملات متعددة — راجع التفاصيل أدناه.",
+salesByCurrencyTitle: "المبيعات المكتملة حسب العملة",
+noCompletedSales: "لا توجد مبيعات مكتملة حتى الآن.",
+analyticsLoadError: "تعذر تحميل التحليلات: ",
 analyticsNoSales: "لا توجد مبيعات خلال هذه الفترة.",
 analyticsNoProducts: "لم يتم بيع أي منتجات خلال هذه الفترة.",
 analyticsNoOrders: "لم يتم العثور على طلبات.",
@@ -5274,6 +6344,33 @@ walletSelectStore: "اختر متجراً لعرض المعاملات.",
 walletLoadError: "تعذر تحميل المعاملات. حاول مرة أخرى.",
 walletBalancePendingSetup: "ستظهر الأرصدة بعد إعداد نظام التسوية.",
 walletReadOnlyNote: "يتم عرض سجل المعاملات من Supabase. عمليات السحب غير مفعّلة بعد.",
+walletNoWithdrawalRequests: "لا توجد طلبات سحب حتى الآن.",
+walletWithdrawalFormTitle: "طلب صرف الرصيد",
+walletCurrency: "العملة",
+walletAmount: "المبلغ",
+walletPaymentMethod: "طريقة الدفع",
+walletMobileMoney: "أموال الهاتف المحمول",
+walletBankTransfer: "تحويل مصرفي",
+walletAccountReference: "رقم الهاتف أو الحساب البنكي",
+walletSubmitRequest: "إرسال الطلب",
+walletCancelRequest: "إلغاء",
+walletWithdrawalHistory: "سجل طلبات الدفع",
+walletWithdrawalIntroStatus: "تتم مراجعة طلبات الدفع والتحقق منها بواسطة فريق خان ماركت.",
+walletAdminNotePrefix: "ملاحظة: ",
+walletPayoutReferencePrefix: "مرجع الدفع: ",
+walletWithdrawalValidation: "أدخل مبلغاً وطريقة دفع ومرجع حساب صحيحاً.",
+walletWithdrawalSubmitting: "جارٍ إرسال الطلب...",
+walletWithdrawalAlreadySubmitted: "تم استلام هذا الطلب مسبقاً.",
+walletWithdrawalSuccess: "تم استلام الطلب وهو بانتظار مراجعة خان ماركت.",
+walletWithdrawalFailure: "فشل الطلب: ",
+walletWithdrawalKeyConflict: "تم تغيير تفاصيل الطلب. أرسل مرة أخرى لتأكيد طلب جديد.",
+walletLedgerStatus: "تُحسب الأرصدة من سجل المعاملات. تُحفظ الطلبات الجديدة كطلبات معلّقة ولا يعني ذلك إرسال دفعة.",
+walletLoadFailureStatus: "تعذر تحميل معلومات المحفظة. يرجى المحاولة مرة أخرى.",
+walletStatusPending: "قيد الانتظار",
+walletStatusApproved: "تمت الموافقة",
+walletStatusRejected: "مرفوض",
+walletStatusPaid: "مدفوع",
+walletStatusCancelled: "ملغى",
 walletNotConnected: "لم يتم ربط نظام الدفع بعد.",
 sellerSettingsTitle: "⚙️ إعدادات البائع",
 sellerSettingsIntro: "إدارة إعدادات حسابك ونشاطك التجاري.",
@@ -5330,6 +6427,25 @@ inventoryAvailable: "المخزون المتاح للبيع",
     inventoryLoadError: "حدث خطأ أثناء تحميل المنتجات.",
     inventoryImageAlt: "صورة المنتج",
     // WAREHOUSE TRANSFERS
+locationCreateTitle: "إضافة موقع للمخزون",
+locationName: "اسم الموقع",
+locationType: "نوع الموقع",
+locationAddress: "العنوان / تفاصيل الموقع",
+locationCreateButton: "إضافة الموقع",
+locationFulfillmentTitle: "إدارة تنفيذ الطلبات",
+locationFulfillmentHelp: "فعّل موقعاً نشطاً واحداً على الأقل لتنفيذ الطلبات حتى يتمكن العملاء من الشراء من متجرك.",
+locationFulfillmentRequired: "إجراء مطلوب: لا يمكن لهذا المتجر استقبال طلبات جديدة حتى يتم تفعيل موقع نشط واحد على الأقل لتنفيذ الطلبات.",
+locationFulfillmentEnabled: "يمكن لهذا الموقع تنفيذ الطلبات",
+locationFulfillmentDisabled: "هذا الموقع غير مفعّل لتنفيذ الطلبات",
+locationEnableFulfillment: "تفعيل التنفيذ",
+locationDisableFulfillment: "إيقاف التنفيذ",
+locationPriority: "أولوية الموقع",
+locationFulfillmentSaved: "تم حفظ إعدادات التنفيذ.",
+locationFulfillmentError: "تعذر حفظ إعدادات التنفيذ: ",
+locationSaveFulfillmentSettings: "حفظ الإعدادات",
+locationNoLocations: "لم يتم العثور على مواقع للمخزون.",
+locationCreated: "تم إنشاء الموقع بنجاح.",
+locationCreateError: "تعذر إنشاء الموقع: ",
 transferTitle: "نقل المخزون بين المستودعات",
 transferCreate: "إنشاء عملية نقل",
  unnamedProduct: "منتج بدون اسم",   
@@ -5345,6 +6461,12 @@ transferAddItem: "إضافة منتج",
 transferRemoveItem: "إزالة",
 transferSubmit: "إرسال طلب النقل",
 transferApprove: "الموافقة على النقل",
+transferCancel: "إلغاء النقل",
+transferGoodQuantity: "الكمية المستلمة سليمة",
+transferDamagedQuantity: "الكمية التالفة",
+transferLostQuantity: "الكمية المفقودة",
+transferDamageReason: "سبب التلف",
+transferLossReason: "سبب الفقد",
 transferDispatch: "إرسال الشحنة",
 transferReceive: "استلام الشحنة",
 transferHistory: "سجل عمليات النقل",
@@ -5736,6 +6858,22 @@ loadProducts();
 
   <!-- SELLER MANAGEMENT -->
   <div id="seller-info" hidden>
+    <nav id="seller-quick-nav" aria-label="Seller dashboard navigation">
+      <a href="#seller-profile-card" data-i18n="sellerProfileTitle">Wasifu</a>
+      <a href="#seller-store-management" data-i18n="myStores">Maduka</a>
+      <a href="#seller-team-management" data-i18n="teamManagementTitle">Timu</a>
+      <a href="#seller-product-create" data-i18n="addProduct">Ongeza bidhaa</a>
+      <a href="#seller-product-management" data-i18n="myProducts">Bidhaa</a>
+      <a href="#seller-sales-dashboard" data-i18n="salesDashboardTitle">Mauzo</a>
+      <a href="#seller-advanced-analytics" data-i18n="advancedAnalyticsTitle">Analytics</a>
+      <a href="#seller-wallet" data-i18n="sellerWalletTitle">Wallet</a>
+      <a href="#seller-notifications-center" data-i18n="sellerNotificationsTitle">Arifa</a>
+      <a href="#seller-location-management" data-i18n="locationCreateTitle">Locations</a>
+      <a href="#seller-warehouse-transfers" data-i18n="transferTitle">Transfers</a>
+      <a href="#seller-orders" data-i18n="sellerOrderTitle">Oda</a>
+      <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
+      <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
+    </nav>
     
 <!-- SELLER PERSONAL PROFILE -->
 <div id="seller-profile-card" class="seller-card">
@@ -5861,6 +6999,28 @@ loadProducts();
 
       <p id="seller-store-message" role="status"></p>
     </div>
+    <div id="seller-invitations" class="seller-card" hidden>
+      <h3 data-i18n="teamInvitationsTitle">Mialiko yangu ya timu</h3>
+      <p data-i18n="teamInvitationsIntro">Kubali mialiko ya kujiunga na maduka.</p>
+      <div id="seller-invitation-list" aria-live="polite"></div>
+    </div>
+    <div id="seller-team-management" class="seller-card" hidden>
+      <h3 data-i18n="teamManagementTitle">👥 Usimamizi wa Timu</h3>
+      <p data-i18n="teamManagementIntro">Alika watumiaji wenye akaunti ya Khan Market na wape majukumu yanayofaa.</p>
+      <label for="team-invite-email" data-i18n="teamInviteEmail">Barua pepe ya mwanachama</label>
+      <input id="team-invite-email" type="email" autocomplete="email" data-i18n-placeholder="teamInviteEmailPlaceholder" placeholder="mfano@barua.com">
+      <label for="team-invite-role" data-i18n="teamRole">Jukumu</label>
+      <select id="team-invite-role">
+        <option value="warehouse_staff" data-i18n="roleWarehouse">Mfanyakazi wa ghala</option>
+        <option value="inventory_manager" data-i18n="roleInventoryManager">Msimamizi wa inventory</option>
+        <option value="auditor" data-i18n="roleAuditor">Mkaguzi</option>
+      </select>
+      <button type="button" id="team-invite-button" data-i18n="teamInviteButton">Tuma mwaliko</button>
+      <p id="team-management-message" role="status" aria-live="polite"></p>
+      <h4 data-i18n="teamMembersTitle">Wanachama wa duka</h4>
+      <div id="seller-team-list" aria-live="polite"></div>
+      <p class="note" data-i18n="teamPrivacyNote">Wafanyakazi hawaoni taarifa za oda za wateja isipokuwa wawe na ruhusa maalum.</p>
+    </div>
     <!-- EDIT STORE PROFILE -->
 <div id="edit-store-card" class="seller-card" hidden>
   <h3 data-i18n="editStoreProfile">✏️ Hariri Taarifa za Duka</h3>
@@ -5910,7 +7070,7 @@ loadProducts();
     </div>
 
     <!-- ADD PRODUCTS -->
-    <div class="seller-card">
+    <div class="seller-card" id="seller-product-create">
       <h3 data-i18n="addProduct">📦 Ongeza Bidhaa Yako</h3>
 
       <label for="product-name" data-i18n="productName">Jina la bidhaa</label>
@@ -5968,6 +7128,8 @@ loadProducts();
   step="1"
   data-i18n-placeholder="productStockUnknownPlaceholder"
 >
+      <label for="product-low-stock-threshold">Kiwango cha tahadhari ya stock ndogo</label>
+      <input id="product-low-stock-threshold" type="number" min="0" step="1" value="5">
       <label for="product-images" data-i18n="productImages">
         Picha za bidhaa (Chagua picha nyingi)
       </label>
@@ -5997,7 +7159,7 @@ loadProducts();
     </div>
 
     <!-- MY PRODUCTS -->
-    <div class="seller-card">
+    <div class="seller-card" id="seller-product-management">
       <h3 data-i18n="myProducts">📦 Bidhaa Zangu</h3>
       <p data-i18n="myProductsIntro">Bidhaa ulizoweka kwenye maduka yako.</p>
       <!-- SELLER SALES DASHBOARD -->
@@ -6043,6 +7205,9 @@ loadProducts();
 </div>
 
 </div>
+  <div id="seller-sales-currency-breakdown" class="analytics-currency-breakdown" aria-live="polite">
+    <p data-i18n="analyticsLoading">Taarifa zitaonekana hapa.</p>
+  </div>
 
 </div>
   <!-- SELLER NOTIFICATIONS -->
@@ -6169,13 +7334,31 @@ loadProducts();
     </p>
   </div>
 
-  <button id="wallet-withdraw-button" type="button" disabled
+  <button id="wallet-withdraw-button" type="button"
     data-i18n="requestWithdrawal">
     Request Withdrawal
   </button>
 
-  <p data-i18n="walletNotConnected">
-    Mfumo wa malipo bado haujaunganishwa.
+  <div id="wallet-withdrawal-form" hidden class="seller-card">
+    <h4 data-i18n="walletWithdrawalFormTitle">Omba malipo ya salio</h4>
+    <label for="wallet-withdraw-currency" data-i18n="walletCurrency">Sarafu</label>
+    <select id="wallet-withdraw-currency"><option value="TZS">TZS</option></select>
+    <label for="wallet-withdraw-amount" data-i18n="walletAmount">Kiasi</label>
+    <input id="wallet-withdraw-amount" type="number" min="1" step="0.01" inputmode="decimal">
+    <label for="wallet-withdraw-method" data-i18n="walletPaymentMethod">Njia ya malipo</label>
+    <select id="wallet-withdraw-method">
+      <option value="mobile_money" data-i18n="walletMobileMoney">Pesa kwa simu</option>
+      <option value="bank_transfer" data-i18n="walletBankTransfer">Uhamisho wa benki</option>
+    </select>
+    <label for="wallet-withdraw-account" data-i18n="walletAccountReference">Namba ya simu au akaunti ya benki</label>
+    <input id="wallet-withdraw-account" type="text" maxlength="120" autocomplete="off">
+    <button id="wallet-withdraw-submit" type="button" data-i18n="walletSubmitRequest">Tuma ombi</button>
+    <button id="wallet-withdraw-cancel" type="button" data-i18n="walletCancelRequest">Ghairi</button>
+  </div>
+  <h4 data-i18n="walletWithdrawalHistory">Historia ya maombi ya malipo</h4>
+  <div id="wallet-withdrawal-history"><p data-i18n="walletNoWithdrawalRequests">Hakuna maombi ya kutoa fedha bado.</p></div>
+  <p id="wallet-status-message" role="status" data-i18n="walletWithdrawalIntroStatus">
+    Maombi ya malipo hupitiwa na kuthibitishwa na timu ya Khan Market.
   </p>
 
 </section>
@@ -6306,6 +7489,10 @@ loadProducts();
 <div id="seller-products">
   <p data-i18n="emptySellerProducts">Bidhaa zako zitaonekana hapa.</p>
 </div>
+<div class="seller-card" id="seller-archived-products-card">
+  <h4 data-i18n="archivedProductsTitle">Bidhaa zilizowekwa kwenye kumbukumbu</h4>
+  <div id="seller-archived-products"><p>Inapakia...</p></div>
+</div>
 
 <!-- WAREHOUSE TRANSFERS -->
 <section id="seller-warehouse-transfers">
@@ -6345,6 +7532,29 @@ loadProducts();
   </div>
 
   <hr>
+
+  <div class="seller-card" id="seller-location-management">
+    <h4 data-i18n="locationCreateTitle">Ongeza Eneo la Hifadhi</h4>
+    <label for="seller-location-name" data-i18n="locationName">Jina la eneo</label>
+    <input id="seller-location-name" type="text" maxlength="120" required>
+    <label for="seller-location-type" data-i18n="locationType">Aina ya eneo</label>
+    <select id="seller-location-type">
+      <option value="store">Store</option>
+      <option value="warehouse">Warehouse</option>
+      <option value="fulfillment_center">Fulfillment center</option>
+      <option value="3pl">3PL</option>
+    </select>
+    <label for="seller-location-address" data-i18n="locationAddress">Anwani / maelezo ya eneo</label>
+    <input id="seller-location-address" type="text" maxlength="250">
+    <button type="button" id="seller-location-create" data-i18n="locationCreateButton">Ongeza eneo</button>
+    <p id="seller-location-message" role="status"></p>
+    <section aria-labelledby="seller-location-fulfillment-heading">
+      <h5 id="seller-location-fulfillment-heading" data-i18n="locationFulfillmentTitle">Usimamizi wa utimizaji wa oda</h5>
+      <p data-i18n="locationFulfillmentHelp">Washa angalau eneo moja linaloweza kutimiza oda ili wateja waweze kuagiza bidhaa kutoka dukani.</p>
+      <p id="seller-fulfillment-readiness-warning" role="alert" hidden style="padding:12px;border:1px solid #d97706;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:600;"></p>
+      <div id="seller-location-fulfillment-list" aria-live="polite"></div>
+    </section>
+  </div>
 
   <!-- CREATE TRANSFER -->
   <div id="transfer-create-card" class="seller-card">
@@ -6442,7 +7652,7 @@ loadProducts();
 <hr>
 
 <h3 data-i18n="sellerOrderTitle">Oda za Wateja</h3>
-      <div id="seller-order-notifications">
+      <div id="seller-order-notification-summary">
   <h3 data-i18n="sellerNotificationsTitle">Arifa za Oda</h3>
 
   <p>
@@ -6484,13 +7694,101 @@ loadProducts();
 <div id="seller-orders">
   <p>Oda za wateja zitaonekana hapa.</p>
 </div>
+<div id="seller-fulfillment-panel" class="seller-card" hidden>
+  <h3 data-i18n="fulfillmentQueueTitle">Kazi za kutimiza oda</h3>
+  <p data-i18n="fulfillmentQueueIntro">Bidhaa na kiasi cha kuandaa bila taarifa binafsi za mnunuzi.</p>
+  <div id="seller-fulfillment-queue" aria-live="polite"></div>
+</div>
     </div>
 
   </div>
 </section>
   
 <script>
-  async function loadSellerStores() {
+  async function performSellerFulfillmentAction(task, action, button) {
+  if (button) button.disabled = true;
+  try {
+    const requestId = crypto.randomUUID();
+    const args = {
+      p_allocation_id: task.allocation_id,
+      p_action: action,
+      p_request_id: requestId,
+      p_confirmed_quantity: action === "confirm_picked" ? Number(task.outstanding_quantity) : null
+    };
+    const { error } = await supabaseClient.rpc("seller_update_fulfillment_task", args);
+    if (error) {
+      alert(t("fulfillmentActionError") + error.message);
+      return;
+    }
+    await loadSellerFulfillmentQueue();
+  } catch (error) {
+    alert(t("fulfillmentActionError") + (error.message || ""));
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function loadSellerFulfillmentQueue() {
+  const panel = document.getElementById("seller-fulfillment-panel");
+  const list = document.getElementById("seller-fulfillment-queue");
+  const storeId = document.getElementById("seller-store-select")?.value;
+  if (!panel || !list) return;
+  if (!storeId) { panel.hidden = true; return; }
+  panel.hidden = false;
+  list.textContent = t("fulfillmentQueueLoading");
+  // Legacy read-only endpoint: seller_get_fulfillment_queue
+  const { data, error } = await supabaseClient.rpc("seller_get_fulfillment_work", { p_store_id: storeId });
+  if (error) {
+    if (error.code === "42501") { panel.hidden = true; return; }
+    list.textContent = t("fulfillmentQueueError") + error.message;
+    return;
+  }
+  list.replaceChildren();
+  if (!data?.length) { list.textContent = t("fulfillmentQueueEmpty"); return; }
+  const statusLabels = {
+    pending: "fulfillmentTaskPending", picking: "fulfillmentTaskPicking",
+    picked: "fulfillmentTaskPicked", packing: "fulfillmentTaskPacking",
+    packed: "fulfillmentTaskPacked", ready_for_dispatch: "fulfillmentTaskReady"
+  };
+  const nextActions = {
+    pending: ["start_picking", "fulfillmentStartPicking"],
+    picking: ["confirm_picked", "fulfillmentConfirmPicked"],
+    picked: ["start_packing", "fulfillmentStartPacking"],
+    packing: ["confirm_packed", "fulfillmentConfirmPacked"],
+    packed: ["ready_for_dispatch", "fulfillmentReadyDispatch"]
+  };
+  data.forEach(task => {
+    const card = document.createElement("article");
+    card.className = "fulfillment-task-card";
+    const heading = document.createElement("h4");
+    heading.textContent = t("fulfillmentOrder") + " #" + task.order_id + " · " + task.order_status;
+    const product = document.createElement("p");
+    product.textContent = t("fulfillmentProduct") + ": " + task.product_name;
+    const qty = document.createElement("p");
+    qty.textContent = t("fulfillmentQuantity") + ": " + task.ordered_quantity;
+    const location = document.createElement("p");
+    location.textContent = t("fulfillmentLocation") + ": " + (task.location_name || "—");
+    const allocated = document.createElement("p");
+    allocated.textContent = t("fulfillmentAllocated") + ": " + task.allocated_quantity;
+    const outstanding = document.createElement("p");
+    outstanding.textContent = t("fulfillmentOutstanding") + ": " + task.outstanding_quantity;
+    const status = document.createElement("p");
+    status.textContent = t("fulfillmentStatus") + ": " + t(statusLabels[task.task_status] || "fulfillmentTaskPending");
+    card.append(heading, product, qty, location, allocated, outstanding, status);
+    if (task.allocation_id && task.outstanding_quantity > 0 && nextActions[task.task_status || "pending"]) {
+      const [action, label] = nextActions[task.task_status || "pending"];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "seller-button seller-button-primary";
+      button.textContent = t(label);
+      button.addEventListener("click", () => performSellerFulfillmentAction(task, action, button));
+      card.appendChild(button);
+    }
+    list.appendChild(card);
+  });
+}
+
+async function loadSellerStores() {
   const select = document.getElementById("seller-store-select");
   const message = document.getElementById("seller-store-message");
 
@@ -6504,22 +7802,24 @@ loadProducts();
     return;
   }
 
-  const { data: stores, error } = await supabaseClient
-    .from("stores")
-    .select("id, store_name, phone, location")
-    .eq("owner_id", userData.user.id)
-    .order("id", { ascending: true });
-
-  if (error) {
-    message.textContent = error.message;
+  const [{ data: ownedStores, error: ownerError }, { data: memberships, error: membershipError }] = await Promise.all([
+    supabaseClient.from("stores").select("id").eq("owner_id", userData.user.id),
+    supabaseClient.from("store_members").select("store_id").eq("user_id", userData.user.id).eq("status", "active")
+  ]);
+  if (ownerError || membershipError) {
+    message.textContent = (ownerError || membershipError).message;
     return;
   }
-
-  if (!stores || stores.length === 0) {
+  const storeIds=[...new Set([...(ownedStores||[]).map(x=>x.id),...(memberships||[]).map(x=>x.store_id)])];
+  if (!storeIds.length) {
     message.textContent = t("noStoreAvailable");
+    await loadSellerInvitations();
     return;
   }
-
+  const { data: stores, error } = await supabaseClient.from("stores")
+    .select("id, store_name, phone, location").in("id",storeIds).order("id",{ascending:true});
+  if(error){message.textContent=error.message;return;}
+  const previousStoreId=select.value;
   stores.forEach(store => {
     const option = document.createElement("option");
     option.value = store.id;
@@ -6528,130 +7828,339 @@ loadProducts();
   });
 
   message.textContent = "";
+  if(previousStoreId && storeIds.includes(previousStoreId)) select.value=previousStoreId;
+  await loadSellerInvitations();
+  await loadSellerTeam();
+  await loadSellerFulfillmentQueue();
 }
+
+async function loadSellerInvitations() {
+  const panel=document.getElementById("seller-invitations");
+  const list=document.getElementById("seller-invitation-list");
+  if(!panel||!list)return;
+  const {data:authData}=await supabaseClient.auth.getUser();
+  if(!authData?.user){panel.hidden=true;return;}
+  const {data,error}=await supabaseClient.from("store_members").select("id,store_id,role,status,invited_at")
+    .eq("user_id",authData.user.id).eq("status","invited").order("invited_at",{ascending:false});
+  if(error){panel.hidden=false;list.textContent=t("teamLoadError")+error.message;return;}
+  panel.hidden=!data?.length;list.replaceChildren();if(!data?.length)return;
+  const ids=[...new Set(data.map(x=>x.store_id))];
+  const {data:stores}=await supabaseClient.from("stores").select("id,store_name").in("id",ids);
+  const names=new Map((stores||[]).map(x=>[x.id,x.store_name]));
+  data.forEach(invite=>{
+    const row=document.createElement("div");row.className="team-member-row";
+    const info=document.createElement("span");info.textContent=(names.get(invite.store_id)||invite.store_id)+" · "+invite.role;
+    const accept=document.createElement("button");accept.type="button";accept.textContent=t("teamAccept");
+    accept.addEventListener("click",async()=>{
+      accept.disabled=true;
+      const {error:e}=await supabaseClient.rpc("accept_store_invitation",{p_store_id:invite.store_id});
+      if(e){document.getElementById("team-management-message").textContent=t("teamAcceptError")+e.message;accept.disabled=false;return;}
+      document.getElementById("team-management-message").textContent=t("teamAccepted");
+      await loadSellerInvitations();await loadSellerStores();
+    });
+    row.append(info,accept);list.appendChild(row);
+  });
+}
+
+async function loadSellerTeam() {
+  const panel=document.getElementById("seller-team-management"),list=document.getElementById("seller-team-list");
+  const storeId=document.getElementById("seller-store-select")?.value;
+  if(!panel||!list)return;
+  const {data:authData}=await supabaseClient.auth.getUser();
+  if(!authData?.user||!storeId){panel.hidden=true;return;}
+  const {data:store}=await supabaseClient.from("stores").select("id").eq("id",storeId).eq("owner_id",authData.user.id).maybeSingle();
+  if(!store){panel.hidden=true;return;}
+  panel.hidden=false;
+  const {data:members,error}=await supabaseClient.from("store_members")
+    .select("id,user_id,role,status,invited_at,accepted_at").eq("store_id",storeId).order("invited_at",{ascending:false});
+  list.replaceChildren();
+  if(error){list.textContent=t("teamLoadError")+error.message;return;}
+  if(!members?.length){list.textContent=t("teamNoMembers");return;}
+  members.forEach(member=>{
+    const row=document.createElement("div");row.className="team-member-row";
+    const info=document.createElement("span");
+    const state=member.status==="active"?t("teamActive"):member.status==="suspended"?t("teamSuspendedLabel"):t("teamPending");
+    info.textContent=member.user_id.slice(0,8)+"… · "+member.role+" · "+state;
+    const role=document.createElement("select");
+    [["warehouse_staff",t("roleWarehouse")],["inventory_manager",t("roleInventoryManager")],["auditor",t("roleAuditor")]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);});
+    role.value=member.role;
+    const save=document.createElement("button");save.type="button";save.textContent=t("teamSetRole");
+    save.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,"set_role",role.value));
+    const action=document.createElement("button");action.type="button";
+    const actionName=member.status==="suspended"?"reactivate":"suspend";
+    action.textContent=actionName==="reactivate"?t("teamReactivate"):t("teamSuspend");
+    action.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,actionName,null));
+    row.append(info,role,save,action);list.appendChild(row);
+  });
+}
+
+async function updateSellerTeamMember(storeId,memberId,action,role) {
+  const message=document.getElementById("team-management-message");
+  const {error}=await supabaseClient.rpc("seller_update_store_member",{p_store_id:storeId,p_member_id:memberId,p_action:action,p_role:role});
+  if(error){message.textContent=t("teamActionError")+error.message;return;}
+  message.textContent=action==="set_role"?t("teamRoleSaved"):action==="suspend"?t("teamSuspended"):t("teamReactivated");
+  await loadSellerTeam();
+}
+
+document.getElementById("team-invite-button")?.addEventListener("click",async()=>{
+  const emailInput=document.getElementById("team-invite-email"),role=document.getElementById("team-invite-role").value;
+  const storeId=document.getElementById("seller-store-select")?.value,message=document.getElementById("team-management-message");
+  const email=emailInput.value.trim();
+  if(!storeId||!email){message.textContent=t("selectStoreFirst");return;}
+  const button=document.getElementById("team-invite-button");button.disabled=true;
+  const {error}=await supabaseClient.rpc("seller_invite_store_member",{p_store_id:storeId,p_email:email,p_role:role});
+  button.disabled=false;
+  if(error){message.textContent=t("teamInviteError")+error.message;return;}
+  message.textContent=t("teamInviteSuccess");emailInput.value="";await loadSellerTeam();
+});
 // KHAN MARKET - SELLER WALLET
 async function loadSellerWallet() {
-  const storeSelect = document.getElementById("seller-store-select");
+  const storeId = document.getElementById("seller-store-select")?.value;
   const transactionsBox = document.getElementById("wallet-transactions");
-
-  if (!storeSelect || !transactionsBox) return;
-
-  const storeId = storeSelect.value;
-
+  const historyBox = document.getElementById("wallet-withdrawal-history");
   const available = document.getElementById("wallet-available-balance");
   const pending = document.getElementById("wallet-pending-balance");
   const earnings = document.getElementById("wallet-total-earnings");
   const commission = document.getElementById("wallet-commission");
+  const withdrawButton = document.getElementById("wallet-withdraw-button");
+  const withdrawalForm = document.getElementById("wallet-withdrawal-form");
+  const currencySelect = document.getElementById("wallet-withdraw-currency");
+  const status = document.getElementById("wallet-status-message");
 
-  if (available) available.textContent = "—";
-  if (pending) pending.textContent = "—";
-  if (earnings) earnings.textContent = "—";
-  if (commission) commission.textContent = "—";
+  if (!transactionsBox) return;
+  [available, pending, earnings, commission].forEach(el => {
+    if (el) el.textContent = "—";
+  });
+  if (withdrawButton) withdrawButton.disabled = true;
+  if (withdrawalForm) withdrawalForm.hidden = true;
 
   if (!storeId) {
     transactionsBox.textContent = t("walletSelectStore");
+    if (historyBox) historyBox.textContent = t("walletSelectStore");
     return;
   }
 
-  transactionsBox.textContent = t("walletLoading");
-
   try {
-    const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !userData.user) throw userError || new Error("Login required");
 
-    if (userError || !userData.user) {
-      transactionsBox.textContent = t("walletLoadError");
-      return;
-    }
+    const [balanceResult, summaryResult, transactionResult, requestResult] = await Promise.all([
+      supabaseClient.from("seller_wallet_withdrawable_balances")
+        .select("currency, ledger_balance, pending_withdrawals, withdrawable_balance")
+        .eq("store_id", storeId).order("currency"),
+      supabaseClient.from("seller_wallet_balances")
+        .select("currency, total_sales, total_commission")
+        .eq("store_id", storeId).order("currency"),
+      supabaseClient.from("wallet_transactions")
+        .select("id, transaction_type, amount, currency, description, created_at")
+        .eq("store_id", storeId).order("created_at", { ascending: false }).limit(50),
+      supabaseClient.from("withdrawal_requests")
+        .select("id, amount, currency, payment_method, status, requested_at, admin_note, payout_reference")
+        .eq("store_id", storeId).order("requested_at", { ascending: false }).limit(20)
+    ]);
 
-    const { data: transactions, error } = await supabaseClient
-      .from("wallet_transactions")
-      .select("*")
-      .eq("store_id", storeId)
-      .order("created_at", { ascending: false });
+    if (balanceResult.error) throw balanceResult.error;
+    if (summaryResult.error) throw summaryResult.error;
+    if (transactionResult.error) throw transactionResult.error;
+    if (requestResult.error) throw requestResult.error;
 
-    if (error) throw error;
-
-    if (!transactions || transactions.length === 0) {
-      transactionsBox.textContent = t("noWalletTransactions");
-      if (earnings) earnings.textContent = "TSh 0";
-      if (commission) commission.textContent = "TSh 0";
-      return;
-    }
-
-    let totalEarnings = 0;
-    let totalCommission = 0;
-
-    transactions.forEach(transaction => {
-      const amount = Number(transaction.amount) || 0;
-
-      if (transaction.transaction_type === "sale_credit") {
-        totalEarnings += amount;
-      }
-
-      if (transaction.transaction_type === "commission_debit") {
-        totalCommission += amount;
-      }
-    });
-
-    const formatMoney = amount =>
-      "TSh " + amount.toLocaleString("en-US");
-
-    if (earnings) earnings.textContent = formatMoney(totalEarnings);
-    if (commission) commission.textContent = formatMoney(totalCommission);
-
-    transactionsBox.replaceChildren();
-
-    const labels = {
-      sale_credit: "txSaleCredit",
-      commission_debit: "txCommissionDebit",
-      refund_debit: "txRefundDebit",
-      withdrawal_debit: "txWithdrawalDebit",
-      adjustment_credit: "txAdjustmentCredit",
-      adjustment_debit: "txAdjustmentDebit"
+    const balances = balanceResult.data || [];
+    const summaries = summaryResult.data || [];
+    const chosen = balances.find(row => row.currency === "TZS") || balances[0] || {
+      currency: "TZS", ledger_balance: 0, pending_withdrawals: 0, withdrawable_balance: 0
     };
-
-    transactions.slice(0, 50).forEach(transaction => {
-      const item = document.createElement("div");
-      item.className = "wallet-transaction-item";
-
-      const details = document.createElement("div");
-      details.className = "wallet-transaction-details";
-
-      const title = document.createElement("strong");
-      const key = labels[transaction.transaction_type];
-      title.textContent = key ? t(key) : transaction.transaction_type;
-
-      const date = document.createElement("small");
-      date.textContent = transaction.created_at
-        ? new Date(transaction.created_at).toLocaleString()
-        : "—";
-
-      details.append(title, date);
-
-      if (transaction.description) {
-        const description = document.createElement("p");
-        description.textContent = transaction.description;
-        details.appendChild(description);
-      }
-
-      const amount = document.createElement("strong");
-      const value = Number(transaction.amount) || 0;
-      const isDebit = transaction.transaction_type?.endsWith("_debit");
-
-      amount.className = "wallet-transaction-amount";
-      amount.textContent =
-        (isDebit ? "−" : "+") + formatMoney(value);
-
-      item.append(details, amount);
-      transactionsBox.appendChild(item);
+    const summary = summaries.find(row => row.currency === chosen.currency) || {};
+    const formatMoney = value => chosen.currency + " " + (Number(value) || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
     });
 
+    if (available) available.textContent = formatMoney(chosen.withdrawable_balance);
+    if (pending) pending.textContent = formatMoney(chosen.pending_withdrawals);
+    if (earnings) earnings.textContent = formatMoney(summary.total_sales);
+    if (commission) commission.textContent = formatMoney(summary.total_commission);
+
+    if (currencySelect) {
+      currencySelect.replaceChildren();
+      (balances.length ? balances : [chosen]).forEach(row => {
+        const option = document.createElement("option");
+        option.value = row.currency;
+        option.textContent = row.currency + " — available " +
+          Number(row.withdrawable_balance || 0).toLocaleString("en-US");
+        option.disabled = Number(row.withdrawable_balance) <= 0;
+        currencySelect.appendChild(option);
+      });
+    }
+    if (withdrawButton) {
+      withdrawButton.disabled = !balances.some(row => Number(row.withdrawable_balance) > 0);
+    }
+
+    const transactions = transactionResult.data || [];
+    transactionsBox.replaceChildren();
+    if (!transactions.length) {
+      transactionsBox.textContent = t("noWalletTransactions");
+    } else {
+      const labels = {
+        sale_credit: "txSaleCredit",
+        commission_debit: "txCommissionDebit",
+        refund_debit: "txRefundDebit",
+        withdrawal_debit: "txWithdrawalDebit",
+        adjustment_credit: "txAdjustmentCredit",
+        adjustment_debit: "txAdjustmentDebit"
+      };
+      transactions.forEach(tx => {
+        const row = document.createElement("div");
+        row.className = "wallet-transaction-item";
+        const details = document.createElement("div");
+        details.className = "wallet-transaction-details";
+        const title = document.createElement("strong");
+        title.textContent = labels[tx.transaction_type] ? t(labels[tx.transaction_type]) : tx.transaction_type;
+        const date = document.createElement("small");
+        date.textContent = tx.created_at ? new Date(tx.created_at).toLocaleString() : "—";
+        details.append(title, date);
+        if (tx.description) {
+          const desc = document.createElement("small");
+          desc.textContent = tx.description;
+          details.appendChild(desc);
+        }
+        const amount = document.createElement("strong");
+        const debit = String(tx.transaction_type || "").endsWith("_debit");
+        amount.textContent = (debit ? "−" : "+") + tx.currency + " " +
+          Number(tx.amount || 0).toLocaleString("en-US");
+        row.append(details, amount);
+        transactionsBox.appendChild(row);
+      });
+    }
+
+    if (historyBox) {
+      historyBox.replaceChildren();
+      const requests = requestResult.data || [];
+      if (!requests.length) {
+        historyBox.textContent = t("walletNoWithdrawalRequests");
+      } else {
+        requests.forEach(request => {
+          const row = document.createElement("div");
+          row.className = "wallet-transaction-item";
+          const details = document.createElement("div");
+          details.className = "wallet-transaction-details";
+          const title = document.createElement("strong");
+          const requestStatusKey = "walletStatus" + String(request.status || "").charAt(0).toUpperCase() + String(request.status || "").slice(1).toLowerCase();
+          title.textContent = request.currency + " " +
+            Number(request.amount).toLocaleString("en-US") + " · " + t(requestStatusKey);
+          const date = document.createElement("small");
+          date.textContent = request.requested_at
+            ? new Date(request.requested_at).toLocaleString() : "—";
+          details.append(title, date);
+          if (request.admin_note) {
+            const note = document.createElement("small");
+            note.textContent = t("walletAdminNotePrefix") + request.admin_note;
+            details.appendChild(note);
+          }
+          if (request.payout_reference) {
+            const reference = document.createElement("small");
+            reference.textContent = t("walletPayoutReferencePrefix") + request.payout_reference;
+            details.appendChild(reference);
+          }
+          row.appendChild(details);
+          historyBox.appendChild(row);
+        });
+      }
+    }
+    if (status) status.textContent = t("walletLedgerStatus");
   } catch (error) {
     console.error("Seller Wallet Error:", error);
     transactionsBox.textContent = t("walletLoadError");
+    if (historyBox) historyBox.textContent = t("walletLoadError");
+    if (status) status.textContent = t("walletLoadFailureStatus");
   }
-}  
+}
+
+const sellerWithdrawalRequestStorageKey = "khan_market_withdrawal_request_key_v1";
+let sellerWithdrawalRequestKey = null;
+let sellerWithdrawalRequestSignature = null;
+try {
+  sellerWithdrawalRequestKey = sessionStorage.getItem(sellerWithdrawalRequestStorageKey) || null;
+} catch (storageError) {
+  sellerWithdrawalRequestKey = null;
+}
+
+document.getElementById("wallet-withdraw-button")?.addEventListener("click", () => {
+  const form = document.getElementById("wallet-withdrawal-form");
+  if (form) form.hidden = false;
+});
+document.getElementById("wallet-withdraw-cancel")?.addEventListener("click", () => {
+  const form = document.getElementById("wallet-withdrawal-form");
+  if (form) form.hidden = true;
+});
+document.getElementById("wallet-withdraw-submit")?.addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const amount = Number(document.getElementById("wallet-withdraw-amount")?.value);
+  const currency = document.getElementById("wallet-withdraw-currency")?.value || "TZS";
+  const method = document.getElementById("wallet-withdraw-method")?.value;
+  const account = document.getElementById("wallet-withdraw-account")?.value.trim();
+  const status = document.getElementById("wallet-status-message");
+  const button = document.getElementById("wallet-withdraw-submit");
+
+  if (!storeId || !Number.isFinite(amount) || amount <= 0 || !method || !account) {
+    if (status) status.textContent = t("walletWithdrawalValidation");
+    return;
+  }
+  const signature = JSON.stringify({ storeId, amount, currency, method, account });
+  if (!sellerWithdrawalRequestKey ||
+      (sellerWithdrawalRequestSignature !== null && signature !== sellerWithdrawalRequestSignature)) {
+    sellerWithdrawalRequestKey = crypto.randomUUID();
+    try {
+      sessionStorage.setItem(sellerWithdrawalRequestStorageKey, sellerWithdrawalRequestKey);
+    } catch (storageError) {
+      // The in-memory request key still protects retries until this page is closed.
+    }
+  }
+  sellerWithdrawalRequestSignature = signature;
+
+  const wasDisabled = button.disabled;
+  let walletRefreshed = false;
+  button.disabled = true;
+  if (status) status.textContent = t("walletWithdrawalSubmitting");
+  try {
+    const { data, error } = await supabaseClient.rpc("request_seller_withdrawal", {
+      p_store_id: storeId,
+      p_amount: amount,
+      p_currency: currency,
+      p_payment_method: method,
+      p_account_reference: account,
+      p_request_key: sellerWithdrawalRequestKey
+    });
+    if (error) throw error;
+    if (data?.success !== true) throw new Error("Ombi halikuthibitishwa.");
+    sellerWithdrawalRequestKey = null;
+    sellerWithdrawalRequestSignature = null;
+    try {
+      sessionStorage.removeItem(sellerWithdrawalRequestStorageKey);
+    } catch (storageError) {}
+    document.getElementById("wallet-withdraw-amount").value = "";
+    document.getElementById("wallet-withdraw-account").value = "";
+    document.getElementById("wallet-withdrawal-form").hidden = true;
+    if (status) status.textContent = data.already_submitted
+      ? t("walletWithdrawalAlreadySubmitted")
+      : t("walletWithdrawalSuccess");
+    await loadSellerWallet();
+    walletRefreshed = true;
+  } catch (error) {
+    console.error("Withdrawal request error:", error);
+    if (String(error.message || "").includes("Request key already used for another request")) {
+      sellerWithdrawalRequestKey = null;
+      sellerWithdrawalRequestSignature = null;
+      try {
+        sessionStorage.removeItem(sellerWithdrawalRequestStorageKey);
+      } catch (storageError) {}
+      if (status) status.textContent = t("walletWithdrawalKeyConflict");
+    } else if (status) {
+      status.textContent = t("walletWithdrawalFailure") + (error.message || "Error");
+    }
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function loadSellerProfile() {
   const message = document.getElementById("seller-profile-message");
   const nameInput = document.getElementById("profile-full-name");
@@ -6706,6 +8215,9 @@ document.getElementById("seller-store-select").addEventListener("change", async 
 loadSellerTransferForm();
 
 loadSellerWallet();
+  loadSellerTeam();
+  loadSellerOrders();
+  loadSellerFulfillmentQueue();
   const editCard = document.getElementById("edit-store-card");
   const message = document.getElementById("edit-store-message");
 
@@ -6858,28 +8370,39 @@ document.getElementById("register-store").addEventListener("click", async () => 
 
  message.textContent = t("registeringStore"); 
 
-  const { error } = await supabaseClient
+  const { data: newStore, error } = await supabaseClient
     .from("stores")
     .insert({
       owner_id: userData.user.id,
       store_name: storeName,
       phone: phone,
       location: location
-    });
+    })
+    .select("id")
+    .single();
 
-  if (error) {
-    message.textContent = t("storeError") + error.message;
+  if (error || !newStore) {
+    message.textContent = t("storeError") + (error?.message || "");
     return;
   }
 
-message.textContent = t("storeSuccess");
+  message.textContent = t("storeSuccess");
+  document.getElementById("store-name").value = "";
+  document.getElementById("store-phone").value = "";
+  document.getElementById("store-location").value = "";
+  await loadSellerStores();
+  const storeSelect = document.getElementById("seller-store-select");
+  storeSelect.value = newStore.id;
+  storeSelect.dispatchEvent(new Event("change"));
 });
 
 document.getElementById("add-product").addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select").value;
   const name = document.getElementById("product-name").value.trim();
   const price = Number(document.getElementById("product-price").value);
   const description = document.getElementById("product-description").value.trim();
   const stockInput = document.getElementById("product-stock").value.trim();
+  const lowStockThreshold = Number(document.getElementById("product-low-stock-threshold").value);
 
 const stock = stockInput === ""
   ? null
@@ -6890,8 +8413,11 @@ const stock = stockInput === ""
 );
   const message = document.getElementById("product-message");
 if (
+  !storeId ||
   !name ||
   !category ||
+  !Number.isSafeInteger(lowStockThreshold) ||
+  lowStockThreshold < 0 ||
   !Number.isFinite(price) ||
   price <= 0 ||
   (
@@ -6915,23 +8441,33 @@ if (
     return;
 }
   
+  const imageFiles = Array.from(document.getElementById("product-images").files);
+  if (
+    imageFiles.length > 6 ||
+    imageFiles.some(file =>
+      !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+      file.size > 5 * 1024 * 1024
+    )
+  ) {
+    message.textContent = "Chagua picha 6 au chini (JPG, PNG, WebP), kila moja isizidi 5 MB.";
+    return;
+  }
+
   message.textContent = t("savingProduct");
 
-  const { data: stores, error: storeError } = await supabaseClient
-  .from("stores")
-  .select("id")
-  .eq("owner_id", userData.user.id)
-  .limit(1);
+  const { data: store, error: storeError } = await supabaseClient
+    .from("stores")
+    .select("id")
+    .eq("id", storeId)
+    .eq("owner_id", userData.user.id)
+    .maybeSingle();
 
-if (storeError || !stores || stores.length === 0) {
+if (storeError || !store) {
   message.textContent =
-  t("storeNotFound") +
-  (storeError?.message || t("noStoreAvailable"));
+    t("storeNotFound") + (storeError?.message || t("noStoreAvailable"));
   console.error("STORE ERROR:", storeError);
   return;
 }
-
-const store = stores[0];
 
   const { data: product, error: productError } = await supabaseClient
   .from("products")
@@ -6941,6 +8477,7 @@ const store = stores[0];
   discount_percentage: discount,
   Dicription: description,
   category: category,
+  low_stock_threshold: lowStockThreshold,
   image_url: null,
   store_id: store.id
 })
@@ -6955,10 +8492,9 @@ if (productError) {
 
  if (stock !== null) {
   const { error: stockError } = await supabaseClient.rpc(
-    "seller_adjust_product_stock",
+    "seller_initialize_product_stock",
     {
       p_product_id: product.id,
-      p_adjustment_type: "set",
       p_quantity: stock,
       p_request_id: crypto.randomUUID()
     }
@@ -6971,10 +8507,6 @@ if (productError) {
     return;
   }
 } 
-const imageFiles = Array.from(
-  document.getElementById("product-images").files
-);
-
 const savedImages = [];
 
 for (const file of imageFiles) {
@@ -7029,10 +8561,12 @@ if (savedImages.length > 0) {
   document.getElementById("product-discount").value = "0";
   document.getElementById("product-description").value = "";
   document.getElementById("product-stock").value = "";
+  document.getElementById("product-low-stock-threshold").value = "5";
   document.getElementById("product-category").value = "";
   document.getElementById("product-images").value = "";
 
   await loadProducts();
+  await loadSellerProducts();
 });
   document.getElementById("save-seller-profile").addEventListener("click", async () => {
   const message = document.getElementById("seller-profile-message");
@@ -8523,7 +10057,9 @@ document.getElementById("seller-toggle").addEventListener("click", async () => {
   sellerToggle.textContent = t("closeSeller");
 await loadSellerProfile();
 await loadSellerProducts();
+await loadSellerArchivedProducts();
 await loadSellerOrders();
+await loadSellerFulfillmentQueue();
 await loadSellerSalesDashboard();
 await loadSellerAdvancedAnalytics();
 await loadSellerReports();
@@ -8584,9 +10120,8 @@ function openStockAdjustment(productId) {
 stockAdjustmentRequestId = null;
 stockAdjustmentRequestSignature = null;
 stockAdjustmentInFlight = false;
- const currentStock = product.stock === null
-  ? null
-  : Number(product.stock); 
+ const currentBalance = getProductInventoryBalance(product);
+const currentStock = currentBalance ? currentBalance.onHand : null; 
 document.removeEventListener(
   "keydown",
   handleStockAdjustmentEscape

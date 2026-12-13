@@ -1,0 +1,287 @@
+name: Seller Dashboard Static Checks
+
+on:
+  push:
+    branches:
+      - feature/seller-dashboard-completion
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract and syntax-check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import re
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          out = Path("/tmp/khan-inline-scripts")
+          out.mkdir(parents=True, exist_ok=True)
+
+          blocks = list(re.finditer(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", source, re.I))
+          written = 0
+          for match in blocks:
+              attrs, body = match.group(1), match.group(2)
+              script_type = re.search(r"""\btype\s*=\s*["']([^"']+)["']""", attrs, re.I)
+              kind = script_type.group(1).lower() if script_type else "text/javascript"
+              if kind in ("application/ld+json", "application/json", "importmap"):
+                  continue
+              if not body.strip():
+                  continue
+              suffix = ".mjs" if kind == "module" else ".js"
+              (out / f"inline-{written:02d}{suffix}").write_text(body, encoding="utf-8")
+              written += 1
+
+          if written == 0:
+              raise SystemExit("No inline JavaScript blocks found")
+
+          class IdChecker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.seen = set()
+                  self.duplicates = set()
+
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  value = values.get("id")
+                  if value:
+                      if value in self.seen:
+                          self.duplicates.add(value)
+                      self.seen.add(value)
+
+          checker = IdChecker()
+          checker.feed(source)
+          if checker.duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(sorted(checker.duplicates)))
+
+          print(f"Extracted {written} inline JavaScript block(s); no duplicate HTML IDs.")
+          PY
+          find /tmp/khan-inline-scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
+
+
+      - name: Validate seller team management and invitation security wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213071023_store_member_management.sql")
+          required_html = [
+              "seller_invite_store_member",
+              "seller_update_store_member",
+              "accept_store_invitation",
+              'id="seller-team-management"',
+              'id="seller-invitations"',
+              'id="team-invite-button"',
+              "loadSellerInvitations",
+              "loadSellerTeam",
+              "warehouse_staff",
+              "inventory_manager",
+              "auditor",
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Missing team management wiring: " + ", ".join(missing))
+          team_keys = (
+              "teamManagementTitle", "teamManagementIntro", "teamInviteEmail",
+              "teamInviteButton", "teamMembersTitle", "teamInvitationsTitle",
+              "teamInviteSuccess", "teamInviteError", "teamAccept", "teamAcceptError",
+              "teamSetRole", "teamSuspend", "teamReactivate", "teamPrivacyNote",
+          )
+          for key in team_keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          if not migration.exists():
+              raise SystemExit("Applied team-management migration is missing from repository")
+          sql = migration.read_text(encoding="utf-8")
+          for required in (
+              "auth.uid()", "s.owner_id = v_actor",
+              "revoke all on function public.seller_invite_store_member",
+              "revoke all on function public.seller_update_store_member",
+              "revoke all on function public.accept_store_invitation",
+              "grant execute on function public.seller_invite_store_member",
+              "grant execute on function public.seller_update_store_member",
+              "grant execute on function public.accept_store_invitation",
+          ):
+              if required not in sql:
+                  raise SystemExit("Missing team RPC security guard: " + required)
+          print("Team UI, four-language translations, applied migration and RPC authorization guardrails found.")
+          PY
+
+      - name: Validate privacy-safe warehouse fulfillment queue
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration_path = Path("supabase/migrations/20261213071449_seller_fulfillment_least_privilege.sql")
+          required_ui = (
+              'id="seller-fulfillment-panel"',
+              'id="seller-fulfillment-queue"',
+              "seller_get_fulfillment_queue",
+              "loadSellerFulfillmentQueue",
+              "fulfillmentQueueTitle",
+              "fulfillmentQueueIntro",
+          )
+          missing = [item for item in required_ui if item not in html]
+          if missing:
+              raise SystemExit("Missing warehouse fulfillment UI wiring: " + ", ".join(missing))
+          translation_keys = (
+              "fulfillmentQueueTitle", "fulfillmentQueueIntro", "fulfillmentQueueLoading",
+              "fulfillmentQueueEmpty", "fulfillmentQueueError", "fulfillmentOrder",
+              "fulfillmentProduct", "fulfillmentQuantity", "fulfillmentLocation",
+              "fulfillmentAllocated", "fulfillmentOutstanding",
+          )
+          for key in translation_keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          if not migration_path.exists():
+              raise SystemExit("Fulfillment least-privilege migration is missing")
+          sql = migration_path.read_text(encoding="utf-8")
+          required_sql = (
+              "orders.fulfillment_view",
+              "'warehouse_staff'",
+              "private.store_has_permission(p_store_id, 'orders.fulfillment_view')",
+              "security definer",
+              'set search_path = \'\'',
+              "revoke all on function public.seller_get_fulfillment_queue(uuid) from public, anon",
+              "grant execute on function public.seller_get_fulfillment_queue(uuid) to authenticated",
+              "product_name_snapshot",
+              "allocated_quantity",
+              "fulfilled_quantity",
+          )
+          missing_sql = [item for item in required_sql if item not in sql]
+          if missing_sql:
+              raise SystemExit("Missing fulfillment authorization/data safeguards: " + ", ".join(missing_sql))
+          forbidden = ("customer_name", "customer_phone", "delivery_address", "customer_id", "total_amount", "payment_id", "payment_status", "payment_reference")
+          leaked = [field for field in forbidden if field in sql]
+          if leaked:
+              raise SystemExit("Customer/payment data must not appear in fulfillment RPC: " + ", ".join(leaked))
+          print("Warehouse fulfillment UI, four-language labels, permission guard and non-PII projection validated.")
+          PY
+
+      - name: Validate warehouse picking and packing workflow
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213072058_seller_fulfillment_picking_packing_workflow.sql")
+          queue_migration = Path("supabase/migrations/20261213072158_seller_fulfillment_work_queue.sql")
+          required_ui = ("seller_get_fulfillment_work", "seller_update_fulfillment_task",
+                         "fulfillmentStartPicking", "fulfillmentConfirmPicked",
+                         "fulfillmentStartPacking", "fulfillmentConfirmPacked",
+                         "fulfillmentReadyDispatch", "orderFulfillmentNotReady", "crypto.randomUUID()")
+          missing = [item for item in required_ui if item not in html]
+          if missing:
+              raise SystemExit("Missing picking/packing UI: " + ", ".join(missing))
+          for key in ("fulfillmentStartPicking", "fulfillmentConfirmPicked",
+                      "fulfillmentStartPacking", "fulfillmentConfirmPacked", "fulfillmentReadyDispatch"):
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"{key} must be translated in all four languages")
+          if not migration.exists() or not queue_migration.exists():
+              raise SystemExit("Applied picking/packing migration files are missing")
+          sql = migration.read_text(encoding="utf-8")
+          for guard in ("private.store_has_permission", "orders.fulfillment_process",
+                        "PICKED_QUANTITY_MUST_MATCH_RESERVED_OUTSTANDING_QUANTITY",
+                        "ready_for_dispatch", "order_fulfillment_task_events"):
+              if guard not in sql:
+                  raise SystemExit("Missing fulfillment workflow guard: " + guard)
+          if "update public.inventory_balances" in sql.lower():
+              raise SystemExit("Picking/packing must not deduct inventory a second time")
+          queue_sql = queue_migration.read_text(encoding="utf-8")
+          for guard in ("orders.fulfillment_view", "private.store_has_permission",
+                        "customer_phone", "delivery_address"):
+              if guard in queue_sql and guard in ("customer_phone", "delivery_address"):
+                  raise SystemExit("Fulfillment queue must not expose buyer PII")
+          if html.count("orderFulfillmentNotReady:") != 4:
+              raise SystemExit("Order completion readiness message must be translated in all four languages")
+          if "if (button) button.disabled = true;" not in html:
+              raise SystemExit("Fulfillment action must disable its button while saving")
+          print("Picking/packing workflow, role checks, idempotency key and four-language UI validated.")
+          PY
+
+      - name: Validate dispatch readiness gate and legacy completion lockout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          migration = Path("supabase/migrations/20261213073103_enforce_fulfillment_ready_before_completion.sql")
+          if not migration.exists():
+              raise SystemExit("Dispatch readiness migration is missing")
+          sql = migration.read_text(encoding="utf-8")
+          for guard in ("ORDER_FULFILLMENT_NOT_READY_FOR_DISPATCH",
+                        "ready_for_dispatch", "ORDER_COMPLETION_REQUIRES_FULFILLMENT_RPC",
+                        "seller_complete_order_with_inventory_fulfillment",
+                        "seller_update_order_status", "seller_update_fulfillment_task"):
+              if guard not in sql:
+                  raise SystemExit("Missing dispatch/completion guard: " + guard)
+          if "update public.inventory_balances" not in sql.lower():
+              raise SystemExit("Expected single inventory deduction in fulfillment RPC")
+          print("Dispatch readiness gate, legacy bypass lockout and inventory fulfillment path validated.")
+          PY
+
+      - name: Confirm checkout and fulfillment readiness guardrails exist
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "create_market_orders_with_inventory",
+              "khan_checkout_request_id",
+              "seller-fulfillment-readiness-warning",
+              "locationFulfillmentRequired",
+              "sellerWithdrawalRequestStorageKey",
+              "walletWithdrawalKeyConflict",
+              "walletLedgerStatus",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required seller-dashboard guardrails: " + ", ".join(missing))
+          wallet_translation_keys = (
+              "walletWithdrawalKeyConflict", "walletLedgerStatus", "walletNoWithdrawalRequests",
+              "walletWithdrawalFormTitle", "walletCurrency", "walletAmount",
+              "walletPaymentMethod", "walletMobileMoney", "walletBankTransfer", "walletAccountReference", "walletSubmitRequest",
+              "walletCancelRequest", "walletWithdrawalHistory", "walletWithdrawalIntroStatus",
+          )
+          for key in wallet_translation_keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} translation in all four languages")
+          for key in wallet_translation_keys:
+              if f'data-i18n="{key}"' not in html and key not in ("walletWithdrawalKeyConflict", "walletLedgerStatus"):
+                  raise SystemExit(f"Missing translated wallet markup binding: {key}")
+          order_lifecycle_guardrails = (
+              "seller_reserve_order_inventory",
+              "seller_reject_order_with_stock_release",
+              "seller_complete_order_with_inventory_fulfillment",
+              'if (!["accepted", "rejected", "completed"].includes(newStatus))',
+          )
+          missing_order_guards = [item for item in order_lifecycle_guardrails if item not in html]
+          if missing_order_guards:
+              raise SystemExit("Missing protected order lifecycle wiring: " + ", ".join(missing_order_guards))
+
+          escaped_order_fields = (
+              "analyticsEscape(order.customer_name)",
+              "analyticsEscape(order.customer_phone)",
+              "analyticsEscape(order.delivery_address)",
+              "analyticsEscape(item.product_name)",
+          )
+          missing_escaped_fields = [item for item in escaped_order_fields if item not in html]
+          if missing_escaped_fields:
+              raise SystemExit("Unescaped seller order display fields: " + ", ".join(missing_escaped_fields))
+
+          print("Checkout, fulfillment, wallet translations, protected order lifecycle and order-output escaping guardrails found.")
+          PY
