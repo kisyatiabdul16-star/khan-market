@@ -7690,7 +7690,6 @@ async function loadSellerTeam() {
     const action=document.createElement("button");action.type="button";
     const actionName=member.status==="suspended"?"reactivate":"suspend";
     action.textContent=actionName==="reactivate"?t("teamReactivate"):t("teamSuspend");
-    action.disabled=member.status==="invited";
     action.addEventListener("click",()=>updateSellerTeamMember(storeId,member.id,actionName,null));
     row.append(info,role,save,action);list.appendChild(row);
   });
