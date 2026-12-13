@@ -92,8 +92,17 @@ jobs:
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing required seller-dashboard guardrails: " + ", ".join(missing))
-          for key in ("walletWithdrawalKeyConflict", "walletLedgerStatus", "walletNoWithdrawalRequests"):
+          wallet_translation_keys = (
+              "walletWithdrawalKeyConflict", "walletLedgerStatus", "walletNoWithdrawalRequests",
+              "walletWithdrawalFormTitle", "walletCurrency", "walletAmount",
+              "walletPaymentMethod", "walletAccountReference", "walletSubmitRequest",
+              "walletCancelRequest", "walletWithdrawalHistory", "walletWithdrawalIntroStatus",
+          )
+          for key in wallet_translation_keys:
               if html.count(key + ":") != 4:
                   raise SystemExit(f"Expected {key} translation in all four languages")
+          for key in wallet_translation_keys:
+              if f'data-i18n="{key}"' not in html and key not in ("walletCurrency", "walletAmount", "walletPaymentMethod", "walletAccountReference", "walletSubmitRequest", "walletCancelRequest"):
+                  raise SystemExit(f"Missing translated wallet markup binding: {key}")
           print("Checkout, fulfillment and four-language wallet guardrails found.")
           PY
