@@ -7017,10 +7017,13 @@ async function loadSellerWallet() {
         option.value = row.currency;
         option.textContent = row.currency + " — available " +
           Number(row.withdrawable_balance || 0).toLocaleString("en-US");
+        option.disabled = Number(row.withdrawable_balance) <= 0;
         currencySelect.appendChild(option);
       });
     }
-    if (withdrawButton) withdrawButton.disabled = Number(chosen.withdrawable_balance) <= 0;
+    if (withdrawButton) {
+      withdrawButton.disabled = !balances.some(row => Number(row.withdrawable_balance) > 0);
+    }
 
     const transactions = transactionResult.data || [];
     transactionsBox.replaceChildren();
