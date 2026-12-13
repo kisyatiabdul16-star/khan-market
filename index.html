@@ -2356,38 +2356,19 @@ function renderSellerLocationFulfillment() {
         : t("locationFulfillmentDisabled");
     });
 
-    const priorityLabel = document.createElement("label");
-    priorityLabel.textContent = t("locationPriority") + ": ";
-    const priorityInput = document.createElement("input");
-    priorityInput.type = "number";
-    priorityInput.min = "1";
-    priorityInput.max = "10000";
-    priorityInput.step = "1";
-    priorityInput.inputMode = "numeric";
-    priorityInput.value = String(location.fulfillment_priority ?? 100);
-    priorityInput.setAttribute("aria-label", t("locationPriority") + " " + (location.location_name || ""));
-    priorityInput.style.cssText = "width:76px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;";
-    priorityLabel.appendChild(priorityInput);
-    controls.append(enabledLabel, priorityLabel);
+    controls.append(enabledLabel);
     details.append(name, status, controls);
 
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = t("locationSaveFulfillmentSettings");
     button.addEventListener("click", async () => {
-      const nextPriority = Number(priorityInput.value);
-      if (!Number.isSafeInteger(nextPriority) || nextPriority < 1 || nextPriority > 10000) {
-        priorityInput.setCustomValidity(t("stockAdjustInvalid"));
-        priorityInput.reportValidity();
-        return;
-      }
-      priorityInput.setCustomValidity("");
       button.disabled = true;
       try {
         const { data, error } = await supabaseClient.rpc("seller_set_location_fulfillment", {
           p_location_id: location.id,
           p_enabled: enabledInput.checked,
-          p_priority: nextPriority
+          p_priority: Number(location.fulfillment_priority ?? 100)
         });
         if (error) throw error;
         const result = Array.isArray(data) ? data[0] : data;
