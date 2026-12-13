@@ -4561,6 +4561,8 @@ walletWithdrawalFormTitle: "Omba malipo ya salio",
 walletCurrency: "Sarafu",
 walletAmount: "Kiasi",
 walletPaymentMethod: "Njia ya malipo",
+walletMobileMoney: "Pesa kwa simu",
+walletBankTransfer: "Uhamisho wa benki",
 walletAccountReference: "Namba ya simu au akaunti ya benki",
 walletSubmitRequest: "Tuma ombi",
 walletCancelRequest: "Ghairi",
@@ -5018,6 +5020,8 @@ walletWithdrawalFormTitle: "Request a balance payout",
 walletCurrency: "Currency",
 walletAmount: "Amount",
 walletPaymentMethod: "Payment method",
+walletMobileMoney: "Mobile money",
+walletBankTransfer: "Bank transfer",
 walletAccountReference: "Mobile number or bank account",
 walletSubmitRequest: "Submit request",
 walletCancelRequest: "Cancel",
@@ -5473,6 +5477,8 @@ walletWithdrawalFormTitle: "Demander le versement du solde",
 walletCurrency: "Devise",
 walletAmount: "Montant",
 walletPaymentMethod: "Mode de paiement",
+walletMobileMoney: "Paiement mobile",
+walletBankTransfer: "Virement bancaire",
 walletAccountReference: "Numéro mobile ou compte bancaire",
 walletSubmitRequest: "Envoyer la demande",
 walletCancelRequest: "Annuler",
@@ -5928,6 +5934,8 @@ walletWithdrawalFormTitle: "طلب صرف الرصيد",
 walletCurrency: "العملة",
 walletAmount: "المبلغ",
 walletPaymentMethod: "طريقة الدفع",
+walletMobileMoney: "أموال الهاتف المحمول",
+walletBankTransfer: "تحويل مصرفي",
 walletAccountReference: "رقم الهاتف أو الحساب البنكي",
 walletSubmitRequest: "إرسال الطلب",
 walletCancelRequest: "إلغاء",
@@ -6898,8 +6906,8 @@ loadProducts();
     <input id="wallet-withdraw-amount" type="number" min="1" step="0.01" inputmode="decimal">
     <label for="wallet-withdraw-method" data-i18n="walletPaymentMethod">Njia ya malipo</label>
     <select id="wallet-withdraw-method">
-      <option value="mobile_money">Mobile money</option>
-      <option value="bank_transfer">Bank transfer</option>
+      <option value="mobile_money" data-i18n="walletMobileMoney">Pesa kwa simu</option>
+      <option value="bank_transfer" data-i18n="walletBankTransfer">Uhamisho wa benki</option>
     </select>
     <label for="wallet-withdraw-account" data-i18n="walletAccountReference">Namba ya simu au akaunti ya benki</label>
     <input id="wallet-withdraw-account" type="text" maxlength="120" autocomplete="off">
