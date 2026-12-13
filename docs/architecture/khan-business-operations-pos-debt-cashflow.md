@@ -223,3 +223,86 @@ Before implementation:
 6. Build one rollback-tested vertical slice before enabling production writes.
 
 **Recommended first slice:** store customer → cash POS sale → inventory engine stock consumption → cash drawer event → customer receipt. Then add credit and repayment as a separate slice.
+
+
+---
+
+## 17. Live inventory contract review — 2026-12-13
+
+This section records a live-schema review performed before POS implementation.
+
+### 17.1 Existing commands are marketplace-specific
+
+The live database currently exposes these relevant inventory commands:
+
+- `seller_reserve_order_inventory(p_order_id, p_request_id)`
+- `seller_complete_order_with_inventory_fulfillment(p_order_id, p_request_id)`
+- `seller_update_fulfillment_task(p_allocation_id, p_action, p_request_id, p_confirmed_quantity)`
+
+The reservation command reads `public.orders` and `public.order_items`, requires `orders.manage`, and creates rows in `public.order_item_inventory_allocations`. The allocation table has mandatory foreign keys to marketplace `orders` and `order_items`.
+
+The completion command requires an accepted marketplace order and all outstanding allocations to have `ready_for_dispatch` fulfillment tasks. It consumes reserved stock and completes the marketplace order.
+
+**Decision:** these commands are not POS APIs. A POS sale must never create a synthetic marketplace order to reuse them. Marketplace and POS sale lifecycles remain separate.
+
+### 17.2 Shared inventory source of truth
+
+The POS command must consume the same authoritative records:
+
+- `public.inventory_balances` — current on-hand, reserved, blocked and available units.
+- `public.inventory_movements` — append-only movement ledger with before/after snapshots and request idempotency.
+- Existing inventory alert recalculation triggers/queue.
+
+A POS sale completion command is the only POS write path to those records. Browser code must not write inventory balances, inventory movements or legacy `products.stock`.
+
+### 17.3 Recommended first-slice transaction
+
+For a simple counter sale, use one explicit selling location per open cash session. This avoids ambiguous branch/drawer-to-stock attribution in the first slice; multi-location allocation can follow later.
+
+Within one database transaction, the completion command should:
+
+1. Lock the draft sale and open cash session; verify store, location and cashier assignment.
+2. Acquire a deterministic store/request idempotency lock and compare the canonical request payload.
+3. Validate every line's product belongs to the same store, is active, and matches the sale currency and permitted price/discount policy.
+4. Lock the required `inventory_balances` rows in deterministic `product_id, location_id` order.
+5. Check `available_units` and consume only available on-hand units. Never consume reserved or blocked stock.
+6. Update balance snapshots and append one source-linked movement per product/location. Prefer a semantically explicit `sale` movement type after reviewing the movement-type constraint and downstream consumers.
+7. Record a cash tender and immutable cash-session event linked to the sale, actor and session.
+8. Mark the sale completed and assign its stable receipt number.
+9. Return the canonical receipt payload. A replay with the same key and payload returns the original result; key reuse with a different payload is rejected.
+
+Any validation or stock failure must roll back every sale, inventory, tender and cash-event write. A draft does not reserve stock in this first slice; stock is revalidated and consumed atomically at completion. This avoids stale draft reservations and expiry/release complexity. If future requirements demand reservation, add explicit expiry, cancellation and release events.
+
+### 17.4 Customer identity and privacy
+
+- Anonymous walk-in sale must be supported; a customer record is optional for cash checkout.
+- A store customer is a store-scoped relationship, not a global Khan identity.
+- A phone number is contact information, not proof of identity and not a unique cross-store identity.
+- Separate service-contact consent from marketing consent; record purpose, actor, timestamp, channel and withdrawal.
+- Do not collect a customer's phone number just to print a receipt. Provide a paper/onscreen receipt by default; digital delivery is opt-in.
+- Customer PII must be unavailable to warehouse roles and minimized for cashier/auditor reads.
+- Define retention, export and deletion/anonymization policy before enabling customer debt history.
+
+### 17.5 Roles and permission catalogue
+
+The live permission catalogue currently contains inventory and marketplace order permissions, but no `sales.*`, `cash_session.*` or POS-specific permissions. Existing store membership roles are not yet a full business-operations role model.
+
+Before implementation, define the smallest role/permission extension without silently granting sales access to warehouse staff or auditors. Candidate permissions include:
+
+- `sales.view`, `sales.create`, `sales.complete`, `sales.void`
+- `cash_session.view`, `cash_session.open`, `cash_session.close`, `cash_session.reconcile`
+- `customer.view`, `customer.manage`
+
+Owner retains store authority; cashier is restricted to assigned location/session; inventory manager may view stock but should not automatically gain customer PII; warehouse staff remain outside POS sales and customer records; auditor is read-only with minimized personal data. Manager and accountant roles require an explicit role-catalogue migration and permission mapping before they are offered in UI.
+
+### 17.6 Movement and accounting boundaries
+
+- A POS movement references `business_sale` (or the final sale entity) and its stable ID. It must not use `order_fulfillment` as a fake source.
+- Review the current movement-type CHECK constraint, triggers, reports and reconciliation jobs before adding a `sale` movement type.
+- Cash-session event is evidence of physical cash movement; it is not a mobile-money provider settlement.
+- The first slice does not post accounting journals, tax calculations, credit receivables or provider-backed tenders.
+- Marketplace payment settlement and revenue recognition must not be duplicated by POS.
+
+### 17.7 Implementation gate
+
+The first implementation is tracked in [Issue #50](https://github.com/kisyatiabdul16-star/khan-market/issues/50). No production schema change is authorised by this design note. Proceed only after migration review, rollback-only integration tests, tenant/role tests, concurrency tests and CI checks. Browser desktop/mobile E2E is a release requirement.
