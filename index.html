@@ -2674,6 +2674,32 @@ async function loadSellerTransfers() {
 
     const transferRows = transfers || [];
 
+    // Resolve permissions per store; a seller may hold different roles in different stores.
+    const transferStoreIds = [...new Set(
+      transferRows.map(transfer => transfer.store_id).filter(Boolean)
+    )];
+    const transferStoreRoles = new Map();
+    if (transferStoreIds.length) {
+      const [{ data: transferStores, error: transferStoresError },
+             { data: transferMemberships, error: transferMembershipsError }] = await Promise.all([
+        supabaseClient.from("stores").select("id, owner_id").in("id", transferStoreIds),
+        supabaseClient.from("store_members").select("store_id, role")
+          .eq("user_id", userData.user.id).eq("status", "active")
+          .in("store_id", transferStoreIds)
+      ]);
+      if (transferStoresError) throw transferStoresError;
+      if (transferMembershipsError) throw transferMembershipsError;
+      const membershipRoles = new Map(
+        (transferMemberships || []).map(member => [member.store_id, member.role])
+      );
+      (transferStores || []).forEach(store => {
+        transferStoreRoles.set(
+          store.id,
+          store.owner_id === userData.user.id ? "owner" : (membershipRoles.get(store.id) || null)
+        );
+      });
+    }
+
     // 3. Calculate overview counts.
     const counts = {
       draft: 0,
@@ -2778,16 +2804,21 @@ async function loadSellerTransfers() {
         card.appendChild(button);
       };
 
-      if (transfer.status === "requested" && transfer.submitted_by && transfer.submitted_by !== userData.user.id) {
+      const transferRole = transferStoreRoles.get(transfer.store_id);
+      const canManageTransfer = transferRole === "owner" || transferRole === "inventory_manager";
+      const canOperateTransfer = canManageTransfer || transferRole === "warehouse_staff";
+
+      if (canManageTransfer && transfer.status === "requested" &&
+          transfer.submitted_by && transfer.submitted_by !== userData.user.id) {
         addAction(t("transferApprove"), approveSellerTransfer, "#166534");
       }
-      if (transfer.status === "approved") {
+      if (canOperateTransfer && transfer.status === "approved") {
         addAction(t("transferDispatch"), dispatchSellerTransfer, "#1d4ed8");
       }
-      if (["in_transit", "partially_received"].includes(transfer.status)) {
+      if (canOperateTransfer && ["in_transit", "partially_received"].includes(transfer.status)) {
         addAction(t("transferReceive"), receiveSellerTransfer, "#0f766e");
       }
-      if (["draft", "requested", "approved"].includes(transfer.status)) {
+      if (canManageTransfer && ["draft", "requested", "approved"].includes(transfer.status)) {
         addAction(t("transferCancel"), cancelSellerTransfer, "#b91c1c");
       }
 
