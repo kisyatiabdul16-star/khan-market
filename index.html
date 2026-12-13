@@ -8043,7 +8043,7 @@ loadProducts();
         <label><span data-i18n="deliveryPartnerName">Jina la mshirika</span><input id="seller-delivery-partner-name" maxlength="120" required></label>
         <label><span data-i18n="deliveryPartnerContact">Jina la mawasiliano</span><input id="seller-delivery-partner-contact" maxlength="120"></label>
         <label><span data-i18n="deliveryPartnerPhone">Simu ya mawasiliano</span><input id="seller-delivery-partner-phone" type="tel" maxlength="40"></label>
-        <label><span data-i18n="deliveryPartnerTemplate">Kiolezo cha tracking URL (tumia {tracking_reference})</span><input id="seller-delivery-partner-template" type="url" maxlength="500" placeholder="https://carrier.example/track/{tracking_reference}"></label>
+        <label><span data-i18n="deliveryPartnerTemplate">Kiolezo cha tracking URL (tumia {tracking_reference})</span><input id="seller-delivery-partner-template" type="text" inputmode="url" maxlength="500" placeholder="https://carrier.example/track/{tracking_reference}"></label>
       </div>
       <button type="submit" id="seller-delivery-partner-save" class="seller-button seller-button-primary" data-i18n="deliveryPartnerSave">Hifadhi mshirika</button>
       <button type="button" id="seller-delivery-partner-cancel" class="seller-button" hidden data-i18n="deliveryPartnerCancel">Ghairi</button>
@@ -8155,11 +8155,14 @@ async function loadSellerDeliveryPartners(storeId) {
   panel.hidden=!storeId||!canManage;
   if(panel.hidden){sellerDeliveryPartnersCache=[];select.replaceChildren();return;}
 
+  const selectedPartner=select.value;
+  sellerDeliveryPartnersCache=[];
+  select.replaceChildren();
+  const emptyOption=document.createElement("option");emptyOption.value="";emptyOption.textContent=t("deliveryPartnerNone");select.appendChild(emptyOption);
   list.textContent=t("deliveryLoading");
   const {data,error}=await supabaseClient.rpc("seller_get_delivery_partners",{p_store_id:storeId});
   if(error){list.textContent=t("deliveryLoadError")+error.message;return;}
   sellerDeliveryPartnersCache=Array.isArray(data)?data:[];
-  const selectedPartner=select.value;
   select.replaceChildren();
   const none=document.createElement("option");none.value="";none.textContent=t("deliveryPartnerNone");select.appendChild(none);
   sellerDeliveryPartnersCache.filter(partner=>partner.is_active).forEach(partner=>{
