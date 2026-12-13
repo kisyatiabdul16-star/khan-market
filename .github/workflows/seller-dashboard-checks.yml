@@ -108,7 +108,7 @@ jobs:
               "seller_reserve_order_inventory",
               "seller_reject_order_with_stock_release",
               "seller_complete_order_with_inventory_fulfillment",
-              'if (["accepted", "rejected", "completed"].includes(newStatus))',
+              'if (!["accepted", "rejected", "completed"].includes(newStatus))',
           )
           missing_order_guards = [item for item in order_lifecycle_guardrails if item not in html]
           if missing_order_guards:
