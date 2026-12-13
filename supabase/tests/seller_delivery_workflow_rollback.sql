@@ -18,7 +18,8 @@ declare
   v_allocation uuid := gen_random_uuid();
   v_delivery uuid;
   v_proof uuid;
-  v_retry uuid;
+  v_retry_status text;
+  v_retry_proof uuid;
   v_request uuid;
   v_status text;
   v_rows jsonb;
@@ -77,7 +78,7 @@ begin
 
     v_request:=gen_random_uuid();
     v_status:=public.seller_update_order_delivery_status(v_delivery,'handed_over',v_request,'QA handoff','Test warehouse');
-    v_retry:=public.seller_update_order_delivery_status(v_delivery,'handed_over',v_request,'QA handoff','Test warehouse')::uuid;
+    v_retry_status:=public.seller_update_order_delivery_status(v_delivery,'handed_over',v_request,'QA handoff','Test warehouse');
     if v_status<>'handed_over' then raise exception 'QA_HANDOFF_TRANSITION_FAILED'; end if;
 
     begin
@@ -98,10 +99,10 @@ begin
     v_proof:=public.seller_record_order_delivery_proof(
       v_delivery,v_request,'QA Recipient','Recipient','manual_witness',null,null,'QA Witness','+255000000000'
     );
-    v_retry:=public.seller_record_order_delivery_proof(
+    v_retry_proof:=public.seller_record_order_delivery_proof(
       v_delivery,v_request,'QA Recipient','Recipient','manual_witness',null,null,'QA Witness','+255000000000'
     );
-    if v_proof is distinct from v_retry then raise exception 'QA_PROOF_IDEMPOTENCY_FAILED'; end if;
+    if v_proof is distinct from v_retry_proof then raise exception 'QA_PROOF_IDEMPOTENCY_FAILED'; end if;
 
     begin
       perform public.seller_record_order_delivery_proof(
