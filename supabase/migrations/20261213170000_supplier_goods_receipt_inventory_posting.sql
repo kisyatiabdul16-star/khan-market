@@ -401,11 +401,12 @@ BEGIN
         RAISE EXCEPTION 'INVALID_RECEIPT_POST_PARAMETERS';
     END IF;
 
-    SELECT r.store_id, r.purchase_order_id, r.location_id, r.status
-    INTO v_store_id, v_po_id, v_location_id, v_status
+    -- Read the source identifiers without a row lock, then lock PO before receipt.
+    -- This keeps lock ordering consistent with receipt creation and avoids deadlocks.
+    SELECT r.store_id, r.purchase_order_id, r.location_id
+    INTO v_store_id, v_po_id, v_location_id
     FROM private.supplier_goods_receipts r
-    WHERE r.id = p_receipt_id
-    FOR UPDATE;
+    WHERE r.id = p_receipt_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'SUPPLIER_GOODS_RECEIPT_NOT_FOUND'; END IF;
     IF NOT private.store_has_permission(v_store_id, 'goods_receipt.post') THEN
         RAISE EXCEPTION 'STORE_PERMISSION_DENIED';
@@ -414,6 +415,18 @@ BEGIN
     PERFORM pg_catalog.pg_advisory_xact_lock(
         pg_catalog.hashtextextended(v_store_id::text || ':goods_receipt_post:' || p_request_id::text, 0)
     );
+
+    SELECT po.status INTO v_po_status
+    FROM private.purchase_orders po
+    WHERE po.id = v_po_id AND po.store_id = v_store_id
+    FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_FOUND'; END IF;
+
+    SELECT r.status INTO v_status
+    FROM private.supplier_goods_receipts r
+    WHERE r.id = p_receipt_id AND r.store_id = v_store_id
+    FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'SUPPLIER_GOODS_RECEIPT_NOT_FOUND'; END IF;
 
     SELECT r.id INTO v_existing_post
     FROM private.supplier_goods_receipts r
@@ -433,12 +446,6 @@ BEGIN
         END IF;
         RAISE EXCEPTION 'SUPPLIER_GOODS_RECEIPT_ALREADY_POSTED';
     END IF;
-
-    SELECT po.status INTO v_po_status
-    FROM private.purchase_orders po
-    WHERE po.id = v_po_id AND po.store_id = v_store_id
-    FOR UPDATE;
-    IF NOT FOUND THEN RAISE EXCEPTION 'PURCHASE_ORDER_NOT_FOUND'; END IF;
     IF v_po_status NOT IN ('approved','partially_received') THEN
         RAISE EXCEPTION 'PURCHASE_ORDER_NOT_READY_FOR_RECEIPT_POSTING';
     END IF;
