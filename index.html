@@ -7604,22 +7604,24 @@ loadProducts();
     return;
   }
 
-  const { data: stores, error } = await supabaseClient
-    .from("stores")
-    .select("id, store_name, phone, location")
-    .eq("owner_id", userData.user.id)
-    .order("id", { ascending: true });
-
-  if (error) {
-    message.textContent = error.message;
+  const [{ data: ownedStores, error: ownerError }, { data: memberships, error: membershipError }] = await Promise.all([
+    supabaseClient.from("stores").select("id").eq("owner_id", userData.user.id),
+    supabaseClient.from("store_members").select("store_id").eq("user_id", userData.user.id).eq("status", "active")
+  ]);
+  if (ownerError || membershipError) {
+    message.textContent = (ownerError || membershipError).message;
     return;
   }
-
-  if (!stores || stores.length === 0) {
+  const storeIds=[...new Set([...(ownedStores||[]).map(x=>x.id),...(memberships||[]).map(x=>x.store_id)])];
+  if (!storeIds.length) {
     message.textContent = t("noStoreAvailable");
+    await loadSellerInvitations();
     return;
   }
-
+  const { data: stores, error } = await supabaseClient.from("stores")
+    .select("id, store_name, phone, location").in("id",storeIds).order("id",{ascending:true});
+  if(error){message.textContent=error.message;return;}
+  const previousStoreId=select.value;
   stores.forEach(store => {
     const option = document.createElement("option");
     option.value = store.id;
@@ -7628,6 +7630,7 @@ loadProducts();
   });
 
   message.textContent = "";
+  if(previousStoreId && storeIds.includes(previousStoreId)) select.value=previousStoreId;
   await loadSellerInvitations();
   await loadSellerTeam();
 }
