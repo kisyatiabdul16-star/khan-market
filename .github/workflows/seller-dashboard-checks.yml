@@ -396,7 +396,7 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = (
               "async function applySellerStoreRoleAccess(storeId)",
-              '"seller-product-create", "seller-products", "seller-archived-products-card"',
+              '"seller-product-create", "seller-archived-products-card"',
               '"seller-wallet", "edit-store-card", "seller-team-management"',
               'const canManageOrders = isOwner || role === "inventory_manager"',
               'const canProcessFulfillment = canManageOrders || role === "warehouse_staff"',
@@ -409,4 +409,25 @@ jobs:
           if missing:
               raise SystemExit("Missing role-aware Seller Dashboard behavior: " + ", ".join(missing))
           print("Owner, inventory manager, warehouse staff and auditor panel boundaries validated.")
+          PY
+
+
+      - name: Validate inventory role action boundaries
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              "let sellerCurrentStoreRole = null",
+              'const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role)',
+              'setHidden(["seller-products"], !canViewInventory)',
+              'const canEditProducts = sellerCurrentStoreRole === "owner"',
+              'canEditProducts || sellerCurrentStoreRole === "inventory_manager"',
+              'onclick="openStockMovementHistory(${productId})"',
+              'setHidden(["transfer-create-card"], !isOwner && role === "auditor")',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing inventory role action boundaries: " + ", ".join(missing))
+          print("Inventory visibility, product edit, stock adjustment and auditor transfer controls validated.")
           PY
