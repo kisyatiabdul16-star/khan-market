@@ -435,6 +435,40 @@ jobs:
           print("Transfer actions are rendered according to each store's active membership role.")
           PY
 
+      - name: Validate seller delivery handoff security foundation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261213081235_seller_delivery_handoff_tracking_foundation.sql").read_text(encoding="utf-8").lower()
+          required = (
+              "create table private.store_delivery_partners",
+              "create table private.order_deliveries",
+              "create table private.order_delivery_items",
+              "create table private.order_delivery_events",
+              "create table private.order_delivery_proofs",
+              "references public.orders(id, store_id)",
+              "references public.order_item_inventory_allocations(id, order_id, store_id)",
+              "unique (store_id, request_id)",
+              "unique (delivery_id)",
+              "alter table private.order_deliveries enable row level security",
+              "alter table private.order_delivery_events enable row level security",
+              "alter table private.order_delivery_proofs enable row level security",
+              "from public, anon, authenticated, service_role",
+              "before update or delete or truncate on private.order_delivery_events",
+              "before update or delete or truncate on private.order_delivery_proofs",
+              "'delivery.manage'",
+              "'delivery.handoff'",
+              "'delivery.proof.record'",
+              "'delivery.proof.view'",
+          )
+          missing = [item for item in required if item not in sql]
+          if missing:
+              raise SystemExit("Missing delivery security/schema safeguards: " + ", ".join(missing))
+          if "service_role" in sql.split("revoke all on table", 1)[-1].split(";", 1)[0] and "grant " in sql:
+              raise SystemExit("Delivery tables must not grant direct client table access")
+          print("Private delivery schema, composite order/store integrity, RLS, append-only evidence and permission catalog validated.")
+          PY
+
       - name: Validate inventory role action boundaries
         run: |
           python3 - <<'PY'
