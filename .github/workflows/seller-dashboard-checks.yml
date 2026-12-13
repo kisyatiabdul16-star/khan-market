@@ -1216,8 +1216,10 @@ jobs:
           for item in ("public.inventory_balances", "public.inventory_movements", "reference_type", "'business_sale'", "'sale'", "cash_session_events", "sale_tenders"):
               if item not in completion:
                   raise SystemExit("Atomic POS completion is missing: " + item)
-          if "UPDATE public.products" in completion or "products.stock" in completion:
-              raise SystemExit("POS completion must use the authoritative inventory ledger, not legacy product stock")
+          if "UPDATE public.products" not in completion or "SET stock=stock-v_line.quantity" not in completion:
+              raise SystemExit("POS completion must keep the legacy marketplace stock projection synchronized")
+          if "public.inventory_balances" not in completion or "public.inventory_movements" not in completion:
+              raise SystemExit("POS completion must also post to the authoritative inventory ledger")
 
           print("Validated cashier permissions, private POS records, six secured RPCs, idempotency, no synthetic orders and atomic inventory/cash posting.")
           PY
