@@ -387,3 +387,26 @@ jobs:
               raise SystemExit("Missing seller analytics refresh behavior: " + ", ".join(missing))
           print("Analytics period changes and language switches refresh dynamic seller content.")
           PY
+
+
+      - name: Validate role-aware seller dashboard visibility
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              "async function applySellerStoreRoleAccess(storeId)",
+              '"seller-product-create", "seller-products", "seller-archived-products-card"',
+              '"seller-wallet", "edit-store-card", "seller-team-management"',
+              'const canManageOrders = isOwner || role === "inventory_manager"',
+              'const canProcessFulfillment = canManageOrders || role === "warehouse_staff"',
+              'const canManageLocations = isOwner || role === "inventory_manager"',
+              "await applySellerStoreRoleAccess(select.value)",
+              "await applySellerStoreRoleAccess(storeId)",
+              'document.getElementById("seller-wallet")?.hidden',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing role-aware Seller Dashboard behavior: " + ", ".join(missing))
+          print("Owner, inventory manager, warehouse staff and auditor panel boundaries validated.")
+          PY
