@@ -3455,15 +3455,15 @@ function renderSellerOrders() {
 
           <h4>${t("sellerOrderTitle")} #${order.id}</h4>
 
-          <p>👤 ${t("sellerCustomer")}: ${order.customer_name}</p>
-          <p>📞 ${t("sellerPhone")}: ${order.customer_phone}</p>
-          <p>📍 ${t("sellerAddress")}: ${order.delivery_address}</p>
+          <p>👤 ${t("sellerCustomer")}: ${analyticsEscape(order.customer_name)}</p>
+          <p>📞 ${t("sellerPhone")}: ${analyticsEscape(order.customer_phone)}</p>
+          <p>📍 ${t("sellerAddress")}: ${analyticsEscape(order.delivery_address)}</p>
 
           <h4>${t("sellerOrderedProducts")}:</h4>
 
           ${items.map(item => `
             <p>
-              ${item.product_name} —
+              ${analyticsEscape(item.product_name)} —
               ${t("sellerQuantity")}: ${item.quantity} —
               ${t("sellerSubtotal")}: ${money(item.subtotal)}
             </p>
@@ -3478,7 +3478,7 @@ function renderSellerOrders() {
             order.status === "accepted" ? t("orderAccepted") :
             order.status === "rejected" ? t("orderRejected") :
             order.status === "completed" ? t("orderCompleted") :
-            order.status
+            analyticsEscape(order.status)
           }</p>
 
           ${order.status === "pending" ? `
