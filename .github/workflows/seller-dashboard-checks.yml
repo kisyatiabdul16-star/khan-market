@@ -960,3 +960,24 @@ jobs:
 
           print("Validated private procurement tables, RLS, tenant permission gates, RPC ACL patterns, idempotency and no direct inventory writes.")
           PY
+
+      - name: Validate warehouse privacy boundary for procurement suppliers
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/20261213161000_restrict_procurement_supplier_visibility.sql").read_text(encoding="utf-8")
+          required = (
+              "DELETE FROM private.store_role_permissions",
+              "role_name = 'warehouse_staff'",
+              "permission_key = 'procurement.view'",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Warehouse supplier privacy restriction missing: " + item)
+
+          if "procurement.manage" in migration or "procurement.approve" in migration:
+              raise SystemExit("Privacy migration must not alter manager approval or management permissions.")
+
+          print("Validated that warehouse staff cannot read the buyer-private supplier directory through procurement.view.")
+          PY
