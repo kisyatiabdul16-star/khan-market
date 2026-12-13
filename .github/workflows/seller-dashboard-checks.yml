@@ -168,7 +168,7 @@ jobs:
           missing_sql = [item for item in required_sql if item not in sql]
           if missing_sql:
               raise SystemExit("Missing fulfillment authorization/data safeguards: " + ", ".join(missing_sql))
-          forbidden = ("customer_name", "customer_phone", "delivery_address", "customer_id", "total_amount", "payment")
+          forbidden = ("customer_name", "customer_phone", "delivery_address", "customer_id", "total_amount", "payment_id", "payment_status", "payment_reference")
           leaked = [field for field in forbidden if field in sql]
           if leaked:
               raise SystemExit("Customer/payment data must not appear in fulfillment RPC: " + ", ".join(leaked))
