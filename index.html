@@ -7796,6 +7796,67 @@ async function loadSellerFulfillmentQueue() {
   });
 }
 
+async function applySellerStoreRoleAccess(storeId) {
+  const ownerOnlyIds = [
+    "seller-product-create", "seller-products", "seller-archived-products-card",
+    "seller-wallet", "edit-store-card", "seller-team-management"
+  ];
+  const orderManagerIds = [
+    "seller-sales-dashboard", "seller-advanced-analytics",
+    "seller-order-filters", "seller-orders"
+  ];
+  const setHidden = (ids, hidden) => ids.forEach(id => {
+    const element = document.getElementById(id);
+    if (element) element.hidden = hidden;
+  });
+
+  if (!storeId) {
+    setHidden(ownerOnlyIds, true);
+    setHidden(orderManagerIds, true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
+    return { role: null, isOwner: false };
+  }
+
+  const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+  if (authError || !authData?.user) {
+    setHidden(ownerOnlyIds, true);
+    setHidden(orderManagerIds, true);
+    return { role: null, isOwner: false };
+  }
+
+  const { data: store, error: storeError } = await supabaseClient
+    .from("stores").select("id, owner_id").eq("id", storeId).maybeSingle();
+
+  if (storeError || !store) {
+    setHidden(ownerOnlyIds, true);
+    setHidden(orderManagerIds, true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
+    return { role: null, isOwner: false };
+  }
+
+  const isOwner = store.owner_id === authData.user.id;
+  let role = isOwner ? "owner" : null;
+
+  if (!isOwner) {
+    const { data: membership, error: membershipError } = await supabaseClient
+      .from("store_members").select("role")
+      .eq("store_id", storeId).eq("user_id", authData.user.id)
+      .eq("status", "active").maybeSingle();
+    if (!membershipError) role = membership?.role || null;
+  }
+
+  const canManageOrders = isOwner || role === "inventory_manager";
+  const canProcessFulfillment = canManageOrders || role === "warehouse_staff";
+  const canManageLocations = isOwner || role === "inventory_manager";
+
+  setHidden(ownerOnlyIds, !isOwner);
+  setHidden(orderManagerIds, !canManageOrders);
+  setHidden(["seller-location-management"], !canManageLocations);
+  setHidden(["seller-fulfillment-panel"], !canProcessFulfillment);
+
+  return { role, isOwner };
+}
+
 async function loadSellerStores() {
   const select = document.getElementById("seller-store-select");
   const message = document.getElementById("seller-store-message");
@@ -7837,6 +7898,7 @@ async function loadSellerStores() {
 
   message.textContent = "";
   if(previousStoreId && storeIds.includes(previousStoreId)) select.value=previousStoreId;
+  await applySellerStoreRoleAccess(select.value);
   await loadSellerInvitations();
   await loadSellerTeam();
   await loadSellerFulfillmentQueue();
@@ -7935,7 +7997,7 @@ async function loadSellerWallet() {
   const currencySelect = document.getElementById("wallet-withdraw-currency");
   const status = document.getElementById("wallet-status-message");
 
-  if (!transactionsBox) return;
+  if (!transactionsBox || document.getElementById("seller-wallet")?.hidden) return;
   [available, pending, earnings, commission].forEach(el => {
     if (el) el.textContent = "—";
   });
@@ -8220,9 +8282,12 @@ message.textContent = "";
 document.getElementById("seller-store-select").addEventListener("change", async () => {
   const storeId = document.getElementById("seller-store-select").value;
 
-loadSellerTransferForm();
+  await applySellerStoreRoleAccess(storeId);
+  loadSellerTransferForm();
 
-loadSellerWallet();
+  if (!document.getElementById("seller-wallet")?.hidden) {
+    loadSellerWallet();
+  }
   loadSellerTeam();
   loadSellerOrders();
   loadSellerFulfillmentQueue();
