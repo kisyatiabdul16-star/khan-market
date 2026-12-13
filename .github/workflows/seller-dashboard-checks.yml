@@ -124,6 +124,57 @@ jobs:
           print("Team UI, four-language translations, applied migration and RPC authorization guardrails found.")
           PY
 
+      - name: Validate privacy-safe warehouse fulfillment queue
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration_path = Path("supabase/migrations/20261213093000_seller_fulfillment_least_privilege.sql")
+          required_ui = (
+              'id="seller-fulfillment-panel"',
+              'id="seller-fulfillment-queue"',
+              "seller_get_fulfillment_queue",
+              "loadSellerFulfillmentQueue",
+              "fulfillmentQueueTitle",
+              "fulfillmentQueueIntro",
+          )
+          missing = [item for item in required_ui if item not in html]
+          if missing:
+              raise SystemExit("Missing warehouse fulfillment UI wiring: " + ", ".join(missing))
+          translation_keys = (
+              "fulfillmentQueueTitle", "fulfillmentQueueIntro", "fulfillmentQueueLoading",
+              "fulfillmentQueueEmpty", "fulfillmentQueueError", "fulfillmentOrder",
+              "fulfillmentProduct", "fulfillmentQuantity", "fulfillmentLocation",
+              "fulfillmentAllocated", "fulfillmentOutstanding",
+          )
+          for key in translation_keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          if not migration_path.exists():
+              raise SystemExit("Fulfillment least-privilege migration is missing")
+          sql = migration_path.read_text(encoding="utf-8")
+          required_sql = (
+              "orders.fulfillment_view",
+              "'warehouse_staff'",
+              "private.store_has_permission(p_store_id, 'orders.fulfillment_view')",
+              "security definer",
+              'set search_path = \'\'',
+              "revoke all on function public.seller_get_fulfillment_queue(uuid) from public, anon",
+              "grant execute on function public.seller_get_fulfillment_queue(uuid) to authenticated",
+              "product_name_snapshot",
+              "allocated_quantity",
+              "fulfilled_quantity",
+          )
+          missing_sql = [item for item in required_sql if item not in sql]
+          if missing_sql:
+              raise SystemExit("Missing fulfillment authorization/data safeguards: " + ", ".join(missing_sql))
+          forbidden = ("customer_name", "customer_phone", "delivery_address", "customer_id", "total_amount", "payment")
+          leaked = [field for field in forbidden if field in sql]
+          if leaked:
+              raise SystemExit("Customer/payment data must not appear in fulfillment RPC: " + ", ".join(leaked))
+          print("Warehouse fulfillment UI, four-language labels, permission guard and non-PII projection validated.")
+          PY
+
       - name: Confirm checkout and fulfillment readiness guardrails exist
         run: |
           python3 - <<'PY'
