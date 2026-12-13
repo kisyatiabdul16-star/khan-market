@@ -4544,6 +4544,7 @@ const translations = {
     deliveryProofSubmit: "Rekodi uthibitisho",
     deliveryProofSuccess: "Uthibitisho umehifadhiwa; delivery imewekwa delivered.",
     deliveryProofError: "Imeshindikana kurekodi uthibitisho: ",
+    deliveryProofCleanupError: "Faili halikuweza kusafishwa: " ,
     deliveryStatusPlanned: "Imepangwa",
     deliveryStatusAssigned: "Imepangiwa mtoa huduma",
     deliveryStatusHandedOver: "Imekabidhiwa",
@@ -4593,6 +4594,7 @@ const translations = {
     deliveryProofSubmit: "Record proof",
     deliveryProofSuccess: "Proof saved; delivery marked delivered.",
     deliveryProofError: "Could not record proof: ",
+    deliveryProofCleanupError: "File cleanup failed: " ,
     deliveryStatusPlanned: "Planned",
     deliveryStatusAssigned: "Assigned",
     deliveryStatusHandedOver: "Handed over",
@@ -4642,6 +4644,7 @@ const translations = {
     deliveryProofSubmit: "Enregistrer la preuve",
     deliveryProofSuccess: "Preuve enregistrée ; livraison marquée comme livrée.",
     deliveryProofError: "Impossible d’enregistrer la preuve : ",
+    deliveryProofCleanupError: "Échec du nettoyage du fichier : " ,
     deliveryStatusPlanned: "Planifiée",
     deliveryStatusAssigned: "Attribuée",
     deliveryStatusHandedOver: "Remise au transporteur",
@@ -4691,6 +4694,7 @@ const translations = {
     deliveryProofSubmit: "تسجيل الإثبات",
     deliveryProofSuccess: "تم حفظ الإثبات ووضع حالة التوصيل كمُسلّم.",
     deliveryProofError: "تعذّر تسجيل الإثبات: ",
+    deliveryProofCleanupError: "تعذر تنظيف الملف: " ,
     deliveryStatusPlanned: "مخطط",
     deliveryStatusAssigned: "مُعيّن",
     deliveryStatusHandedOver: "تم التسليم للناقل",
@@ -8107,9 +8111,29 @@ async function loadSellerDeliveryPanel() {
           const {error:uploadError}=await supabaseClient.storage.from("khan-delivery-proofs").upload(evidencePath,photo,{contentType:photo.type,upsert:false});
           if(uploadError){alert(t("deliveryProofError")+uploadError.message);submit.disabled=false;return;}
         }
-        const {error:proofError}=await supabaseClient.rpc("seller_record_order_delivery_proof",{p_delivery_id:delivery.id,p_request_id:crypto.randomUUID(),p_recipient_name:recipient.value.trim(),p_recipient_relationship:relationship.value.trim()||null,p_confirmation_method:method.value,p_evidence_object_path:evidencePath,p_confirmation_reference:null,p_witness_name:method.value==="manual_witness"?witness.value.trim():null,p_witness_contact:method.value==="manual_witness"?witnessPhone.value.trim()||null:null});
-        if(proofError){alert(t("deliveryProofError")+proofError.message);submit.disabled=false;return;}
-        alert(t("deliveryProofSuccess"));await loadSellerDeliveryPanel();
+        try {
+          const {error:proofError}=await supabaseClient.rpc("seller_record_order_delivery_proof",{p_delivery_id:delivery.id,p_request_id:crypto.randomUUID(),p_recipient_name:recipient.value.trim(),p_recipient_relationship:relationship.value.trim()||null,p_confirmation_method:method.value,p_evidence_object_path:evidencePath,p_confirmation_reference:null,p_witness_name:method.value==="manual_witness"?witness.value.trim():null,p_witness_contact:method.value==="manual_witness"?witnessPhone.value.trim()||null:null});
+          if(proofError){
+            let cleanupMessage="";
+            if(evidencePath){
+              const {error:cleanupError}=await supabaseClient.storage.from("khan-delivery-proofs").remove([evidencePath]);
+              if(cleanupError)cleanupMessage=" · "+t("deliveryProofCleanupError")+cleanupError.message;
+            }
+            alert(t("deliveryProofError")+proofError.message+cleanupMessage);
+            return;
+          }
+          alert(t("deliveryProofSuccess"));
+          await loadSellerDeliveryPanel();
+        } catch(error) {
+          let cleanupMessage="";
+          if(evidencePath){
+            const {error:cleanupError}=await supabaseClient.storage.from("khan-delivery-proofs").remove([evidencePath]);
+            if(cleanupError)cleanupMessage=" · "+t("deliveryProofCleanupError")+cleanupError.message;
+          }
+          alert(t("deliveryProofError")+(error?.message||String(error))+cleanupMessage);
+        } finally {
+          submit.disabled=false;
+        }
       });
       proof.appendChild(submit);card.appendChild(proof);
     }

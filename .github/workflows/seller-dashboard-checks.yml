@@ -540,6 +540,34 @@ jobs:
           print("Private proof bucket, upload/read authorization, evidence validation, proof-only delivery completion, idempotent retries and privacy-safe timeline validated.")
           PY
 
+      - name: Validate orphan delivery proof cleanup safety
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213120000_seller_delivery_proof_orphan_cleanup.sql")
+          if not migration.exists():
+              raise SystemExit("Orphan proof cleanup migration is missing")
+          sql = migration.read_text(encoding="utf-8").lower()
+          for guard in ("public.can_delete_unattached_delivery_proof", "delivery.proof.record",
+                        "not exists", "evidence_object_path", "create policy khan_delivery_proofs_orphan_cleanup",
+                        "for delete to authenticated", "revoke all on function", "from public,anon"):
+              if guard not in sql:
+                  raise SystemExit("Missing orphan cleanup authorization guard: " + guard)
+          if "drop policy if exists khan_delivery_proofs_no_delete" not in sql:
+              raise SystemExit("The previous blanket no-delete policy must be explicitly replaced")
+          if 'storage.from("khan-delivery-proofs").remove([evidencePath])' not in html:
+              raise SystemExit("Failed proof submission must attempt safe orphan cleanup")
+          if 't("deliveryProofCleanupError")' not in html:
+              raise SystemExit("Cleanup failure must be reported to the seller")
+          start = html.index("const translations =")
+          end = html.index("function t(", start)
+          dictionary = html[start:end]
+          if dictionary.count("deliveryProofCleanupError:") != 4:
+              raise SystemExit("Cleanup failure message must exist in all four languages")
+          print("Proof evidence remains immutable once linked; only unreferenced uploads can be removed.")
+          PY
+
       - name: Validate seller delivery dashboard role boundaries and wiring
         run: |
           python3 - <<'PY'
