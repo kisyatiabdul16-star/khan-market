@@ -219,7 +219,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          migration = Path("supabase/migrations/20261213072410_enforce_fulfillment_ready_before_completion.sql")
+          migration = Path("supabase/migrations/20261213073103_enforce_fulfillment_ready_before_completion.sql")
           if not migration.exists():
               raise SystemExit("Dispatch readiness migration is missing")
           sql = migration.read_text(encoding="utf-8")
