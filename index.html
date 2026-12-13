@@ -3759,23 +3759,36 @@ async function loadSellerProducts() {
       return;
     }
 
-    const { data: stores, error: storeError } = await supabaseClient
-      .from("stores")
-      .select("id")
-      .eq("owner_id", userData.user.id);
+    const selectedStoreId = document.getElementById("seller-store-select")?.value || "";
 
-    if (storeError) throw storeError;
-
-    if (!stores || stores.length === 0) {
+    if (!selectedStoreId) {
       sellerInventoryProducts = [];
       sellerInventoryImages = [];
       sellerInventoryLocations = [];
       sellerInventoryBalances = [];
-      container.textContent = t("inventoryNoStore");
+      container.textContent = t("selectStore");
       return;
     }
 
-    const storeIds = stores.map(store => store.id);
+    // The store selector already contains only stores owned by this user or
+    // stores where they have an active membership. Re-check the selected
+    // store's role before loading its inventory so team members can work in
+    // their assigned store without broadening the query to unrelated stores.
+    const access = await applySellerStoreRoleAccess(selectedStoreId);
+    const canViewInventory =
+      access.isOwner ||
+      ["inventory_manager", "warehouse_staff", "auditor"].includes(access.role);
+
+    if (!canViewInventory) {
+      sellerInventoryProducts = [];
+      sellerInventoryImages = [];
+      sellerInventoryLocations = [];
+      sellerInventoryBalances = [];
+      container.textContent = t("noStoreAvailable");
+      return;
+    }
+
+    const storeIds = [selectedStoreId];
 
     // 1. Load products
     const { data: products, error: productError } = await supabaseClient
@@ -8922,6 +8935,13 @@ document.getElementById("seller-store-select").addEventListener("change", async 
   const storeId = document.getElementById("seller-store-select").value;
 
   await applySellerStoreRoleAccess(storeId);
+  await loadSellerProducts();
+  if (sellerCurrentStoreRole === "owner") {
+    await loadSellerArchivedProducts();
+  } else {
+    const archivedList = document.getElementById("seller-archived-products");
+    if (archivedList) archivedList.replaceChildren();
+  }
   loadSellerTransferForm();
 
   if (!document.getElementById("seller-wallet")?.hidden) {
