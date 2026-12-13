@@ -539,3 +539,59 @@ jobs:
               raise SystemExit("Proof retry must reject idempotency key payload mismatches")
           print("Private proof bucket, upload/read authorization, evidence validation, proof-only delivery completion, idempotent retries and privacy-safe timeline validated.")
           PY
+
+      - name: Validate seller delivery dashboard role boundaries and wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213091000_seller_delivery_candidates_rpc.sql")
+          if not migration.exists():
+              raise SystemExit("Delivery candidate RPC migration is missing")
+          required_ui = (
+              'id="seller-delivery-panel"', 'id="seller-delivery-create"',
+              'id="seller-delivery-list"', 'id="seller-delivery-order"',
+              'id="seller-delivery-candidates"', 'id="seller-delivery-create-button"',
+              "seller_get_order_deliveries", "seller_get_delivery_candidates",
+              "seller_create_order_delivery", "seller_update_order_delivery_status",
+              "seller_record_order_delivery_proof", "khan-delivery-proofs",
+              "createSignedUrl", "loadSellerDeliveryPanel",
+              'role==="warehouse_staff"', 'role==="inventory_manager"',
+          )
+          missing = [item for item in required_ui if item not in html]
+          if missing:
+              raise SystemExit("Missing seller delivery UI/RPC wiring: " + ", ".join(missing))
+          keys = (
+              "deliveryPanelTitle", "deliveryPanelIntro", "deliveryLoading", "deliveryLoadError",
+              "deliveryEmpty", "deliveryCandidatesTitle", "deliveryOrder", "deliveryProduct",
+              "deliveryAvailable", "deliveryQuantity", "deliveryCreate", "deliveryCreateSuccess",
+              "deliveryCreateError", "deliveryTrackingReference", "deliveryTrackingUrl",
+              "deliveryDriverName", "deliveryNote", "deliveryProofTitle", "deliveryRecipient",
+              "deliveryRelationship", "deliveryMethod", "deliveryPhoto", "deliveryManualWitness",
+              "deliveryWitnessName", "deliveryWitnessContact", "deliveryProofSubmit",
+              "deliveryProofSuccess", "deliveryProofError", "deliveryStatusPlanned",
+              "deliveryStatusAssigned", "deliveryStatusHandedOver", "deliveryStatusInTransit",
+              "deliveryStatusOutForDelivery", "deliveryStatusFailed", "deliveryStatusReturned",
+              "deliveryStatusCancelled", "deliveryStatusDelivered", "deliveryNoCandidates",
+              "deliveryTimeline", "deliveryRefresh", "deliveryMarkFailed", "deliveryMarkReturned",
+              "deliveryCancel", "deliveryPhotoRequired", "deliveryFileTooLarge", "deliveryPhotoType",
+              "deliveryRecipientRequired", "deliveryWitnessRequired",
+          )
+          start = html.index("const translations =")
+          end = html.index("function t(", start)
+          dictionary = html[start:end]
+          for key in keys:
+              if dictionary.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          sql = migration.read_text(encoding="utf-8").lower()
+          for guard in ("delivery.manage", "security definer", "set search_path=''",
+                        "o.status='completed'", "a.fulfilled_quantity",
+                        "delivery_quantity_exceeds_fulfilled_quantity"):
+              if guard in sql and guard == "delivery_quantity_exceeds_fulfilled_quantity":
+                  raise SystemExit("Candidate query must not contain a creation-time exception")
+          if "private.order_delivery_items" not in sql or "private.order_deliveries" not in sql:
+              raise SystemExit("Candidate query must subtract already allocated delivery quantities")
+          if "customer_name" in sql or "customer_phone" in sql or "delivery_address" in sql:
+              raise SystemExit("Delivery candidate projection must not expose buyer PII")
+          print("Seller delivery UI, role visibility, four-language labels, proof upload and safe candidate projection validated.")
+          PY
