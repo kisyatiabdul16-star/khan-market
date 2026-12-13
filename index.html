@@ -8256,6 +8256,13 @@ async function loadSellerDeliveryPanel() {
   createPanel.hidden=!canManage;
   if(partnerPanel)partnerPanel.hidden=!storeId||!canManage;
   if(!storeId||!canView)return;
+  if(canManage){
+    const candidateBox=document.getElementById("seller-delivery-candidates");
+    const createButton=document.getElementById("seller-delivery-create-button");
+    if(candidateBox)candidateBox.replaceChildren();
+    if(createButton)createButton.disabled=true;
+    await loadSellerDeliveryPartners(storeId);
+  }
   list.textContent=t("deliveryLoading");
   const {data,error}=await supabaseClient.rpc("seller_get_order_deliveries",{p_store_id:storeId});
   if(error){list.textContent=t("deliveryLoadError")+error.message;return;}
@@ -8358,7 +8365,6 @@ async function loadSellerDeliveryPanel() {
     list.appendChild(card);
   }
   if(canManage){
-    await loadSellerDeliveryPartners(storeId);
     const {data:candidates,error:candidatesError}=await supabaseClient.rpc("seller_get_delivery_candidates",{p_store_id:storeId});
     const orderSelect=document.getElementById("seller-delivery-order");
     const itemBox=document.getElementById("seller-delivery-candidates");
