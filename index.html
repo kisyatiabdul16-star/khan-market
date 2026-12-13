@@ -859,7 +859,12 @@ footer {
 .seller-delivery-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .seller-delivery-heading h3{margin-top:0}
 #seller-delivery-create{border:1px solid var(--seller-line);border-radius:14px;padding:15px;margin:14px 0;background:var(--seller-surface)}
-#seller-delivery-create select,#seller-delivery-create input{width:100%;min-width:0;padding:10px;border:1px solid var(--seller-line);border-radius:9px;margin:5px 0 12px}
+#seller-delivery-create select,#seller-delivery-create input,#seller-delivery-partner-management input{width:100%;min-width:0;padding:10px;border:1px solid var(--seller-line);border-radius:9px;margin:5px 0 12px}
+.seller-delivery-partners{margin:14px 0;padding:15px;border:1px solid var(--seller-line);border-radius:14px;background:var(--seller-surface)}
+.seller-delivery-partners h4{margin:0 0 6px}
+.seller-delivery-partner-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--seller-line);border-radius:10px;padding:12px;margin:10px 0}
+.seller-delivery-partner-card p{margin:4px 0;overflow-wrap:anywhere}
+.seller-delivery-partner-actions{display:flex;gap:8px;flex-wrap:wrap}
 .seller-delivery-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
 .seller-delivery-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid var(--seller-line)}
 .seller-delivery-line span{flex:1 1 180px}
@@ -4528,6 +4533,26 @@ const translations = {
     deliveryCreate: "Unda delivery",
     deliveryCreateSuccess: "Delivery imeundwa.",
     deliveryCreateError: "Imeshindikana kuunda delivery: ",
+    deliveryPartnerTitle: "Washirika wa usafirishaji",
+    deliveryPartnerIntro: "Sajili kampuni au mtoa huduma wa delivery; muunganisho wa API haujawezeshwa.",
+    deliveryPartnerName: "Jina la mshirika",
+    deliveryPartnerContact: "Jina la mawasiliano",
+    deliveryPartnerPhone: "Simu ya mawasiliano",
+    deliveryPartnerTemplate: "Kiolezo cha tracking URL (tumia {tracking_reference})",
+    deliveryPartnerSave: "Hifadhi mshirika",
+    deliveryPartnerCreated: "Mshirika amesajiliwa.",
+    deliveryPartnerUpdated: "Taarifa za mshirika zimesasishwa.",
+    deliveryPartnerError: "Imeshindikana kuhifadhi mshirika: ",
+    deliveryPartnerEmpty: "Hakuna washirika waliosajiliwa.",
+    deliveryPartnerEdit: "Hariri",
+    deliveryPartnerActivate: "Washa",
+    deliveryPartnerDeactivate: "Zima",
+    deliveryPartnerActive: "Anafanya kazi",
+    deliveryPartnerInactive: "Amesitishwa",
+    deliveryPartnerSelect: "Mtoa huduma",
+    deliveryPartnerNone: "Hakuna mshirika aliyechaguliwa",
+    deliveryPartnerCancel: "Ghairi",
+    deliveryPartnerValidation: "Jaza jina la mshirika.",
     deliveryTrackingReference: "Namba ya ufuatiliaji",
     deliveryTrackingUrl: "Kiungo cha ufuatiliaji (HTTPS)",
     deliveryDriverName: "Jina la dereva/mtoa huduma",
@@ -4578,6 +4603,26 @@ const translations = {
     deliveryCreate: "Create delivery",
     deliveryCreateSuccess: "Delivery created.",
     deliveryCreateError: "Could not create delivery: ",
+    deliveryPartnerTitle: "Delivery partners",
+    deliveryPartnerIntro: "Register a carrier or delivery provider. API integration is not enabled yet.",
+    deliveryPartnerName: "Partner name",
+    deliveryPartnerContact: "Contact person",
+    deliveryPartnerPhone: "Contact phone",
+    deliveryPartnerTemplate: "Tracking URL template (use {tracking_reference})",
+    deliveryPartnerSave: "Save partner",
+    deliveryPartnerCreated: "Partner registered.",
+    deliveryPartnerUpdated: "Partner details updated.",
+    deliveryPartnerError: "Could not save partner: ",
+    deliveryPartnerEmpty: "No delivery partners registered.",
+    deliveryPartnerEdit: "Edit",
+    deliveryPartnerActivate: "Activate",
+    deliveryPartnerDeactivate: "Deactivate",
+    deliveryPartnerActive: "Active",
+    deliveryPartnerInactive: "Inactive",
+    deliveryPartnerSelect: "Delivery partner",
+    deliveryPartnerNone: "No partner selected",
+    deliveryPartnerCancel: "Cancel",
+    deliveryPartnerValidation: "Enter a partner name.",
     deliveryTrackingReference: "Tracking reference",
     deliveryTrackingUrl: "Tracking URL (HTTPS)",
     deliveryDriverName: "Driver / carrier name",
@@ -4628,6 +4673,26 @@ const translations = {
     deliveryCreate: "Créer la livraison",
     deliveryCreateSuccess: "Livraison créée.",
     deliveryCreateError: "Impossible de créer la livraison : ",
+    deliveryPartnerTitle: "Partenaires de livraison",
+    deliveryPartnerIntro: "Enregistrez un transporteur ou prestataire. L’intégration API n’est pas encore activée.",
+    deliveryPartnerName: "Nom du partenaire",
+    deliveryPartnerContact: "Personne à contacter",
+    deliveryPartnerPhone: "Téléphone du contact",
+    deliveryPartnerTemplate: "Modèle d’URL de suivi (utilisez {tracking_reference})",
+    deliveryPartnerSave: "Enregistrer le partenaire",
+    deliveryPartnerCreated: "Partenaire enregistré.",
+    deliveryPartnerUpdated: "Coordonnées du partenaire mises à jour.",
+    deliveryPartnerError: "Impossible d’enregistrer le partenaire : ",
+    deliveryPartnerEmpty: "Aucun partenaire de livraison enregistré.",
+    deliveryPartnerEdit: "Modifier",
+    deliveryPartnerActivate: "Activer",
+    deliveryPartnerDeactivate: "Désactiver",
+    deliveryPartnerActive: "Actif",
+    deliveryPartnerInactive: "Inactif",
+    deliveryPartnerSelect: "Partenaire de livraison",
+    deliveryPartnerNone: "Aucun partenaire sélectionné",
+    deliveryPartnerCancel: "Annuler",
+    deliveryPartnerValidation: "Saisissez le nom du partenaire.",
     deliveryTrackingReference: "Référence de suivi",
     deliveryTrackingUrl: "Lien de suivi (HTTPS)",
     deliveryDriverName: "Nom du livreur / transporteur",
@@ -4678,6 +4743,26 @@ const translations = {
     deliveryCreate: "إنشاء التوصيل",
     deliveryCreateSuccess: "تم إنشاء التوصيل.",
     deliveryCreateError: "تعذّر إنشاء التوصيل: ",
+    deliveryPartnerTitle: "شركاء التوصيل",
+    deliveryPartnerIntro: "سجّل شركة نقل أو مزود توصيل. تكامل API غير مفعّل بعد.",
+    deliveryPartnerName: "اسم الشريك",
+    deliveryPartnerContact: "الشخص المسؤول",
+    deliveryPartnerPhone: "هاتف التواصل",
+    deliveryPartnerTemplate: "قالب رابط التتبع (استخدم {tracking_reference})",
+    deliveryPartnerSave: "حفظ الشريك",
+    deliveryPartnerCreated: "تم تسجيل الشريك.",
+    deliveryPartnerUpdated: "تم تحديث بيانات الشريك.",
+    deliveryPartnerError: "تعذر حفظ الشريك: ",
+    deliveryPartnerEmpty: "لا يوجد شركاء توصيل مسجلون.",
+    deliveryPartnerEdit: "تعديل",
+    deliveryPartnerActivate: "تفعيل",
+    deliveryPartnerDeactivate: "إيقاف",
+    deliveryPartnerActive: "نشط",
+    deliveryPartnerInactive: "غير نشط",
+    deliveryPartnerSelect: "شريك التوصيل",
+    deliveryPartnerNone: "لم يتم اختيار شريك",
+    deliveryPartnerCancel: "إلغاء",
+    deliveryPartnerValidation: "أدخل اسم الشريك.",
     deliveryTrackingReference: "مرجع التتبع",
     deliveryTrackingUrl: "رابط التتبع (HTTPS)",
     deliveryDriverName: "اسم السائق / شركة التوصيل",
@@ -7936,6 +8021,8 @@ loadProducts();
   </div>
   <div id="seller-delivery-create" hidden>
     <h4 data-i18n="deliveryCandidatesTitle">Unda delivery ya oda iliyokamilika</h4>
+    <label for="seller-delivery-partner" data-i18n="deliveryPartnerSelect">Mtoa huduma</label>
+    <select id="seller-delivery-partner"></select>
     <label for="seller-delivery-order" data-i18n="deliveryOrder">Chagua oda</label>
     <select id="seller-delivery-order"></select>
     <div id="seller-delivery-candidates"></div>
@@ -7946,6 +8033,22 @@ loadProducts();
       <label><span data-i18n="deliveryNote">Maelezo ya kukabidhi</span><input id="seller-delivery-note" maxlength="1000"></label>
     </div>
     <button type="button" id="seller-delivery-create-button" class="seller-button seller-button-primary" data-i18n="deliveryCreate">Unda delivery</button>
+  </div>
+  <div id="seller-delivery-partner-management" class="seller-card seller-delivery-partners" hidden>
+    <h4 data-i18n="deliveryPartnerTitle">Washirika wa usafirishaji</h4>
+    <p data-i18n="deliveryPartnerIntro">Sajili kampuni au mtoa huduma wa delivery; muunganisho wa API haujawezeshwa.</p>
+    <form id="seller-delivery-partner-form">
+      <input type="hidden" id="seller-delivery-partner-id">
+      <div class="seller-delivery-fields">
+        <label><span data-i18n="deliveryPartnerName">Jina la mshirika</span><input id="seller-delivery-partner-name" maxlength="120" required></label>
+        <label><span data-i18n="deliveryPartnerContact">Jina la mawasiliano</span><input id="seller-delivery-partner-contact" maxlength="120"></label>
+        <label><span data-i18n="deliveryPartnerPhone">Simu ya mawasiliano</span><input id="seller-delivery-partner-phone" type="tel" maxlength="40"></label>
+        <label><span data-i18n="deliveryPartnerTemplate">Kiolezo cha tracking URL (tumia {tracking_reference})</span><input id="seller-delivery-partner-template" type="url" maxlength="500" placeholder="https://carrier.example/track/{tracking_reference}"></label>
+      </div>
+      <button type="submit" id="seller-delivery-partner-save" class="seller-button seller-button-primary" data-i18n="deliveryPartnerSave">Hifadhi mshirika</button>
+      <button type="button" id="seller-delivery-partner-cancel" class="seller-button" hidden data-i18n="deliveryPartnerCancel">Ghairi</button>
+    </form>
+    <div id="seller-delivery-partner-list" aria-live="polite"></div>
   </div>
   <div id="seller-delivery-list" aria-live="polite"></div>
 </div>
@@ -8038,10 +8141,109 @@ async function loadSellerFulfillmentQueue() {
   });
 }
 
+let sellerDeliveryPartnersCache = [];
+
+async function loadSellerDeliveryPartners(storeId) {
+  const panel=document.getElementById("seller-delivery-partner-management");
+  const list=document.getElementById("seller-delivery-partner-list");
+  const select=document.getElementById("seller-delivery-partner");
+  const form=document.getElementById("seller-delivery-partner-form");
+  const save=document.getElementById("seller-delivery-partner-save");
+  const cancel=document.getElementById("seller-delivery-partner-cancel");
+  if(!panel||!list||!select||!form||!save||!cancel)return;
+  const canManage=sellerCurrentStoreRole==="owner"||sellerCurrentStoreRole==="inventory_manager";
+  panel.hidden=!storeId||!canManage;
+  if(panel.hidden){sellerDeliveryPartnersCache=[];select.replaceChildren();return;}
+
+  list.textContent=t("deliveryLoading");
+  const {data,error}=await supabaseClient.rpc("seller_get_delivery_partners",{p_store_id:storeId});
+  if(error){list.textContent=t("deliveryLoadError")+error.message;return;}
+  sellerDeliveryPartnersCache=Array.isArray(data)?data:[];
+  const selectedPartner=select.value;
+  select.replaceChildren();
+  const none=document.createElement("option");none.value="";none.textContent=t("deliveryPartnerNone");select.appendChild(none);
+  sellerDeliveryPartnersCache.filter(partner=>partner.is_active).forEach(partner=>{
+    const option=document.createElement("option");option.value=partner.id;option.textContent=partner.display_name;select.appendChild(option);
+  });
+  if(sellerDeliveryPartnersCache.some(partner=>partner.id===selectedPartner&&partner.is_active))select.value=selectedPartner;
+
+  const addText=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value??"";parent.appendChild(el);return el;};
+  list.replaceChildren();
+  if(!sellerDeliveryPartnersCache.length)addText(list,"p",t("deliveryPartnerEmpty"));
+
+  const resetForm=()=>{
+    form.reset();
+    document.getElementById("seller-delivery-partner-id").value="";
+    save.textContent=t("deliveryPartnerSave");
+    cancel.hidden=true;
+  };
+  cancel.onclick=resetForm;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const partnerId=document.getElementById("seller-delivery-partner-id").value;
+    const displayName=document.getElementById("seller-delivery-partner-name").value.trim();
+    const contactName=document.getElementById("seller-delivery-partner-contact").value.trim()||null;
+    const contactPhone=document.getElementById("seller-delivery-partner-phone").value.trim()||null;
+    const template=document.getElementById("seller-delivery-partner-template").value.trim()||null;
+    if(displayName.length<2){alert(t("deliveryPartnerValidation"));return;}
+    if(template&&!template.startsWith("https://")){alert(t("deliveryCreateError")+"HTTPS URL required");return;}
+    save.disabled=true;
+    try{
+      const args={p_store_id:storeId,p_request_id:crypto.randomUUID(),p_display_name:displayName,p_contact_name:contactName,p_contact_phone:contactPhone,p_tracking_url_template:template};
+      const result=partnerId
+        ? await supabaseClient.rpc("seller_update_delivery_partner",{...args,p_partner_id:partnerId,p_is_active:sellerDeliveryPartnersCache.find(partner=>partner.id===partnerId)?.is_active??true})
+        : await supabaseClient.rpc("seller_create_delivery_partner",args);
+      if(result.error){alert(t("deliveryPartnerError")+result.error.message);return;}
+      alert(partnerId?t("deliveryPartnerUpdated"):t("deliveryPartnerCreated"));
+      resetForm();
+      await loadSellerDeliveryPartners(storeId);
+    }catch(error){
+      alert(t("deliveryPartnerError")+(error?.message||String(error)));
+    }finally{save.disabled=false;}
+  };
+
+  sellerDeliveryPartnersCache.forEach(partner=>{
+    const card=document.createElement("article");card.className="seller-delivery-partner-card";
+    const info=document.createElement("div");
+    addText(info,"strong",partner.display_name);
+    if(partner.contact_name)addText(info,"p",partner.contact_name);
+    if(partner.contact_phone)addText(info,"p",partner.contact_phone);
+    if(partner.tracking_url_template)addText(info,"p",partner.tracking_url_template);
+    addText(info,"p",t(partner.is_active?"deliveryPartnerActive":"deliveryPartnerInactive"));
+    const actions=document.createElement("div");actions.className="seller-delivery-partner-actions";
+    const edit=document.createElement("button");edit.type="button";edit.className="seller-button";edit.textContent=t("deliveryPartnerEdit");
+    edit.onclick=()=>{
+      document.getElementById("seller-delivery-partner-id").value=partner.id;
+      document.getElementById("seller-delivery-partner-name").value=partner.display_name||"";
+      document.getElementById("seller-delivery-partner-contact").value=partner.contact_name||"";
+      document.getElementById("seller-delivery-partner-phone").value=partner.contact_phone||"";
+      document.getElementById("seller-delivery-partner-template").value=partner.tracking_url_template||"";
+      save.textContent=t("deliveryPartnerSave");cancel.hidden=false;
+      document.getElementById("seller-delivery-partner-name").focus();
+    };
+    actions.appendChild(edit);
+    const toggle=document.createElement("button");toggle.type="button";toggle.className="seller-button";
+    toggle.textContent=t(partner.is_active?"deliveryPartnerDeactivate":"deliveryPartnerActivate");
+    toggle.onclick=async()=>{
+      toggle.disabled=true;
+      const {error:toggleError}=await supabaseClient.rpc("seller_update_delivery_partner",{
+        p_store_id:storeId,p_partner_id:partner.id,p_request_id:crypto.randomUUID(),
+        p_display_name:partner.display_name,p_contact_name:partner.contact_name,
+        p_contact_phone:partner.contact_phone,p_tracking_url_template:partner.tracking_url_template,
+        p_is_active:!partner.is_active
+      });
+      if(toggleError){alert(t("deliveryPartnerError")+toggleError.message);toggle.disabled=false;return;}
+      await loadSellerDeliveryPartners(storeId);
+    };
+    actions.appendChild(toggle);card.append(info,actions);list.appendChild(card);
+  });
+}
+
 async function loadSellerDeliveryPanel() {
   const panel=document.getElementById("seller-delivery-panel");
   const list=document.getElementById("seller-delivery-list");
   const createPanel=document.getElementById("seller-delivery-create");
+  const partnerPanel=document.getElementById("seller-delivery-partner-management");
   const storeId=document.getElementById("seller-store-select")?.value;
   if(!panel||!list||!createPanel)return;
   const role=sellerCurrentStoreRole;
@@ -8049,6 +8251,7 @@ async function loadSellerDeliveryPanel() {
   const canView=canManage||role==="warehouse_staff";
   panel.hidden=!storeId||!canView;
   createPanel.hidden=!canManage;
+  if(partnerPanel)partnerPanel.hidden=!storeId||!canManage;
   if(!storeId||!canView)return;
   list.textContent=t("deliveryLoading");
   const {data,error}=await supabaseClient.rpc("seller_get_order_deliveries",{p_store_id:storeId});
@@ -8152,6 +8355,7 @@ async function loadSellerDeliveryPanel() {
     list.appendChild(card);
   }
   if(canManage){
+    await loadSellerDeliveryPartners(storeId);
     const {data:candidates,error:candidatesError}=await supabaseClient.rpc("seller_get_delivery_candidates",{p_store_id:storeId});
     const orderSelect=document.getElementById("seller-delivery-order");
     const itemBox=document.getElementById("seller-delivery-candidates");
@@ -8182,13 +8386,21 @@ async function loadSellerDeliveryPanel() {
         return {allocation_id:check.dataset.allocationId,quantity:Number(input?.value)};
       });
       if(!selected.length||selected.some(item=>!Number.isInteger(item.quantity)||item.quantity<=0)){alert(t("deliveryNoCandidates"));return;}
-      const trackingUrl=document.getElementById("seller-delivery-tracking-url").value.trim();
+      const partnerSelect=document.getElementById("seller-delivery-partner");
+      const partnerId=partnerSelect?.value||null;
+      const partner=sellerDeliveryPartnersCache.find(item=>item.id===partnerId&&item.is_active);
+      const trackingReference=document.getElementById("seller-delivery-tracking-reference").value.trim();
+      let trackingUrl=document.getElementById("seller-delivery-tracking-url").value.trim();
+      if(!trackingUrl&&partner?.tracking_url_template){
+        trackingUrl=partner.tracking_url_template.replaceAll("{tracking_reference}",encodeURIComponent(trackingReference));
+      }
       if(trackingUrl&&!trackingUrl.startsWith("https://")){alert(t("deliveryCreateError")+"HTTPS URL required");return;}
       createButton.disabled=true;
-      const {error:createError}=await supabaseClient.rpc("seller_create_order_delivery",{p_store_id:storeId,p_order_id:Number(orderSelect.value),p_items:selected,p_request_id:crypto.randomUUID(),p_partner_id:null,p_tracking_reference:document.getElementById("seller-delivery-tracking-reference").value.trim()||null,p_tracking_url:trackingUrl||null,p_driver_name:document.getElementById("seller-delivery-driver").value.trim()||null,p_driver_phone:null,p_dispatch_note:document.getElementById("seller-delivery-note").value.trim()||null,p_estimated_delivery_at:null});
+      const {error:createError}=await supabaseClient.rpc("seller_create_order_delivery",{p_store_id:storeId,p_order_id:Number(orderSelect.value),p_items:selected,p_request_id:crypto.randomUUID(),p_partner_id:partnerId,p_tracking_reference:trackingReference||null,p_tracking_url:trackingUrl||null,p_driver_name:document.getElementById("seller-delivery-driver").value.trim()||null,p_driver_phone:null,p_dispatch_note:document.getElementById("seller-delivery-note").value.trim()||null,p_estimated_delivery_at:null});
       if(createError){alert(t("deliveryCreateError")+createError.message);createButton.disabled=false;return;}
       alert(t("deliveryCreateSuccess"));
       ["seller-delivery-tracking-reference","seller-delivery-tracking-url","seller-delivery-driver","seller-delivery-note"].forEach(id=>document.getElementById(id).value="");
+      if(partnerSelect)partnerSelect.value="";
       await loadSellerDeliveryPanel();
     };
   }
@@ -8216,7 +8428,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
     return { role: null, isOwner: false };
   }
 
@@ -8238,7 +8450,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(["seller-products"], true);
     setHidden(ownerOnlyIds, true);
     setHidden(orderManagerIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
     return { role: null, isOwner: false };
   }
 
