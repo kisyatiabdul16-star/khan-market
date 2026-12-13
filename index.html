@@ -9831,9 +9831,10 @@ async function applySellerStoreRoleAccess(storeId) {
   setHidden(["seller-procurement-panel"], !canUseProcurement);
   setHidden(["transfer-create-card"], !isOwner && role === "auditor");
 
-  if (typeof renderSellerInventory === "function" && canViewInventory) {
-    renderSellerInventory();
-  }
+  // Do not render inventory here: role resolution happens before the
+  // store-scoped product and balance queries finish. Rendering at this point
+  // flashes empty zero-count cards and can mislead sellers during loading.
+  // loadSellerProducts() renders inventory only after all required reads succeed.
 
   return { role, isOwner };
 }
