@@ -1326,6 +1326,7 @@ async function loadProducts() {
     storeId: p.store_id,
     location: p.location || "Eneo halijatajwa",
     stock: Number(p.stock ?? 0),
+    currency: String(p.currency || "TZS").toUpperCase(),
     category: p.category || "other",
     images: images
       .filter(img => Number(img.product_id) === Number(p.id))
@@ -7306,7 +7307,13 @@ function t(key) {
 
 let english = currentLanguage === "en";
 
-const money = n => "TSh " + n.toLocaleString("en-US");
+const money = (n, currency = "TZS") => {
+  const amount = Number(n || 0).toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  });
+  return currency === "TZS" ? "TSh " + amount : currency + " " + amount;
+};
 function showProducts(){
   const q = document.getElementById("search").value.toLowerCase();
 const selectedCategory = document.getElementById("category-filter").value;
@@ -7354,15 +7361,15 @@ const found = products.filter(p => {
   ${
     p.discount > 0
       ? `
-        <del>${money(p.price)}</del>
+        <del>${money(p.price, p.currency)}</del>
         <br>
         <strong>${t("discountedPrice")}: ${money(
-          Math.round(p.price * (1 - p.discount / 100))
+          Math.round(p.price * (1 - p.discount / 100)), p.currency
         )}</strong>
         <br>
         <span>${t("productDiscount")}: ${p.discount}%</span>
       `
-      : money(p.price)
+      : money(p.price, p.currency)
   }
 </div>
 
@@ -7408,7 +7415,7 @@ function showCart(){
           <div class="item">
             <div>
               <b>${english ? p.en : p.sw}</b><br>
-              ${money(finalPrice)} × ${qty}
+              ${money(finalPrice, p.currency)} × ${qty}
             </div>
             <div class="qty">
               <button onclick="change(${p.id},-1)">−</button>
@@ -7420,19 +7427,25 @@ function showCart(){
       }).join("")
     : t("emptyCart");
 
-  const total = entries.reduce((sum, [id, qty]) => {
+  const totalsByCurrency = entries.reduce((totals, [id, qty]) => {
     const p = products.find(x => x.id === Number(id));
+    if (!p) return totals;
 
-    if (!p) return sum;
-
+    const currency = p.currency || "TZS";
     const finalPrice = Math.round(
       p.price * (1 - (p.discount || 0) / 100)
     );
 
-    return sum + finalPrice * qty;
-  }, 0);
+    totals[currency] = (totals[currency] || 0) + finalPrice * qty;
+    return totals;
+  }, {});
 
-  document.getElementById("total").textContent = money(total);
+  const totalText = Object.entries(totalsByCurrency)
+    .map(([currency, amount]) => money(amount, currency))
+    .join(" · ");
+
+  document.getElementById("total").textContent =
+    totalText || money(0, "TZS");
 }
 function language() {
   const languages = ["sw", "en", "fr", "ar"];
