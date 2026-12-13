@@ -412,6 +412,29 @@ jobs:
           PY
 
 
+      - name: Validate per-store inventory transfer action permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              'const transferStoreRoles = new Map();',
+              '.from("stores").select("id, owner_id").in("id", transferStoreIds)',
+              '.from("store_members").select("store_id, role")',
+              'const transferRole = transferStoreRoles.get(transfer.store_id)',
+              'const canManageTransfer = transferRole === "owner" || transferRole === "inventory_manager"',
+              'const canOperateTransfer = canManageTransfer || transferRole === "warehouse_staff"',
+              'if (canManageTransfer && transfer.status === "requested"',
+              'if (canOperateTransfer && transfer.status === "approved")',
+              'if (canOperateTransfer && ["in_transit", "partially_received"].includes(transfer.status))',
+              'if (canManageTransfer && ["draft", "requested", "approved"].includes(transfer.status))',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing per-store transfer role guard: " + ", ".join(missing))
+          print("Transfer actions are rendered according to each store's active membership role.")
+          PY
+
       - name: Validate inventory role action boundaries
         run: |
           python3 - <<'PY'
