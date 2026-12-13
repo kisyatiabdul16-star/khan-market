@@ -8972,12 +8972,12 @@ async function loadSellerAdvancedAnalytics() {
       .join(" ");
 
     trendBox.innerHTML = `
-      <p><strong>\${tr("analyticsSales", "Sales")} (\${analyticsEscape(chartCurrency)}):
-        \${formatMoney(chartOrders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0), chartCurrency)}
+      <p><strong>${tr("analyticsSales", "Sales")} (${analyticsEscape(chartCurrency)}):
+        ${formatMoney(chartOrders.reduce((sum, order) => sum + Number(order.total_amount || 0), 0), chartCurrency)}
       </strong></p>
       <div class="analytics-currency-breakdown">
-        \${currencyTotals.map(([currency, total]) =>
-          \`<p>\${analyticsEscape(currency)}: <strong>\${formatMoney(total, currency)}</strong></p>\`
+        ${currencyTotals.map(([currency, total]) =>
+          `<p>${analyticsEscape(currency)}: <strong>${formatMoney(total, currency)}</strong></p>`
         ).join("")}
       </div>
 
