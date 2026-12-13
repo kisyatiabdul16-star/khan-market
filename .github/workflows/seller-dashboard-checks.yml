@@ -1,0 +1,93 @@
+name: Seller Dashboard Static Checks
+
+on:
+  push:
+    branches:
+      - feature/seller-dashboard-completion
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract and syntax-check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from html.parser import HTMLParser
+          import re
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          out = Path("/tmp/khan-inline-scripts")
+          out.mkdir(parents=True, exist_ok=True)
+
+          blocks = list(re.finditer(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", source, re.I))
+          written = 0
+          for match in blocks:
+              attrs, body = match.group(1), match.group(2)
+              script_type = re.search(r"""\\btype\\s*=\\s*["']([^"']+)["']""", attrs, re.I)
+              kind = script_type.group(1).lower() if script_type else "text/javascript"
+              if kind in ("application/ld+json", "application/json", "importmap"):
+                  continue
+              if not body.strip():
+                  continue
+              suffix = ".mjs" if kind == "module" else ".js"
+              (out / f"inline-{written:02d}{suffix}").write_text(body, encoding="utf-8")
+              written += 1
+
+          if written == 0:
+              raise SystemExit("No inline JavaScript blocks found")
+
+          class IdChecker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.seen = set()
+                  self.duplicates = set()
+
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  value = values.get("id")
+                  if value:
+                      if value in self.seen:
+                          self.duplicates.add(value)
+                      self.seen.add(value)
+
+          checker = IdChecker()
+          checker.feed(source)
+          if checker.duplicates:
+              raise SystemExit("Duplicate HTML IDs: " + ", ".join(sorted(checker.duplicates)))
+
+          print(f"Extracted {written} inline JavaScript block(s); no duplicate HTML IDs.")
+          PY
+          find /tmp/khan-inline-scripts -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -r -n1 node --check
+
+      - name: Confirm checkout and fulfillment readiness guardrails exist
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "create_market_orders_with_inventory",
+              "khan_checkout_request_id",
+              "seller-fulfillment-readiness-warning",
+              "locationFulfillmentRequired",
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing required seller-dashboard guardrails: " + ", ".join(missing))
+          print("Checkout idempotency and fulfillment readiness guardrails found.")
+          PY
