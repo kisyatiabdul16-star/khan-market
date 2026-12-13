@@ -531,7 +531,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM private.business_sale_lines l
     JOIN public.products p ON p.id=l.product_id AND p.store_id=l.store_id
-    WHERE l.sale_id=v_sale.id AND (p.archived_at IS NOT NULL OR p.stock IS NULL)
+    WHERE l.sale_id=v_sale.id AND p.archived_at IS NOT NULL
   ) THEN RAISE EXCEPTION 'POS_PRODUCT_NOT_SELLABLE_OR_LEGACY_STOCK_UNSET'; END IF;
 
   -- Lock stock rows in stable product order to prevent deadlocks and overselling.
@@ -542,6 +542,35 @@ BEGIN
     GROUP BY l.product_id
     ORDER BY l.product_id
   LOOP
+    IF EXISTS (SELECT 1 FROM public.products p WHERE p.id=v_line.product_id
+               AND p.store_id=v_sale.store_id AND p.stock IS NULL) THEN
+      IF EXISTS (
+        SELECT 1 FROM public.order_items oi
+        JOIN public.orders o ON o.id=oi.order_id
+        WHERE o.store_id=v_sale.store_id AND o.status='pending'
+          AND COALESCE(oi.product_id,oi.product_id_snapshot)=v_line.product_id
+      ) THEN RAISE EXCEPTION 'LEGACY_STOCK_RECONCILIATION_REQUIRED'; END IF;
+
+      -- A NULL legacy stock value predates normalized inventory. Initialize its projection
+      -- from total sellable ledger availability only after locking every location balance.
+      PERFORM 1 FROM public.inventory_balances b
+      WHERE b.store_id=v_sale.store_id AND b.product_id=v_line.product_id
+      ORDER BY b.location_id FOR UPDATE;
+      IF (SELECT coalesce(sum(b.available_units),0)
+          FROM public.inventory_balances b
+          JOIN public.inventory_locations l ON l.id=b.location_id AND l.store_id=b.store_id
+          WHERE b.store_id=v_sale.store_id AND b.product_id=v_line.product_id AND l.is_active)::numeric
+         > 2147483647::numeric THEN
+        RAISE EXCEPTION 'LEGACY_STOCK_PROJECTION_OVERFLOW';
+      END IF;
+      UPDATE public.products p SET stock=(
+        SELECT coalesce(sum(b.available_units),0)::integer
+        FROM public.inventory_balances b
+        JOIN public.inventory_locations l ON l.id=b.location_id AND l.store_id=b.store_id
+        WHERE b.store_id=v_sale.store_id AND b.product_id=v_line.product_id AND l.is_active
+      ) WHERE p.id=v_line.product_id AND p.store_id=v_sale.store_id AND p.stock IS NULL;
+    END IF;
+
     SELECT * INTO v_balance
     FROM public.inventory_balances b
     WHERE b.store_id=v_sale.store_id AND b.location_id=v_sale.location_id
