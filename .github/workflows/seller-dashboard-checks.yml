@@ -476,8 +476,8 @@ jobs:
           html = Path("index.html").read_text(encoding="utf-8")
           required = (
               "let sellerCurrentStoreRole = null",
-              'const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor"].includes(role)',
-              'setHidden(["seller-products"], !canViewInventory)',
+              'const canViewInventory = isOwner || ["inventory_manager", "warehouse_staff", "auditor", "cashier"].includes(role)',
+              'setHidden(["seller-products"], !canViewInventory || role === "cashier")',
               'const canEditProducts = sellerCurrentStoreRole === "owner"',
               'canEditProducts || sellerCurrentStoreRole === "inventory_manager"',
               'onclick="openStockMovementHistory(${productId})"',
