@@ -1069,3 +1069,41 @@ jobs:
 
           print("Validated procurement detail RPC authorization, receipt cancellation idempotency and status guardrails.")
           PY
+
+      - name: Validate warehouse-safe purchase order read permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213172000_warehouse_safe_procurement_reads.sql").read_text(encoding="utf-8")
+          required = (
+              "public.seller_list_receivable_purchase_orders",
+              "public.seller_get_receivable_purchase_order",
+              "private.store_has_permission(p_store_id, 'goods_receipt.receive')",
+              "private.store_has_permission(v_store_id, 'goods_receipt.receive')",
+              "'remaining_accepted_quantity'",
+              "received_good_quantity",
+              "received_damaged_quantity",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Warehouse-safe PO read contract missing: " + item)
+
+          blocks = re.split(r"CREATE OR REPLACE FUNCTION public\.", migration, flags=re.IGNORECASE)[1:]
+          if len(blocks) != 2:
+              raise SystemExit(f"Expected two warehouse-safe read RPCs, found {len(blocks)}")
+          for block in blocks:
+              name = block.split("(", 1)[0].strip()
+              header = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in header or "SET search_path = ''" not in header:
+                  raise SystemExit(f"RPC {name} must use SECURITY DEFINER and empty search_path")
+              if "auth.uid()" not in block or "private.store_has_permission" not in block:
+                  raise SystemExit(f"RPC {name} must authenticate and check receiving permission")
+
+          if "'supplier_name'" in migration or "'unit_price'" in migration or "'notes'" in migration:
+              raise SystemExit("Warehouse-safe PO detail must not expose supplier identity, unit prices or buyer notes")
+          print("Validated warehouse receiving PO reads are permission-scoped and data-minimized.")
+          PY
