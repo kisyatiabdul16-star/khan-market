@@ -380,7 +380,11 @@ BEGIN
     WHERE jsonb_typeof(x.value) <> 'object'
        OR coalesce(jsonb_typeof(x.value->'product_id'),'null') <> 'number'
        OR coalesce(jsonb_typeof(x.value->'quantity'),'null') <> 'number'
-       OR coalesce(x.value->>'product_id','') !~ '^[1-9][0-9]*
+       OR (x.value->>'product_id')::numeric <= 0
+       OR trunc((x.value->>'product_id')::numeric) <> (x.value->>'product_id')::numeric
+       OR (x.value->>'quantity')::numeric <= 0
+       OR trunc((x.value->>'quantity')::numeric) <> (x.value->>'quantity')::numeric
+  ) THEN RAISE EXCEPTION 'INVALID_POS_SALE_LINE'; END IF;
 
   SELECT * INTO v_session FROM private.cash_sessions s
   WHERE s.id=p_cash_session_id FOR SHARE;
