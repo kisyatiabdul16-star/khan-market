@@ -16,6 +16,10 @@ declare
   v_location uuid;
   v_product bigint;
   v_allocation uuid := gen_random_uuid();
+  v_partner uuid;
+  v_partner_retry uuid;
+  v_partner_request uuid;
+  v_partner_update_request uuid;
   v_delivery uuid;
   v_proof uuid;
   v_retry_status text;
@@ -32,6 +36,9 @@ declare
   v_warehouse_proof_hidden boolean := false;
   v_warehouse_candidates_denied boolean := false;
   v_null_status_blocked boolean := false;
+  v_partner_mismatch_blocked boolean := false;
+  v_partner_inactive_blocked boolean := false;
+  v_warehouse_partners_denied boolean := false;
   v_error text;
 begin
   begin
@@ -70,11 +77,72 @@ begin
       where order_id=v_order and allocation_id=v_allocation and available_quantity=1
     ) then raise exception 'QA_DELIVERY_CANDIDATE_NOT_AVAILABLE'; end if;
 
+    v_partner_request:=gen_random_uuid();
+    v_partner:=public.seller_create_delivery_partner(
+      v_store,v_partner_request,'QA Carrier','QA Contact','+255000000000',
+      'https://carrier.example/track/{tracking_reference}'
+    );
+    v_partner_retry:=public.seller_create_delivery_partner(
+      v_store,v_partner_request,'QA Carrier','QA Contact','+255000000000',
+      'https://carrier.example/track/{tracking_reference}'
+    );
+    if v_partner is distinct from v_partner_retry then raise exception 'QA_PARTNER_CREATE_IDEMPOTENCY_FAILED'; end if;
+
+    begin
+      perform public.seller_create_delivery_partner(
+        v_store,v_partner_request,'Different Carrier','QA Contact','+255000000000',
+        'https://carrier.example/track/{tracking_reference}'
+      );
+    exception when others then
+      v_partner_mismatch_blocked:=position('DELIVERY_PARTNER_REQUEST_ID_PAYLOAD_MISMATCH' in sqlerrm)>0;
+    end;
+    if not v_partner_mismatch_blocked then raise exception 'QA_PARTNER_CREATE_PAYLOAD_MISMATCH_NOT_BLOCKED'; end if;
+
+    if not exists(select 1 from public.seller_get_delivery_partners(v_store) where id=v_partner and is_active) then
+      raise exception 'QA_PARTNER_LIST_NOT_AVAILABLE_TO_MANAGER';
+    end if;
+
+    v_partner_update_request:=gen_random_uuid();
+    perform public.seller_update_delivery_partner(
+      v_store,v_partner,v_partner_update_request,'QA Carrier Updated','QA Contact',
+      '+255000000000','https://carrier.example/track/{tracking_reference}',true
+    );
+    perform public.seller_update_delivery_partner(
+      v_store,v_partner,v_partner_update_request,'QA Carrier Updated','QA Contact',
+      '+255000000000','https://carrier.example/track/{tracking_reference}',true
+    );
+    if not exists(select 1 from public.seller_get_delivery_partners(v_store)
+      where id=v_partner and display_name='QA Carrier Updated' and is_active) then
+      raise exception 'QA_PARTNER_UPDATE_FAILED';
+    end if;
+
     v_delivery:=public.seller_create_order_delivery(
       v_store,v_order,
       jsonb_build_array(jsonb_build_object('allocation_id',v_allocation,'quantity',1)),
-      gen_random_uuid(),null,'QA-TRACK-001','https://carrier.example/track/QA-TRACK-001',
+      gen_random_uuid(),v_partner,'QA-TRACK-001','https://carrier.example/track/QA-TRACK-001',
       'QA Driver',null,'Rollback-only delivery QA',null
+    );
+    if (select status from private.order_deliveries where id=v_delivery)<>'assigned' then
+      raise exception 'QA_PARTNER_DELIVERY_NOT_ASSIGNED';
+    end if;
+
+    perform public.seller_update_delivery_partner(
+      v_store,v_partner,gen_random_uuid(),'QA Carrier Updated','QA Contact',
+      '+255000000000','https://carrier.example/track/{tracking_reference}',false
+    );
+    begin
+      perform public.seller_create_order_delivery(
+        v_store,v_order,
+        jsonb_build_array(jsonb_build_object('allocation_id',v_allocation,'quantity',1)),
+        gen_random_uuid(),v_partner,null,null,null,null,'Inactive partner must be rejected',null
+      );
+    exception when others then
+      v_partner_inactive_blocked:=position('DELIVERY_PARTNER_NOT_ACTIVE_FOR_STORE' in sqlerrm)>0;
+    end;
+    if not v_partner_inactive_blocked then raise exception 'QA_INACTIVE_PARTNER_NOT_BLOCKED'; end if;
+    perform public.seller_update_delivery_partner(
+      v_store,v_partner,gen_random_uuid(),'QA Carrier Updated','QA Contact',
+      '+255000000000','https://carrier.example/track/{tracking_reference}',true
     );
 
     v_request:=gen_random_uuid();
@@ -159,6 +227,13 @@ begin
     end;
     if not v_warehouse_candidates_denied then raise exception 'QA_WAREHOUSE_MANAGER_ENDPOINT_NOT_DENIED'; end if;
 
+    begin
+      perform * from public.seller_get_delivery_partners(v_store);
+    exception when others then
+      v_warehouse_partners_denied:=position('DELIVERY_MANAGE_PERMISSION_REQUIRED' in sqlerrm)>0;
+    end;
+    if not v_warehouse_partners_denied then raise exception 'QA_WAREHOUSE_PARTNER_REGISTRY_NOT_DENIED'; end if;
+
     select count(*) into v_after_movements
     from public.inventory_movements where store_id=v_store;
     if v_after_movements<>v_before_movements then raise exception 'QA_DELIVERY_CHANGED_INVENTORY_MOVEMENTS'; end if;
@@ -169,7 +244,7 @@ begin
     if v_error='QA_ROLLBACK_COMPLETE' then
       insert into pg_temp.seller_delivery_qa_results values (
         'seller_delivery_full_lifecycle',true,
-        'PASS: candidate allocation, create, status idempotency and payload mismatch guard, null-status rejection, handoff, transit, out-for-delivery, proof idempotency, delivered, over-allocation guard, manager proof visibility, warehouse proof privacy, manager-only candidate restriction and unchanged inventory movements. All fixture writes rolled back.'
+        'PASS: candidate allocation; partner create/update idempotency and payload mismatch guard; active/inactive partner enforcement; partner-linked delivery assignment; status idempotency and null-status rejection; handoff, transit, out-for-delivery; proof idempotency; delivered; over-allocation guard; manager proof/partner visibility; warehouse proof privacy and manager-only endpoint denial; unchanged inventory movements. All fixture writes rolled back.'
       );
     else
       insert into pg_temp.seller_delivery_qa_results values (
