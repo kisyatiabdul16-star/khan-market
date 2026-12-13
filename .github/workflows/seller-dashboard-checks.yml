@@ -909,6 +909,51 @@ jobs:
           print("Selected-store inventory, active member role access, role-aware navigation and refresh ordering validated.")
           PY
 
+      - name: Validate Seller Dashboard procurement and receiving workspace
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              'id="seller-nav-procurement"', 'id="seller-procurement-panel"',
+              'id="seller-procurement-supplier-form"', 'id="seller-procurement-order-list"',
+              'id="seller-procurement-receipt-history"', 'id="seller-procurement-receive-lines"',
+              'id="procurement-receipt-create"', 'id="seller-procurement-receipt-detail"',
+              "seller_create_supplier", "seller_list_suppliers", "seller_create_purchase_order",
+              "seller_add_purchase_order_item", "seller_submit_purchase_order",
+              "seller_approve_purchase_order", "seller_list_purchase_orders",
+              "seller_list_receivable_purchase_orders", "seller_get_receivable_purchase_order",
+              "seller_record_supplier_goods_receipt", "seller_list_supplier_goods_receipts",
+              "seller_get_supplier_goods_receipt", "seller_post_supplier_goods_receipt",
+              "seller_cancel_supplier_goods_receipt",
+              'supplierForm.hidden=!canManage', 'role==="warehouse_staff"',
+              "canUseProcurement", "loadSellerProcurementPanel",
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing procurement UI/role/RPC wiring: " + ", ".join(missing))
+          keys = (
+              "procurementTitle", "procurementIntro", "procurementRefresh", "procurementSuppliers",
+              "procurementSupplierName", "procurementPhone", "procurementWhatsapp", "procurementEmail",
+              "procurementNotes", "procurementSaveSupplier", "procurementCreatePO", "procurementSupplier",
+              "procurementCurrency", "procurementProduct", "procurementQuantity", "procurementUnitPrice",
+              "procurementOneLineNote", "procurementOrders", "procurementOrderDetails", "procurementAddLine",
+              "procurementReceiving", "procurementChoosePO", "procurementLocation", "procurementReference",
+              "procurementRecordReceipt", "procurementLoading", "procurementEmpty", "procurementCreated",
+              "procurementError", "procurementSubmit", "procurementApprove", "procurementView",
+              "procurementDraft", "procurementStatus", "procurementTotal", "procurementGood",
+              "procurementDamaged", "procurementRejected", "procurementReceived", "procurementDamageReason",
+              "procurementRejectReason", "procurementPost", "procurementCancel", "procurementPosted",
+              "procurementNoProduct", "procurementPermission", "procurementReceiptHistory",
+          )
+          for key in keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          if "innerHTML" in html[html.index("let sellerProcurementCurrentPO"):html.index("let sellerCurrentStoreRole = null;")]:
+              raise SystemExit("Procurement rendering must use safe DOM text nodes, not innerHTML")
+          print("Procurement UI, role gates, supplier/PO/receipt RPC wiring, safe DOM rendering and Sw/En/Fr/Ar translations validated.")
+          PY
+
       - name: Validate procurement supplier and purchase order migration security
         run: |
           python3 - <<'PY'
