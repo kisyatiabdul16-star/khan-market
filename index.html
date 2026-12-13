@@ -3902,22 +3902,36 @@ async function loadSellerOrders() {
     return;
   }
 
-  const { data: stores, error: storeError } = await supabaseClient
-    .from("stores")
-    .select("id")
-    .eq("owner_id", userData.user.id);
+  // Owners and active store members are considered here. The orders RLS
+  // policy still decides whether the signed-in user may see each store's orders.
+  const [
+    { data: ownedStores, error: ownerStoreError },
+    { data: memberships, error: membershipError }
+  ] = await Promise.all([
+    supabaseClient.from("stores")
+      .select("id")
+      .eq("owner_id", userData.user.id),
+    supabaseClient.from("store_members")
+      .select("store_id")
+      .eq("user_id", userData.user.id)
+      .eq("status", "active")
+  ]);
 
-  if (storeError) {
-    container.textContent = t("sellerStoreError") + storeError.message;
+  if (ownerStoreError || membershipError) {
+    const accessError = ownerStoreError || membershipError;
+    container.textContent = t("sellerStoreError") + accessError.message;
     return;
   }
 
-  if (!stores || stores.length === 0) {
+  const storeIds = [...new Set([
+    ...(ownedStores || []).map(store => store.id),
+    ...(memberships || []).map(member => member.store_id)
+  ])];
+
+  if (storeIds.length === 0) {
     container.textContent = t("sellerNoStore");
     return;
   }
-
-  const storeIds = stores.map(store => store.id);
 
   const { data: orders, error: orderError } = await supabaseClient
     .from("orders")
