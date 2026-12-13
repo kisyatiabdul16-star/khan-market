@@ -9128,6 +9128,11 @@ let sellerPosSession = null;
 let sellerPosCart = [];
 let sellerPosDraft = null;
 let sellerPosOpenRequestId = null;
+let sellerPosCreateRequestId = null;
+let sellerPosCreatePayload = null;
+let sellerPosCancelRequestId = null;
+let sellerPosCancelReason = null;
+let sellerPosCloseCount = null;
 let sellerPosCompletionRequestId = null;
 let sellerPosCompletionAmount = null;
 let sellerPosCloseRequestId = null;
@@ -9317,6 +9322,17 @@ async function loadSellerPosPanel() {
     return;
   }
   sellerPosSession = posFirstRow(sessionData);
+  sellerPosDraft = null;
+  if (sellerPosSession && canSell) {
+    const { data: draftData, error: draftError } = await supabaseClient.rpc(
+      "seller_get_open_pos_draft", { p_cash_session_id: sellerPosSession.cash_session_id }
+    );
+    if (draftError) {
+      posMessage(t("posError") + draftError.message, true);
+      return;
+    }
+    sellerPosDraft = draftData || null;
+  }
   openCard.hidden = !canSell || Boolean(sellerPosSession);
   activeCard.hidden = !sellerPosSession;
   checkout.hidden = !canSell || !sellerPosSession;
@@ -9336,9 +9352,20 @@ async function loadSellerPosPanel() {
         posMoney(p.Price ?? p.price, sellerPosSession.currency),
       t("posProduct"));
     posRenderCart();
+    const draftCard = document.getElementById("pos-draft-card");
+    draftCard.hidden = !sellerPosDraft;
+    if (sellerPosDraft) {
+      const lines = (sellerPosDraft.lines || []).map(line =>
+        line.product_name + " × " + line.quantity
+      ).join(" · ");
+      document.getElementById("pos-draft-total").textContent =
+        t("posDraft") + " · " + lines + " · " + t("posTotal") + ": " +
+        posMoney(sellerPosDraft.total_amount, sellerPosDraft.currency);
+    }
   } else {
     sellerPosDraft = null;
     sellerPosCart = [];
+    document.getElementById("pos-draft-card").hidden = true;
     posRenderCart();
     if (!canSell) posMessage(t("posNoSession"));
   }
@@ -9397,10 +9424,16 @@ async function posCreateDraft() {
   if (!sellerPosSession || !sellerPosCart.length || sellerPosDraft) return;
   const button = document.getElementById("pos-create-draft-button");
   button.disabled = true;
+  const payload = sellerPosCart.map(x => ({ product_id: x.product_id, quantity: x.quantity }));
+  const payloadKey = JSON.stringify(payload);
+  if (sellerPosCreatePayload !== payloadKey) {
+    sellerPosCreateRequestId = crypto.randomUUID();
+    sellerPosCreatePayload = payloadKey;
+  }
   const { data, error } = await supabaseClient.rpc("seller_create_pos_sale", {
     p_cash_session_id: sellerPosSession.cash_session_id,
-    p_lines: sellerPosCart.map(x => ({ product_id: x.product_id, quantity: x.quantity })),
-    p_request_id: crypto.randomUUID()
+    p_lines: payload,
+    p_request_id: sellerPosCreateRequestId
   });
   button.disabled = false;
   if (error) {
@@ -9412,6 +9445,8 @@ async function posCreateDraft() {
     posMessage(t("posError") + "POS sale draft response was empty.", true);
     return;
   }
+  sellerPosCreateRequestId = null;
+  sellerPosCreatePayload = null;
   sellerPosCart = [];
   document.getElementById("pos-draft-card").hidden = false;
   document.getElementById("pos-draft-total").textContent =
@@ -9462,8 +9497,12 @@ async function posCancelDraft() {
   }
   const button = document.getElementById("pos-cancel-draft-button");
   button.disabled = true;
+  if (sellerPosCancelReason !== reason) {
+    sellerPosCancelRequestId = crypto.randomUUID();
+    sellerPosCancelReason = reason;
+  }
   const { error } = await supabaseClient.rpc("seller_cancel_pos_sale_draft", {
-    p_sale_id: sellerPosDraft.sale_id, p_request_id: crypto.randomUUID(), p_reason: reason
+    p_sale_id: sellerPosDraft.sale_id, p_request_id: sellerPosCancelRequestId, p_reason: reason
   });
   button.disabled = false;
   if (error) {
@@ -9471,6 +9510,8 @@ async function posCancelDraft() {
     return;
   }
   sellerPosDraft = null;
+  sellerPosCancelRequestId = null;
+  sellerPosCancelReason = null;
   sellerPosCompletionRequestId = null;
   sellerPosCompletionAmount = null;
   document.getElementById("pos-draft-card").hidden = true;
@@ -9487,7 +9528,10 @@ async function posCloseSession() {
   }
   const button = document.getElementById("pos-close-session-button");
   button.disabled = true;
-  sellerPosCloseRequestId = sellerPosCloseRequestId || crypto.randomUUID();
+  if (sellerPosCloseCount !== count) {
+    sellerPosCloseRequestId = crypto.randomUUID();
+    sellerPosCloseCount = count;
+  }
   const { data, error } = await supabaseClient.rpc("seller_close_cash_session", {
     p_cash_session_id: sellerPosSession.cash_session_id,
     p_closing_count: count,
@@ -9500,6 +9544,7 @@ async function posCloseSession() {
   }
   const result = posFirstRow(data);
   sellerPosCloseRequestId = null;
+  sellerPosCloseCount = null;
   document.getElementById("pos-close-result").textContent =
     t("posExpectedCash") + ": " + posMoney(result.expected_cash, sellerPosSession.currency) +
     " · " + t("posVariance") + ": " + posMoney(result.variance, sellerPosSession.currency);
@@ -9553,7 +9598,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-delivery-partner-management", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
@@ -9568,7 +9613,7 @@ async function applySellerStoreRoleAccess(storeId) {
     setHidden(orderNavIds, true);
     setHidden(warehouseNavIds, true);
     setHidden(locationNavIds, true);
-    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel"], true);
+    setHidden(["seller-location-management", "seller-fulfillment-panel", "seller-delivery-panel", "seller-pos-panel"], true);
     return { role: null, isOwner: false };
   }
 
