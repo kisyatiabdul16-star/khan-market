@@ -1152,3 +1152,72 @@ jobs:
               raise SystemExit("Warehouse-safe PO detail must not expose supplier identity, unit prices or buyer notes")
           print("Validated warehouse receiving PO reads are permission-scoped and data-minimized.")
           PY
+
+      - name: Validate POS cash sale inventory engine security and atomicity
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213180000_pos_cash_sale_vertical_slice.sql").read_text(encoding="utf-8")
+          required = (
+              "CHECK (role = ANY (ARRAY[",
+              "'cashier'::text",
+              "CREATE TABLE private.cash_drawers",
+              "CREATE TABLE private.cash_sessions",
+              "CREATE TABLE private.business_sales",
+              "CREATE TABLE private.business_sale_lines",
+              "CREATE TABLE private.sale_tenders",
+              "CREATE TABLE private.cash_session_events",
+              "CREATE TABLE private.business_sale_events",
+              "ALTER TABLE public.inventory_movements",
+              "'sale'::text",
+              "'sales.view'",
+              "'sales.create'",
+              "'sales.complete'",
+              "'sales.cancel_draft'",
+              "'cash_session.open'",
+              "'cash_session.close'",
+              "public.seller_open_cash_session",
+              "public.seller_create_pos_sale",
+              "public.seller_complete_pos_cash_sale",
+              "public.seller_cancel_pos_sale_draft",
+              "public.seller_close_cash_session",
+              "public.seller_get_pos_receipt",
+              "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD",
+              "INSUFFICIENT_AVAILABLE_STOCK",
+              "OPEN_DRAFT_SALES_PREVENT_SESSION_CLOSE",
+              "business_sale",
+              "FOR UPDATE",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("POS cash-sale contract missing: " + item)
+
+          functions = re.split(r"CREATE OR REPLACE FUNCTION public\\.", migration, flags=re.IGNORECASE)[1:]
+          if len(functions) != 6:
+              raise SystemExit(f"Expected 6 POS RPCs, found {len(functions)}")
+          for block in functions:
+              name = block.split("(", 1)[0].strip()
+              header = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in header or "SET search_path = ''" not in header:
+                  raise SystemExit(f"RPC {name} must use SECURITY DEFINER and empty search_path")
+              if "auth.uid()" not in block or "private.store_has_permission" not in block:
+                  raise SystemExit(f"RPC {name} must authenticate and check store permission")
+
+          if "GRANT SELECT ON TABLE private." in migration or "GRANT ALL ON TABLE private." in migration:
+              raise SystemExit("Private POS tables must not receive direct client table grants")
+          if "public.orders" in migration or "public.order_items" in migration or "order_item_inventory_allocations" in migration:
+              raise SystemExit("POS cash sales must not create or depend on synthetic marketplace orders")
+
+          completion = migration.split("CREATE OR REPLACE FUNCTION public.seller_complete_pos_cash_sale", 1)[1].split("$function$;", 1)[0]
+          for item in ("public.inventory_balances", "public.inventory_movements", "reference_type", "'business_sale'", "'sale'", "cash_session_events", "sale_tenders"):
+              if item not in completion:
+                  raise SystemExit("Atomic POS completion is missing: " + item)
+          if "UPDATE public.products" in completion or "products.stock" in completion:
+              raise SystemExit("POS completion must use the authoritative inventory ledger, not legacy product stock")
+
+          print("Validated cashier permissions, private POS records, six secured RPCs, idempotency, no synthetic orders and atomic inventory/cash posting.")
+          PY
