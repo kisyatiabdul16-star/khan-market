@@ -316,3 +316,32 @@ jobs:
 
           print("Language dictionary initialization, startup ordering and placeholder pass validated.")
           PY
+
+
+      - name: Validate seller analytics access and currency-safe reporting
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              "async function getSellerAccessibleStoreIds(userId)",
+              '.from("store_members").select("store_id")',
+              '.eq("user_id", userId).eq("status", "active")',
+              "getSellerAccessibleStoreIds(userData.user.id)",
+              "currencyTotals",
+              "const chartOrders = filteredOrders.filter",
+              "chartOrders.forEach(order =>",
+              'const productKey = currency + "::" + name',
+              "completedSalesByCurrency",
+              '"Currency"',
+              'String(order.currency || "TZS").toUpperCase()',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing analytics/report safeguards: " + ", ".join(missing))
+          if "formatMoney(filteredOrders.reduce" in html:
+              raise SystemExit("Analytics must not sum unlike currencies in one chart total")
+          if "const completedSales = filteredOrders" in html:
+              raise SystemExit("CSV report must not sum unlike currencies into one total")
+          print("Seller membership scope and currency-safe analytics/reporting validated.")
+          PY
