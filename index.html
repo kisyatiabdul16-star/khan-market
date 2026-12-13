@@ -7209,10 +7209,9 @@ if (productError) {
 
  if (stock !== null) {
   const { error: stockError } = await supabaseClient.rpc(
-    "seller_adjust_product_stock",
+    "seller_initialize_product_stock",
     {
       p_product_id: product.id,
-      p_adjustment_type: "set",
       p_quantity: stock,
       p_request_id: crypto.randomUUID()
     }
