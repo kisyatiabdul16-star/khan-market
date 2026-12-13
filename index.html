@@ -6170,13 +6170,31 @@ loadProducts();
     </p>
   </div>
 
-  <button id="wallet-withdraw-button" type="button" disabled
+  <button id="wallet-withdraw-button" type="button"
     data-i18n="requestWithdrawal">
     Request Withdrawal
   </button>
 
-  <p data-i18n="walletNotConnected">
-    Mfumo wa malipo bado haujaunganishwa.
+  <div id="wallet-withdrawal-form" hidden class="seller-card">
+    <h4>Omba malipo ya salio (Request payout)</h4>
+    <label for="wallet-withdraw-currency">Sarafu</label>
+    <select id="wallet-withdraw-currency"><option value="TZS">TZS</option></select>
+    <label for="wallet-withdraw-amount">Kiasi</label>
+    <input id="wallet-withdraw-amount" type="number" min="1" step="0.01" inputmode="decimal">
+    <label for="wallet-withdraw-method">Njia ya malipo</label>
+    <select id="wallet-withdraw-method">
+      <option value="mobile_money">Mobile money</option>
+      <option value="bank_transfer">Bank transfer</option>
+    </select>
+    <label for="wallet-withdraw-account">Namba ya simu au akaunti ya benki</label>
+    <input id="wallet-withdraw-account" type="text" maxlength="120" autocomplete="off">
+    <button id="wallet-withdraw-submit" type="button">Tuma ombi</button>
+    <button id="wallet-withdraw-cancel" type="button">Ghairi</button>
+  </div>
+  <h4>Historia ya maombi ya malipo</h4>
+  <div id="wallet-withdrawal-history"><p>Hakuna maombi bado.</p></div>
+  <p id="wallet-status-message" role="status">
+    Maombi ya malipo hupitiwa na kuthibitishwa na timu ya Khan Market.
   </p>
 
 </section>
@@ -6532,127 +6550,211 @@ loadProducts();
 }
 // KHAN MARKET - SELLER WALLET
 async function loadSellerWallet() {
-  const storeSelect = document.getElementById("seller-store-select");
+  const storeId = document.getElementById("seller-store-select")?.value;
   const transactionsBox = document.getElementById("wallet-transactions");
-
-  if (!storeSelect || !transactionsBox) return;
-
-  const storeId = storeSelect.value;
-
+  const historyBox = document.getElementById("wallet-withdrawal-history");
   const available = document.getElementById("wallet-available-balance");
   const pending = document.getElementById("wallet-pending-balance");
   const earnings = document.getElementById("wallet-total-earnings");
   const commission = document.getElementById("wallet-commission");
+  const withdrawButton = document.getElementById("wallet-withdraw-button");
+  const withdrawalForm = document.getElementById("wallet-withdrawal-form");
+  const currencySelect = document.getElementById("wallet-withdraw-currency");
+  const status = document.getElementById("wallet-status-message");
 
-  if (available) available.textContent = "—";
-  if (pending) pending.textContent = "—";
-  if (earnings) earnings.textContent = "—";
-  if (commission) commission.textContent = "—";
+  if (!transactionsBox) return;
+  [available, pending, earnings, commission].forEach(el => {
+    if (el) el.textContent = "—";
+  });
+  if (withdrawButton) withdrawButton.disabled = true;
+  if (withdrawalForm) withdrawalForm.hidden = true;
 
   if (!storeId) {
     transactionsBox.textContent = t("walletSelectStore");
+    if (historyBox) historyBox.textContent = t("walletSelectStore");
     return;
   }
 
-  transactionsBox.textContent = t("walletLoading");
-
   try {
-    const { data: userData, error: userError } =
-      await supabaseClient.auth.getUser();
+    const { data: userData, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !userData.user) throw userError || new Error("Login required");
 
-    if (userError || !userData.user) {
-      transactionsBox.textContent = t("walletLoadError");
-      return;
-    }
+    const [balanceResult, summaryResult, transactionResult, requestResult] = await Promise.all([
+      supabaseClient.from("seller_wallet_withdrawable_balances")
+        .select("currency, ledger_balance, pending_withdrawals, withdrawable_balance")
+        .eq("store_id", storeId).order("currency"),
+      supabaseClient.from("seller_wallet_balances")
+        .select("currency, total_sales, total_commission")
+        .eq("store_id", storeId).order("currency"),
+      supabaseClient.from("wallet_transactions")
+        .select("id, transaction_type, amount, currency, description, created_at")
+        .eq("store_id", storeId).order("created_at", { ascending: false }).limit(50),
+      supabaseClient.from("withdrawal_requests")
+        .select("id, amount, currency, payment_method, status, requested_at, admin_note, payout_reference")
+        .eq("store_id", storeId).order("requested_at", { ascending: false }).limit(20)
+    ]);
 
-    const { data: transactions, error } = await supabaseClient
-      .from("wallet_transactions")
-      .select("*")
-      .eq("store_id", storeId)
-      .order("created_at", { ascending: false });
+    if (balanceResult.error) throw balanceResult.error;
+    if (summaryResult.error) throw summaryResult.error;
+    if (transactionResult.error) throw transactionResult.error;
+    if (requestResult.error) throw requestResult.error;
 
-    if (error) throw error;
-
-    if (!transactions || transactions.length === 0) {
-      transactionsBox.textContent = t("noWalletTransactions");
-      if (earnings) earnings.textContent = "TSh 0";
-      if (commission) commission.textContent = "TSh 0";
-      return;
-    }
-
-    let totalEarnings = 0;
-    let totalCommission = 0;
-
-    transactions.forEach(transaction => {
-      const amount = Number(transaction.amount) || 0;
-
-      if (transaction.transaction_type === "sale_credit") {
-        totalEarnings += amount;
-      }
-
-      if (transaction.transaction_type === "commission_debit") {
-        totalCommission += amount;
-      }
-    });
-
-    const formatMoney = amount =>
-      "TSh " + amount.toLocaleString("en-US");
-
-    if (earnings) earnings.textContent = formatMoney(totalEarnings);
-    if (commission) commission.textContent = formatMoney(totalCommission);
-
-    transactionsBox.replaceChildren();
-
-    const labels = {
-      sale_credit: "txSaleCredit",
-      commission_debit: "txCommissionDebit",
-      refund_debit: "txRefundDebit",
-      withdrawal_debit: "txWithdrawalDebit",
-      adjustment_credit: "txAdjustmentCredit",
-      adjustment_debit: "txAdjustmentDebit"
+    const balances = balanceResult.data || [];
+    const summaries = summaryResult.data || [];
+    const chosen = balances.find(row => row.currency === "TZS") || balances[0] || {
+      currency: "TZS", ledger_balance: 0, pending_withdrawals: 0, withdrawable_balance: 0
     };
-
-    transactions.slice(0, 50).forEach(transaction => {
-      const item = document.createElement("div");
-      item.className = "wallet-transaction-item";
-
-      const details = document.createElement("div");
-      details.className = "wallet-transaction-details";
-
-      const title = document.createElement("strong");
-      const key = labels[transaction.transaction_type];
-      title.textContent = key ? t(key) : transaction.transaction_type;
-
-      const date = document.createElement("small");
-      date.textContent = transaction.created_at
-        ? new Date(transaction.created_at).toLocaleString()
-        : "—";
-
-      details.append(title, date);
-
-      if (transaction.description) {
-        const description = document.createElement("p");
-        description.textContent = transaction.description;
-        details.appendChild(description);
-      }
-
-      const amount = document.createElement("strong");
-      const value = Number(transaction.amount) || 0;
-      const isDebit = transaction.transaction_type?.endsWith("_debit");
-
-      amount.className = "wallet-transaction-amount";
-      amount.textContent =
-        (isDebit ? "−" : "+") + formatMoney(value);
-
-      item.append(details, amount);
-      transactionsBox.appendChild(item);
+    const summary = summaries.find(row => row.currency === chosen.currency) || {};
+    const formatMoney = value => chosen.currency + " " + (Number(value) || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2, maximumFractionDigits: 2
     });
 
+    if (available) available.textContent = formatMoney(chosen.withdrawable_balance);
+    if (pending) pending.textContent = formatMoney(chosen.pending_withdrawals);
+    if (earnings) earnings.textContent = formatMoney(summary.total_sales);
+    if (commission) commission.textContent = formatMoney(summary.total_commission);
+
+    if (currencySelect) {
+      currencySelect.replaceChildren();
+      (balances.length ? balances : [chosen]).forEach(row => {
+        const option = document.createElement("option");
+        option.value = row.currency;
+        option.textContent = row.currency + " — available " +
+          Number(row.withdrawable_balance || 0).toLocaleString("en-US");
+        currencySelect.appendChild(option);
+      });
+    }
+    if (withdrawButton) withdrawButton.disabled = Number(chosen.withdrawable_balance) <= 0;
+
+    const transactions = transactionResult.data || [];
+    transactionsBox.replaceChildren();
+    if (!transactions.length) {
+      transactionsBox.textContent = t("noWalletTransactions");
+    } else {
+      const labels = {
+        sale_credit: "Mauzo",
+        commission_debit: "Kamisheni",
+        refund_debit: "Rejesho",
+        withdrawal_debit: "Malipo yaliyotolewa",
+        adjustment_credit: "Marekebisho (+)",
+        adjustment_debit: "Marekebisho (-)"
+      };
+      transactions.forEach(tx => {
+        const row = document.createElement("div");
+        row.className = "wallet-transaction-item";
+        const details = document.createElement("div");
+        details.className = "wallet-transaction-details";
+        const title = document.createElement("strong");
+        title.textContent = labels[tx.transaction_type] || tx.transaction_type;
+        const date = document.createElement("small");
+        date.textContent = tx.created_at ? new Date(tx.created_at).toLocaleString() : "—";
+        details.append(title, date);
+        if (tx.description) {
+          const desc = document.createElement("small");
+          desc.textContent = tx.description;
+          details.appendChild(desc);
+        }
+        const amount = document.createElement("strong");
+        const debit = String(tx.transaction_type || "").endsWith("_debit");
+        amount.textContent = (debit ? "−" : "+") + tx.currency + " " +
+          Number(tx.amount || 0).toLocaleString("en-US");
+        row.append(details, amount);
+        transactionsBox.appendChild(row);
+      });
+    }
+
+    if (historyBox) {
+      historyBox.replaceChildren();
+      const requests = requestResult.data || [];
+      if (!requests.length) {
+        historyBox.textContent = "Hakuna maombi ya malipo bado.";
+      } else {
+        requests.forEach(request => {
+          const row = document.createElement("div");
+          row.className = "wallet-transaction-item";
+          const details = document.createElement("div");
+          details.className = "wallet-transaction-details";
+          const title = document.createElement("strong");
+          title.textContent = request.currency + " " +
+            Number(request.amount).toLocaleString("en-US") + " · " + request.status;
+          const date = document.createElement("small");
+          date.textContent = request.requested_at
+            ? new Date(request.requested_at).toLocaleString() : "—";
+          details.append(title, date);
+          if (request.admin_note) {
+            const note = document.createElement("small");
+            note.textContent = "Maelezo: " + request.admin_note;
+            details.appendChild(note);
+          }
+          if (request.payout_reference) {
+            const reference = document.createElement("small");
+            reference.textContent = "Reference: " + request.payout_reference;
+            details.appendChild(reference);
+          }
+          row.appendChild(details);
+          historyBox.appendChild(row);
+        });
+      }
+    }
+    if (status) status.textContent =
+      "Salio linatokana na ledger. Maombi mapya huhifadhiwa kama pending na hayamaanishi kuwa malipo tayari yametumwa.";
   } catch (error) {
     console.error("Seller Wallet Error:", error);
     transactionsBox.textContent = t("walletLoadError");
+    if (historyBox) historyBox.textContent = t("walletLoadError");
+    if (status) status.textContent = "Imeshindikana kupakia taarifa za wallet. Tafadhali jaribu tena.";
   }
-}  
+}
+
+document.getElementById("wallet-withdraw-button")?.addEventListener("click", () => {
+  const form = document.getElementById("wallet-withdrawal-form");
+  if (form) form.hidden = false;
+});
+document.getElementById("wallet-withdraw-cancel")?.addEventListener("click", () => {
+  const form = document.getElementById("wallet-withdrawal-form");
+  if (form) form.hidden = true;
+});
+document.getElementById("wallet-withdraw-submit")?.addEventListener("click", async () => {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const amount = Number(document.getElementById("wallet-withdraw-amount")?.value);
+  const currency = document.getElementById("wallet-withdraw-currency")?.value || "TZS";
+  const method = document.getElementById("wallet-withdraw-method")?.value;
+  const account = document.getElementById("wallet-withdraw-account")?.value.trim();
+  const status = document.getElementById("wallet-status-message");
+  const button = document.getElementById("wallet-withdraw-submit");
+
+  if (!storeId || !Number.isFinite(amount) || amount <= 0 || !method || !account) {
+    if (status) status.textContent = "Jaza kiasi, njia ya malipo na namba/akaunti sahihi.";
+    return;
+  }
+  button.disabled = true;
+  if (status) status.textContent = "Ombi linatumwa...";
+  try {
+    const { data, error } = await supabaseClient.rpc("request_seller_withdrawal", {
+      p_store_id: storeId,
+      p_amount: amount,
+      p_currency: currency,
+      p_payment_method: method,
+      p_account_reference: account,
+      p_request_key: crypto.randomUUID()
+    });
+    if (error) throw error;
+    if (data?.success !== true) throw new Error("Ombi halikuthibitishwa.");
+    document.getElementById("wallet-withdraw-amount").value = "";
+    document.getElementById("wallet-withdraw-account").value = "";
+    document.getElementById("wallet-withdrawal-form").hidden = true;
+    if (status) status.textContent = data.already_submitted
+      ? "Ombi hili lilikuwa limepokelewa tayari."
+      : "Ombi limepokelewa na linasubiri mapitio ya Khan Market.";
+    await loadSellerWallet();
+  } catch (error) {
+    console.error("Withdrawal request error:", error);
+    if (status) status.textContent = "Ombi halikufaulu: " + (error.message || "Hitilafu");
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function loadSellerProfile() {
   const message = document.getElementById("seller-profile-message");
   const nameInput = document.getElementById("profile-full-name");
