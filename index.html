@@ -2385,6 +2385,22 @@ function renderSellerLocationFulfillment() {
   if (!list) return;
   list.replaceChildren();
   const locations = sellerInventoryLocations || [];
+  const storeSelect = document.getElementById("seller-store-select");
+  const selectedStoreId = storeSelect?.value || "";
+  const readinessWarning = document.getElementById("seller-fulfillment-readiness-warning");
+  if (readinessWarning) {
+    const canFulfill = Boolean(selectedStoreId) && locations.some(location =>
+      location.store_id === selectedStoreId &&
+      location.is_active === true &&
+      location.fulfillment_enabled === true
+    );
+    readinessWarning.hidden = !selectedStoreId || canFulfill;
+    readinessWarning.textContent = readinessWarning.hidden ? "" : t("locationFulfillmentRequired");
+  }
+  if (storeSelect && storeSelect.dataset.fulfillmentWarningBound !== "true") {
+    storeSelect.addEventListener("change", renderSellerLocationFulfillment);
+    storeSelect.dataset.fulfillmentWarningBound = "true";
+  }
   if (!locations.length) {
     list.textContent = t("locationNoLocations");
     return;
@@ -4604,6 +4620,7 @@ locationAddress: "Anwani / maelezo ya eneo",
 locationCreateButton: "Ongeza eneo",
 locationFulfillmentTitle: "Usimamizi wa utimizaji wa oda",
 locationFulfillmentHelp: "Washa angalau eneo moja linaloweza kutimiza oda ili wateja waweze kuagiza bidhaa kutoka dukani.",
+locationFulfillmentRequired: "Tahadhari: duka hili haliwezi kupokea oda mpya mpaka uwashie angalau eneo moja hai la kutimiza oda.",
 locationFulfillmentEnabled: "Eneo hili linaweza kutimiza oda",
 locationFulfillmentDisabled: "Eneo hili halijachaguliwa kutimiza oda",
 locationEnableFulfillment: "Wezesha utimizaji",
@@ -5034,6 +5051,7 @@ locationAddress: "Address / location details",
 locationCreateButton: "Add location",
 locationFulfillmentTitle: "Order fulfillment management",
 locationFulfillmentHelp: "Enable at least one active fulfillment location so customers can place orders from your store.",
+locationFulfillmentRequired: "Action required: this store cannot accept new orders until at least one active fulfillment location is enabled.",
 locationFulfillmentEnabled: "This location can fulfill orders",
 locationFulfillmentDisabled: "This location is not enabled for fulfillment",
 locationEnableFulfillment: "Enable fulfillment",
@@ -5463,6 +5481,7 @@ locationAddress: "Adresse / détails",
 locationCreateButton: "Ajouter l’emplacement",
 locationFulfillmentTitle: "Gestion de l’exécution des commandes",
 locationFulfillmentHelp: "Activez au moins un emplacement de traitement pour permettre aux clients de commander dans votre boutique.",
+locationFulfillmentRequired: "Action requise : cette boutique ne peut pas recevoir de commandes tant qu’un emplacement actif de traitement n’est pas activé.",
 locationFulfillmentEnabled: "Cet emplacement peut traiter les commandes",
 locationFulfillmentDisabled: "Cet emplacement n’est pas activé pour le traitement",
 locationEnableFulfillment: "Activer le traitement",
@@ -5892,6 +5911,7 @@ locationAddress: "العنوان / تفاصيل الموقع",
 locationCreateButton: "إضافة الموقع",
 locationFulfillmentTitle: "إدارة تنفيذ الطلبات",
 locationFulfillmentHelp: "فعّل موقعاً نشطاً واحداً على الأقل لتنفيذ الطلبات حتى يتمكن العملاء من الشراء من متجرك.",
+locationFulfillmentRequired: "إجراء مطلوب: لا يمكن لهذا المتجر استقبال طلبات جديدة حتى يتم تفعيل موقع نشط واحد على الأقل لتنفيذ الطلبات.",
 locationFulfillmentEnabled: "يمكن لهذا الموقع تنفيذ الطلبات",
 locationFulfillmentDisabled: "هذا الموقع غير مفعّل لتنفيذ الطلبات",
 locationEnableFulfillment: "تفعيل التنفيذ",
@@ -6982,6 +7002,7 @@ loadProducts();
     <section aria-labelledby="seller-location-fulfillment-heading">
       <h5 id="seller-location-fulfillment-heading" data-i18n="locationFulfillmentTitle">Usimamizi wa utimizaji wa oda</h5>
       <p data-i18n="locationFulfillmentHelp">Washa angalau eneo moja linaloweza kutimiza oda ili wateja waweze kuagiza bidhaa kutoka dukani.</p>
+      <p id="seller-fulfillment-readiness-warning" role="alert" hidden style="padding:12px;border:1px solid #d97706;border-radius:10px;background:#fffbeb;color:#92400e;font-weight:600;"></p>
       <div id="seller-location-fulfillment-list" aria-live="polite"></div>
     </section>
   </div>
