@@ -692,6 +692,50 @@ footer {
     gap: 12px;
   }
 }
+
+#seller-quick-nav {
+  position: sticky;
+  top: 8px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px;
+  margin: 0 0 20px;
+  background: rgba(255,255,255,.96);
+  border: 1px solid #dce7df;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(15,23,42,.07);
+  scrollbar-width: thin;
+}
+#seller-quick-nav a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 8px 12px;
+  color: #14532d;
+  background: #f0f7f2;
+  border: 1px solid #d8e9dc;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 700;
+}
+#seller-quick-nav a:hover,
+#seller-quick-nav a:focus-visible {
+  color: #fff;
+  background: #075e3b;
+  outline: 2px solid #d6ad55;
+  outline-offset: 2px;
+}
+#seller-info [id] { scroll-margin-top: 80px; }
+@media (max-width: 600px) {
+  #seller-quick-nav { top: 4px; margin-left: -4px; margin-right: -4px; }
+  #seller-quick-nav a { font-size: 12px; padding: 7px 10px; }
+}
+
 </style>
 
 </head>
@@ -5840,6 +5884,21 @@ loadProducts();
 
   <!-- SELLER MANAGEMENT -->
   <div id="seller-info" hidden>
+    <nav id="seller-quick-nav" aria-label="Seller dashboard navigation">
+      <a href="#seller-profile-card" data-i18n="sellerProfileTitle">Wasifu</a>
+      <a href="#seller-store-management" data-i18n="myStores">Maduka</a>
+      <a href="#seller-product-create" data-i18n="addProduct">Ongeza bidhaa</a>
+      <a href="#seller-product-management" data-i18n="myProducts">Bidhaa</a>
+      <a href="#seller-sales-dashboard" data-i18n="salesDashboardTitle">Mauzo</a>
+      <a href="#seller-advanced-analytics" data-i18n="advancedAnalyticsTitle">Analytics</a>
+      <a href="#seller-wallet" data-i18n="sellerWalletTitle">Wallet</a>
+      <a href="#seller-notifications-center" data-i18n="sellerNotificationsTitle">Arifa</a>
+      <a href="#seller-location-management" data-i18n="locationCreateTitle">Locations</a>
+      <a href="#seller-warehouse-transfers" data-i18n="transferTitle">Transfers</a>
+      <a href="#seller-orders" data-i18n="sellerOrderTitle">Oda</a>
+      <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
+      <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
+    </nav>
     
 <!-- SELLER PERSONAL PROFILE -->
 <div id="seller-profile-card" class="seller-card">
@@ -6014,7 +6073,7 @@ loadProducts();
     </div>
 
     <!-- ADD PRODUCTS -->
-    <div class="seller-card">
+    <div class="seller-card" id="seller-product-create">
       <h3 data-i18n="addProduct">📦 Ongeza Bidhaa Yako</h3>
 
       <label for="product-name" data-i18n="productName">Jina la bidhaa</label>
@@ -6103,7 +6162,7 @@ loadProducts();
     </div>
 
     <!-- MY PRODUCTS -->
-    <div class="seller-card">
+    <div class="seller-card" id="seller-product-management">
       <h3 data-i18n="myProducts">📦 Bidhaa Zangu</h3>
       <p data-i18n="myProductsIntro">Bidhaa ulizoweka kwenye maduka yako.</p>
       <!-- SELLER SALES DASHBOARD -->
