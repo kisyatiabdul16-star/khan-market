@@ -102,7 +102,7 @@ jobs:
               if html.count(key + ":") != 4:
                   raise SystemExit(f"Expected {key} translation in all four languages")
           for key in wallet_translation_keys:
-              if f'data-i18n="{key}"' not in html and key not in ("walletWithdrawalKeyConflict", "walletLedgerStatus", "walletCurrency", "walletAmount", "walletPaymentMethod", "walletAccountReference", "walletSubmitRequest", "walletCancelRequest", "walletMobileMoney", "walletBankTransfer"):
+              if f'data-i18n="{key}"' not in html and key not in ("walletWithdrawalKeyConflict", "walletLedgerStatus"):
                   raise SystemExit(f"Missing translated wallet markup binding: {key}")
           print("Checkout, fulfillment and four-language wallet guardrails found.")
           PY
