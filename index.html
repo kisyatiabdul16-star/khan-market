@@ -9123,6 +9123,405 @@ async function loadSellerProcurementReceipt(id){
 }
 document.getElementById("seller-procurement-refresh")?.addEventListener("click",loadSellerProcurementPanel);
 
+
+let sellerPosSession = null;
+let sellerPosCart = [];
+let sellerPosDraft = null;
+let sellerPosOpenRequestId = null;
+let sellerPosCompletionRequestId = null;
+let sellerPosCompletionAmount = null;
+let sellerPosCloseRequestId = null;
+
+function posFirstRow(data) {
+  return Array.isArray(data) ? (data[0] || null) : (data || null);
+}
+function posMoney(value, currency) {
+  const amount = Number(value || 0);
+  try {
+    return new Intl.NumberFormat(currentLanguage || "sw", {
+      style: "currency", currency: currency || "TZS", maximumFractionDigits: 2
+    }).format(amount);
+  } catch {
+    return (currency || "TZS") + " " + amount.toLocaleString();
+  }
+}
+function posMessage(message, isError = false) {
+  const el = document.getElementById("seller-pos-message");
+  if (!el) return;
+  el.textContent = message || "";
+  el.dataset.state = isError ? "error" : "success";
+}
+function posSelectOptions(select, rows, valueKey, labelFn, emptyLabel) {
+  if (!select) return;
+  select.replaceChildren();
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = emptyLabel || "—";
+  select.appendChild(empty);
+  (rows || []).forEach(row => {
+    const option = document.createElement("option");
+    option.value = String(row[valueKey]);
+    option.textContent = labelFn(row);
+    select.appendChild(option);
+  });
+}
+function posRenderCart() {
+  const list = document.getElementById("pos-cart-list");
+  const totalEl = document.getElementById("pos-cart-total");
+  const createButton = document.getElementById("pos-create-draft-button");
+  if (!list || !totalEl) return;
+  list.replaceChildren();
+  const currency = sellerPosSession?.currency || "";
+  let total = 0;
+  sellerPosCart.forEach(item => {
+    const product = (sellerInventoryProducts || []).find(p => Number(p.id) === Number(item.product_id));
+    if (!product) return;
+    const base = Number(product.Price ?? product.price ?? 0);
+    const discount = Math.min(100, Math.max(0, Number(product.discount_percentage || 0)));
+    const unit = Math.round((base * (1 - discount / 100) + Number.EPSILON) * 100) / 100;
+    const lineTotal = Math.round((unit * item.quantity + Number.EPSILON) * 100) / 100;
+    total += lineTotal;
+    const row = document.createElement("div");
+    row.className = "seller-card";
+    row.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0;padding:10px;";
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = String(product.Name || product.name || ("Product " + product.id));
+    const meta = document.createElement("p");
+    meta.textContent = item.quantity + " × " + posMoney(unit, currency) + " = " + posMoney(lineTotal, currency);
+    details.append(name, meta);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = t("posRemove");
+    remove.dataset.posRemove = String(product.id);
+    row.append(details, remove);
+    list.appendChild(row);
+  });
+  totalEl.textContent = posMoney(total, currency);
+  if (createButton) createButton.disabled = !sellerPosCart.length || Boolean(sellerPosDraft);
+  if (!sellerPosCart.length) {
+    const empty = document.createElement("p");
+    empty.textContent = t("posNoProducts");
+    list.appendChild(empty);
+  }
+}
+function posRenderReceipt(receipt) {
+  const panel = document.getElementById("seller-pos-receipt");
+  const content = document.getElementById("pos-receipt-content");
+  if (!panel || !content || !receipt) return;
+  panel.hidden = false;
+  content.replaceChildren();
+  const heading = document.createElement("h5");
+  heading.textContent = t("posReceiptNumber") + ": " + (receipt.receipt_number || "");
+  const total = document.createElement("p");
+  total.textContent = t("posTotal") + ": " + posMoney(receipt.total_amount, receipt.currency);
+  content.append(heading, total);
+  (receipt.lines || []).forEach(line => {
+    const p = document.createElement("p");
+    p.textContent = line.product_name + " · " + line.quantity + " × " +
+      posMoney(line.unit_price, line.currency) + " · " + posMoney(line.line_total, line.currency);
+    content.appendChild(p);
+  });
+  if (receipt.tender) {
+    const tender = document.createElement("p");
+    tender.textContent = t("posCashReceived") + ": " +
+      posMoney(receipt.tender.amount_received, receipt.currency) + " · " +
+      t("posChange") + ": " + posMoney(receipt.tender.change_given, receipt.currency);
+    content.appendChild(tender);
+  }
+  const printButton = document.createElement("button");
+  printButton.type = "button";
+  printButton.textContent = t("posReceipt");
+  printButton.addEventListener("click", () => window.print());
+  content.appendChild(printButton);
+}
+async function posLoadReceipt(saleId) {
+  const { data, error } = await supabaseClient.rpc("seller_get_pos_receipt", { p_sale_id: saleId });
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  posRenderReceipt(data);
+  posMessage(t("posReceiptLoaded"));
+}
+async function posLoadSalesHistory(storeId) {
+  const list = document.getElementById("pos-sales-list");
+  if (!list) return;
+  list.textContent = t("posLoading");
+  const { data, error } = await supabaseClient.rpc("seller_list_pos_sales", {
+    p_store_id: storeId, p_limit: 30
+  });
+  if (error) {
+    list.textContent = t("posError") + error.message;
+    return;
+  }
+  list.replaceChildren();
+  const rows = Array.isArray(data) ? data : [];
+  if (!rows.length) {
+    list.textContent = t("posEmptySales");
+    return;
+  }
+  rows.forEach(sale => {
+    const row = document.createElement("div");
+    row.className = "seller-card";
+    row.style.cssText = "display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0;padding:10px;";
+    const info = document.createElement("div");
+    const ref = document.createElement("strong");
+    ref.textContent = sale.receipt_number || String(sale.sale_id).slice(0, 8);
+    const meta = document.createElement("p");
+    meta.textContent = sale.status + " · " + posMoney(sale.total_amount, sale.currency) +
+      " · " + new Date(sale.created_at).toLocaleString();
+    info.append(ref, meta);
+    row.appendChild(info);
+    if (sale.status === "completed") {
+      const view = document.createElement("button");
+      view.type = "button";
+      view.textContent = t("posViewReceipt");
+      view.addEventListener("click", () => posLoadReceipt(sale.sale_id));
+      row.appendChild(view);
+    }
+    list.appendChild(row);
+  });
+}
+async function loadSellerPosPanel() {
+  const panel = document.getElementById("seller-pos-panel");
+  const storeId = document.getElementById("seller-store-select")?.value;
+  if (!panel) return;
+  const role = sellerCurrentStoreRole;
+  const allowed = Boolean(storeId) && ["owner", "inventory_manager", "cashier", "auditor"].includes(role);
+  panel.hidden = !allowed;
+  if (!allowed) return;
+
+  const canSell = ["owner", "inventory_manager", "cashier"].includes(role);
+  const openCard = document.getElementById("seller-pos-open-session");
+  const activeCard = document.getElementById("seller-pos-active-session");
+  const checkout = document.getElementById("seller-pos-checkout");
+  const closeBox = document.getElementById("seller-pos-close-session");
+  const locationSelect = document.getElementById("pos-location");
+  const currencySelect = document.getElementById("pos-currency");
+
+  posSelectOptions(locationSelect, sellerInventoryLocations || [], "id",
+    row => row.location_name, t("posLocation"));
+  const currencies = [...new Set((sellerInventoryProducts || [])
+    .map(p => String(p.currency || "TZS").toUpperCase())
+    .filter(x => /^[A-Z]{3}$/.test(x)))].sort();
+  posSelectOptions(currencySelect, currencies.map(currency => ({ currency })), "currency",
+    row => row.currency, t("posCurrency"));
+  if (currencies.includes("TZS")) currencySelect.value = "TZS";
+
+  const { data: sessionData, error: sessionError } = await supabaseClient.rpc(
+    "seller_get_open_cash_session", { p_store_id: storeId }
+  );
+  if (sessionError) {
+    posMessage(t("posError") + sessionError.message, true);
+    return;
+  }
+  sellerPosSession = posFirstRow(sessionData);
+  openCard.hidden = !canSell || Boolean(sellerPosSession);
+  activeCard.hidden = !sellerPosSession;
+  checkout.hidden = !canSell || !sellerPosSession;
+  closeBox.hidden = !canSell || !sellerPosSession;
+
+  if (sellerPosSession) {
+    const summary = document.getElementById("pos-session-summary");
+    summary.textContent = t("posSessionSummary") + sellerPosSession.drawer_name + " · " +
+      sellerPosSession.location_name + " · " + sellerPosSession.currency + " · " +
+      posMoney(sellerPosSession.opening_float, sellerPosSession.currency);
+    const matchingProducts = (sellerInventoryProducts || []).filter(p =>
+      String(p.currency || "TZS").toUpperCase() === sellerPosSession.currency &&
+      p.archived_at == null
+    );
+    posSelectOptions(document.getElementById("pos-product"), matchingProducts, "id",
+      p => String(p.Name || p.name || ("Product " + p.id)) + " · " +
+        posMoney(p.Price ?? p.price, sellerPosSession.currency),
+      t("posProduct"));
+    posRenderCart();
+  } else {
+    sellerPosDraft = null;
+    sellerPosCart = [];
+    posRenderCart();
+    if (!canSell) posMessage(t("posNoSession"));
+  }
+  await posLoadSalesHistory(storeId);
+}
+async function posOpenSession() {
+  const storeId = document.getElementById("seller-store-select")?.value;
+  const locationId = document.getElementById("pos-location")?.value;
+  const currency = document.getElementById("pos-currency")?.value;
+  const openingFloat = Number(document.getElementById("pos-opening-float")?.value);
+  const drawerName = document.getElementById("pos-drawer-name")?.value.trim();
+  const button = document.getElementById("pos-open-session-button");
+  if (!storeId || !locationId || !currency || !drawerName ||
+      !Number.isFinite(openingFloat) || openingFloat < 0) {
+    posMessage(t("posError") + t("posLocation"), true);
+    return;
+  }
+  button.disabled = true;
+  sellerPosOpenRequestId = sellerPosOpenRequestId || crypto.randomUUID();
+  const { data, error } = await supabaseClient.rpc("seller_open_cash_session", {
+    p_store_id: storeId, p_location_id: locationId, p_currency: currency,
+    p_opening_float: openingFloat, p_drawer_name: drawerName,
+    p_request_id: sellerPosOpenRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosOpenRequestId = null;
+  posMessage(t("posSessionOpen"));
+  await loadSellerPosPanel();
+}
+function posAddCartLine() {
+  if (!sellerPosSession) {
+    posMessage(t("posSessionRequired"), true);
+    return;
+  }
+  const productId = Number(document.getElementById("pos-product")?.value);
+  const quantity = Number(document.getElementById("pos-quantity")?.value);
+  if (!Number.isSafeInteger(productId) || productId <= 0) {
+    posMessage(t("posSelectProduct"), true);
+    return;
+  }
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    posMessage(t("posQtyPositive"), true);
+    return;
+  }
+  const existing = sellerPosCart.find(x => x.product_id === productId);
+  if (existing) existing.quantity += quantity;
+  else sellerPosCart.push({ product_id: productId, quantity });
+  posRenderCart();
+  posMessage("");
+}
+async function posCreateDraft() {
+  if (!sellerPosSession || !sellerPosCart.length || sellerPosDraft) return;
+  const button = document.getElementById("pos-create-draft-button");
+  button.disabled = true;
+  const { data, error } = await supabaseClient.rpc("seller_create_pos_sale", {
+    p_cash_session_id: sellerPosSession.cash_session_id,
+    p_lines: sellerPosCart.map(x => ({ product_id: x.product_id, quantity: x.quantity })),
+    p_request_id: crypto.randomUUID()
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosDraft = posFirstRow(data);
+  if (!sellerPosDraft?.sale_id) {
+    posMessage(t("posError") + "POS sale draft response was empty.", true);
+    return;
+  }
+  sellerPosCart = [];
+  document.getElementById("pos-draft-card").hidden = false;
+  document.getElementById("pos-draft-total").textContent =
+    t("posTotal") + ": " + posMoney(sellerPosDraft.subtotal, sellerPosDraft.currency);
+  document.getElementById("pos-cash-received").value = "";
+  posRenderCart();
+  posMessage(t("posDraftCreated"));
+}
+async function posCompleteSale() {
+  if (!sellerPosDraft?.sale_id) return;
+  const amount = Number(document.getElementById("pos-cash-received")?.value);
+  if (!Number.isFinite(amount) || amount < Number(sellerPosDraft.subtotal)) {
+    posMessage(t("posInsufficientCash"), true);
+    return;
+  }
+  const button = document.getElementById("pos-complete-sale-button");
+  button.disabled = true;
+  if (sellerPosCompletionAmount !== amount) {
+    sellerPosCompletionRequestId = crypto.randomUUID();
+    sellerPosCompletionAmount = amount;
+  }
+  const { data, error } = await supabaseClient.rpc("seller_complete_pos_cash_sale", {
+    p_sale_id: sellerPosDraft.sale_id,
+    p_cash_received: amount,
+    p_request_id: sellerPosCompletionRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  const result = posFirstRow(data);
+  sellerPosDraft = null;
+  sellerPosCompletionRequestId = null;
+  sellerPosCompletionAmount = null;
+  document.getElementById("pos-draft-card").hidden = true;
+  if (result?.sale_id) await posLoadReceipt(result.sale_id);
+  posMessage(t("posSaleComplete") + " " + t("posChange") + ": " +
+    posMoney(result?.change_given, result?.currency));
+  await loadSellerPosPanel();
+}
+async function posCancelDraft() {
+  if (!sellerPosDraft?.sale_id) return;
+  const reason = document.getElementById("pos-cancel-reason")?.value.trim();
+  if (!reason) {
+    posMessage(t("posReasonRequired"), true);
+    return;
+  }
+  const button = document.getElementById("pos-cancel-draft-button");
+  button.disabled = true;
+  const { error } = await supabaseClient.rpc("seller_cancel_pos_sale_draft", {
+    p_sale_id: sellerPosDraft.sale_id, p_request_id: crypto.randomUUID(), p_reason: reason
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  sellerPosDraft = null;
+  sellerPosCompletionRequestId = null;
+  sellerPosCompletionAmount = null;
+  document.getElementById("pos-draft-card").hidden = true;
+  document.getElementById("pos-cancel-reason").value = "";
+  posMessage(t("posDraft") + ": " + t("posStatus") + " voided");
+  await loadSellerPosPanel();
+}
+async function posCloseSession() {
+  if (!sellerPosSession) return;
+  const count = Number(document.getElementById("pos-closing-count")?.value);
+  if (!Number.isFinite(count) || count < 0) {
+    posMessage(t("posError") + t("posClosingCount"), true);
+    return;
+  }
+  const button = document.getElementById("pos-close-session-button");
+  button.disabled = true;
+  sellerPosCloseRequestId = sellerPosCloseRequestId || crypto.randomUUID();
+  const { data, error } = await supabaseClient.rpc("seller_close_cash_session", {
+    p_cash_session_id: sellerPosSession.cash_session_id,
+    p_closing_count: count,
+    p_request_id: sellerPosCloseRequestId
+  });
+  button.disabled = false;
+  if (error) {
+    posMessage(t("posError") + error.message, true);
+    return;
+  }
+  const result = posFirstRow(data);
+  sellerPosCloseRequestId = null;
+  document.getElementById("pos-close-result").textContent =
+    t("posExpectedCash") + ": " + posMoney(result.expected_cash, sellerPosSession.currency) +
+    " · " + t("posVariance") + ": " + posMoney(result.variance, sellerPosSession.currency);
+  sellerPosSession = null;
+  await loadSellerPosPanel();
+  posMessage(t("posSessionClosed"));
+}
+document.getElementById("pos-open-session-button")?.addEventListener("click", posOpenSession);
+document.getElementById("pos-add-line-button")?.addEventListener("click", posAddCartLine);
+document.getElementById("pos-create-draft-button")?.addEventListener("click", posCreateDraft);
+document.getElementById("pos-complete-sale-button")?.addEventListener("click", posCompleteSale);
+document.getElementById("pos-cancel-draft-button")?.addEventListener("click", posCancelDraft);
+document.getElementById("pos-close-session-button")?.addEventListener("click", posCloseSession);
+document.getElementById("seller-pos-refresh")?.addEventListener("click", loadSellerPosPanel);
+document.getElementById("pos-cart-list")?.addEventListener("click", event => {
+  const button = event.target.closest("[data-pos-remove]");
+  if (!button) return;
+  const id = Number(button.dataset.posRemove);
+  sellerPosCart = sellerPosCart.filter(x => x.product_id !== id);
+  posRenderCart();
+});
+
 let sellerCurrentStoreRole = null;
 
 async function applySellerStoreRoleAccess(storeId) {
