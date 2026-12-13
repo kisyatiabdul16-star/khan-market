@@ -1302,22 +1302,22 @@ async function loadProducts() {
   // Public availability is a minimal server-derived state. Never use the
   // legacy products.stock field for marketplace decisions.
   let availabilityByProduct = new Map();
-  if (productIds.length) {
+  // Keep each RPC request within the server-enforced 100-ID bound.
+  for (let offset = 0; offset < productIds.length; offset += 100) {
+    const productIdBatch = productIds.slice(offset, offset + 100);
     const { data: availabilityRows, error: availabilityError } =
       await supabaseClient.rpc("get_public_product_availability", {
-        p_product_ids: productIds
+        p_product_ids: productIdBatch
       });
 
     if (availabilityError) {
       console.error("PUBLIC INVENTORY AVAILABILITY ERROR:", availabilityError);
-    } else {
-      availabilityByProduct = new Map(
-        (availabilityRows || []).map(row => [
-          String(row.product_id),
-          row.availability
-        ])
-      );
+      continue; // Fail closed: missing entries remain "unknown".
     }
+
+    (availabilityRows || []).forEach(row => {
+      availabilityByProduct.set(String(row.product_id), row.availability);
+    });
   }
 
   let images = [];
