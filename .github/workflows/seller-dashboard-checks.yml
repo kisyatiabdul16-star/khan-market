@@ -129,7 +129,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          migration_path = Path("supabase/migrations/20261213093000_seller_fulfillment_least_privilege.sql")
+          migration_path = Path("supabase/migrations/20261213071449_seller_fulfillment_least_privilege.sql")
           required_ui = (
               'id="seller-fulfillment-panel"',
               'id="seller-fulfillment-queue"',
