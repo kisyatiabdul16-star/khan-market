@@ -534,6 +534,12 @@ jobs:
                        "inventory_transfer_receipt_items_header_transfer_fk_idx"):
               if name not in receipt_sql:
                   raise SystemExit("Missing receipt-line FK index: " + name)
+          partner_event_migration = Path("supabase/migrations/20261213153000_delivery_partner_event_fk_index.sql")
+          if not partner_event_migration.exists():
+              raise SystemExit("Delivery partner event FK index migration is missing")
+          partner_event_sql = partner_event_migration.read_text(encoding="utf-8").lower()
+          if "store_delivery_partner_events_partner_store_fk_idx" not in partner_event_sql:
+              raise SystemExit("Missing delivery partner event composite FK index")
           print("Delivery, fulfillment and inventory-transfer foreign-key indexes validated.")
           PY
 
