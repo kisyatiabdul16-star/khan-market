@@ -345,3 +345,26 @@ jobs:
               raise SystemExit("CSV report must not sum unlike currencies into one total")
           print("Seller membership scope and currency-safe analytics/reporting validated.")
           PY
+
+
+      - name: Validate spreadsheet-safe seller CSV export
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              "CSV escaping + spreadsheet formula-injection protection",
+              "typeof value === \\"string\\"",
+              r"/^[\\s\\u0000-\\u001f]*[=+\\-@]/",
+              'unitPrice: "Unit price"',
+              'subtotal: "Item subtotal"',
+              'orderTotal: "Order total"',
+              'String(order.currency || "TZS").toUpperCase()',
+          )
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing safe CSV export safeguards: " + ", ".join(missing))
+          if "Unit price (TSh)" in html or "Item subtotal (TSh)" in html or "Order total (TSh)" in html:
+              raise SystemExit("Multi-currency report headings must not hardcode TSh")
+          print("Seller CSV formula-injection protection and currency-neutral headings validated.")
+          PY
