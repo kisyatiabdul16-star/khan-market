@@ -31,6 +31,7 @@ declare
   v_proof_mismatch_blocked boolean := false;
   v_warehouse_proof_hidden boolean := false;
   v_warehouse_candidates_denied boolean := false;
+  v_null_status_blocked boolean := false;
   v_error text;
 begin
   begin
@@ -79,7 +80,15 @@ begin
     v_request:=gen_random_uuid();
     v_status:=public.seller_update_order_delivery_status(v_delivery,'handed_over',v_request,'QA handoff','Test warehouse');
     v_retry_status:=public.seller_update_order_delivery_status(v_delivery,'handed_over',v_request,'QA handoff','Test warehouse');
+    if v_retry_status<>'handed_over' then raise exception 'QA_STATUS_IDEMPOTENCY_RETRY_FAILED'; end if;
     if v_status<>'handed_over' then raise exception 'QA_HANDOFF_TRANSITION_FAILED'; end if;
+
+    begin
+      perform public.seller_update_order_delivery_status(v_delivery,null,gen_random_uuid(),null,null);
+    exception when others then
+      v_null_status_blocked:=position('DELIVERY_STATUS_NOT_ALLOWED' in sqlerrm)>0;
+    end;
+    if not v_null_status_blocked then raise exception 'QA_NULL_DELIVERY_STATUS_NOT_BLOCKED'; end if;
 
     begin
       perform public.seller_update_order_delivery_status(v_delivery,'in_transit',v_request,'Different payload',null);
@@ -160,7 +169,7 @@ begin
     if v_error='QA_ROLLBACK_COMPLETE' then
       insert into pg_temp.seller_delivery_qa_results values (
         'seller_delivery_full_lifecycle',true,
-        'PASS: candidate allocation, create, status idempotency, handoff, transit, out-for-delivery, proof idempotency, delivered, over-allocation guard, manager proof visibility, warehouse proof privacy, manager-only candidate restriction and unchanged inventory movements. All fixture writes rolled back.'
+        'PASS: candidate allocation, create, status idempotency and payload mismatch guard, null-status rejection, handoff, transit, out-for-delivery, proof idempotency, delivered, over-allocation guard, manager proof visibility, warehouse proof privacy, manager-only candidate restriction and unchanged inventory movements. All fixture writes rolled back.'
       );
     else
       insert into pg_temp.seller_delivery_qa_results values (
