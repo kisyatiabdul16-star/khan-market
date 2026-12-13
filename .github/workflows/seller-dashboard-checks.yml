@@ -1223,3 +1223,32 @@ jobs:
 
           print("Validated cashier permissions, private POS records, six secured RPCs, idempotency, no synthetic orders and atomic inventory/cash posting.")
           PY
+
+      - name: Validate cashier role can be invited and managed safely
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          migration = Path("supabase/migrations/20261213181000_cashier_team_role_permissions.sql").read_text(encoding="utf-8")
+          required = (
+              "VALUES ('cashier','inventory.view')",
+              "CREATE OR REPLACE FUNCTION public.seller_invite_store_member",
+              "CREATE OR REPLACE FUNCTION public.seller_update_store_member",
+              "'inventory_manager', 'warehouse_staff', 'auditor', 'cashier'",
+              "SECURITY DEFINER",
+              "SET search_path = ''",
+              "auth.uid()",
+              "Only the store owner can invite team members",
+              "Only the store owner can manage team members",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Cashier role migration missing contract: " + item)
+
+          if "inventory.adjust" in migration or "orders.manage" in migration or "procurement.manage" in migration:
+              raise SystemExit("Cashier must not receive inventory adjustment, order management or procurement management privileges")
+
+          print("Validated cashier invitation/role updates remain owner-controlled and cashier receives inventory.view only, not management permissions.")
+          PY
