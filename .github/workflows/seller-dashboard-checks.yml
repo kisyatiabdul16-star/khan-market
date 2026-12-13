@@ -1336,3 +1336,49 @@ jobs:
                   raise SystemExit("POS draft recovery contract missing: " + item)
           print("Validated one-draft-per-session and owner-of-session-only draft recovery.")
           PY
+
+      - name: Validate Seller Dashboard POS role gating and RPC wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = (
+              'id="seller-nav-pos"',
+              'id="seller-pos-panel"',
+              'id="pos-open-session-button"',
+              'id="pos-create-draft-button"',
+              'id="pos-complete-sale-button"',
+              'id="pos-cancel-draft-button"',
+              'id="pos-close-session-button"',
+              'seller_get_open_cash_session',
+              'seller_get_open_pos_draft',
+              'seller_list_pos_sales',
+              'seller_open_cash_session',
+              'seller_create_pos_sale',
+              'seller_complete_pos_cash_sale',
+              'seller_cancel_pos_sale_draft',
+              'seller_close_cash_session',
+              'seller_get_pos_receipt',
+              'const canUsePOS = isOwner || ["inventory_manager", "cashier", "auditor"].includes(role);',
+              'setHidden(["seller-nav-pos"], !canUsePOS);',
+              'roleCashier',
+              'data-pos-remove',
+          )
+          for item in required:
+              if item not in html:
+                  raise SystemExit("Seller POS UI contract missing: " + item)
+
+          translations = html[html.index("const translations ="):html.index("function t(", html.index("const translations ="))]
+          for key in ("roleCashier:", "posTitle:", "posOpenSession:", "posCompleteSale:", "posReceipt:", "posSalesHistory:"):
+              if translations.count(key) != 4:
+                  raise SystemExit(f"POS translation {key} must exist in all four languages")
+
+          pos_module = html[html.index("let sellerPosSession"):html.index("let sellerCurrentStoreRole = null;")]
+          if ".from(" in pos_module and any(name in pos_module for name in ("business_sales", "cash_sessions", "inventory_balances", "inventory_movements")):
+              raise SystemExit("POS UI must use RPCs, not direct private or inventory table access")
+          if "textContent" not in pos_module:
+              raise SystemExit("POS UI must render untrusted values with textContent")
+
+          print("Validated POS panel, cashier role, four-language labels, RPC-only data access and safe text rendering.")
+          PY
