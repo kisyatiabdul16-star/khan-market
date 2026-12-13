@@ -4557,6 +4557,15 @@ walletLoadError: "Imeshindwa kupakia miamala. Jaribu tena.",
 walletBalancePendingSetup: "Salio litaonekana baada ya mfumo wa settlement kukamilika.",
 walletReadOnlyNote: "Historia ya miamala inasomwa kutoka Supabase. Utoaji wa fedha bado haujawezeshwa.",
 walletNoWithdrawalRequests: "Hakuna maombi ya kutoa fedha bado.",
+walletWithdrawalFormTitle: "Omba malipo ya salio",
+walletCurrency: "Sarafu",
+walletAmount: "Kiasi",
+walletPaymentMethod: "Njia ya malipo",
+walletAccountReference: "Namba ya simu au akaunti ya benki",
+walletSubmitRequest: "Tuma ombi",
+walletCancelRequest: "Ghairi",
+walletWithdrawalHistory: "Historia ya maombi ya malipo",
+walletWithdrawalIntroStatus: "Maombi ya malipo hupitiwa na kuthibitishwa na timu ya Khan Market.",
 walletAdminNotePrefix: "Maelezo: ",
 walletPayoutReferencePrefix: "Rejea ya malipo: ",
 walletWithdrawalValidation: "Jaza kiasi, njia ya malipo na namba/akaunti sahihi.",
@@ -5005,6 +5014,15 @@ walletLoadError: "Could not load transactions. Please try again.",
 walletBalancePendingSetup: "Balances will appear when the settlement system is implemented.",
 walletReadOnlyNote: "Transaction history is read from Supabase. Withdrawals are not yet enabled.",
 walletNoWithdrawalRequests: "No withdrawal requests yet.",
+walletWithdrawalFormTitle: "Request a balance payout",
+walletCurrency: "Currency",
+walletAmount: "Amount",
+walletPaymentMethod: "Payment method",
+walletAccountReference: "Mobile number or bank account",
+walletSubmitRequest: "Submit request",
+walletCancelRequest: "Cancel",
+walletWithdrawalHistory: "Payout request history",
+walletWithdrawalIntroStatus: "Payout requests are reviewed and verified by the Khan Market team.",
 walletAdminNotePrefix: "Note: ",
 walletPayoutReferencePrefix: "Payout reference: ",
 walletWithdrawalValidation: "Enter a valid amount, payment method and account reference.",
@@ -5451,6 +5469,15 @@ walletLoadError: "Impossible de charger les transactions. Réessayez.",
 walletBalancePendingSetup: "Les soldes seront disponibles après la mise en place du règlement.",
 walletReadOnlyNote: "L'historique est lu depuis Supabase. Les retraits ne sont pas encore activés.",
 walletNoWithdrawalRequests: "Aucune demande de retrait pour le moment.",
+walletWithdrawalFormTitle: "Demander le versement du solde",
+walletCurrency: "Devise",
+walletAmount: "Montant",
+walletPaymentMethod: "Mode de paiement",
+walletAccountReference: "Numéro mobile ou compte bancaire",
+walletSubmitRequest: "Envoyer la demande",
+walletCancelRequest: "Annuler",
+walletWithdrawalHistory: "Historique des demandes de paiement",
+walletWithdrawalIntroStatus: "Les demandes de paiement sont examinées et vérifiées par l'équipe Khan Market.",
 walletAdminNotePrefix: "Note : ",
 walletPayoutReferencePrefix: "Référence du paiement : ",
 walletWithdrawalValidation: "Saisissez un montant, un mode de paiement et une référence de compte valides.",
@@ -5897,6 +5924,15 @@ walletLoadError: "تعذر تحميل المعاملات. حاول مرة أخر
 walletBalancePendingSetup: "ستظهر الأرصدة بعد إعداد نظام التسوية.",
 walletReadOnlyNote: "يتم عرض سجل المعاملات من Supabase. عمليات السحب غير مفعّلة بعد.",
 walletNoWithdrawalRequests: "لا توجد طلبات سحب حتى الآن.",
+walletWithdrawalFormTitle: "طلب صرف الرصيد",
+walletCurrency: "العملة",
+walletAmount: "المبلغ",
+walletPaymentMethod: "طريقة الدفع",
+walletAccountReference: "رقم الهاتف أو الحساب البنكي",
+walletSubmitRequest: "إرسال الطلب",
+walletCancelRequest: "إلغاء",
+walletWithdrawalHistory: "سجل طلبات الدفع",
+walletWithdrawalIntroStatus: "تتم مراجعة طلبات الدفع والتحقق منها بواسطة فريق خان ماركت.",
 walletAdminNotePrefix: "ملاحظة: ",
 walletPayoutReferencePrefix: "مرجع الدفع: ",
 walletWithdrawalValidation: "أدخل مبلغاً وطريقة دفع ومرجع حساب صحيحاً.",
@@ -6855,24 +6891,24 @@ loadProducts();
   </button>
 
   <div id="wallet-withdrawal-form" hidden class="seller-card">
-    <h4>Omba malipo ya salio (Request payout)</h4>
-    <label for="wallet-withdraw-currency">Sarafu</label>
+    <h4 data-i18n="walletWithdrawalFormTitle">Omba malipo ya salio</h4>
+    <label for="wallet-withdraw-currency" data-i18n="walletCurrency">Sarafu</label>
     <select id="wallet-withdraw-currency"><option value="TZS">TZS</option></select>
-    <label for="wallet-withdraw-amount">Kiasi</label>
+    <label for="wallet-withdraw-amount" data-i18n="walletAmount">Kiasi</label>
     <input id="wallet-withdraw-amount" type="number" min="1" step="0.01" inputmode="decimal">
-    <label for="wallet-withdraw-method">Njia ya malipo</label>
+    <label for="wallet-withdraw-method" data-i18n="walletPaymentMethod">Njia ya malipo</label>
     <select id="wallet-withdraw-method">
       <option value="mobile_money">Mobile money</option>
       <option value="bank_transfer">Bank transfer</option>
     </select>
-    <label for="wallet-withdraw-account">Namba ya simu au akaunti ya benki</label>
+    <label for="wallet-withdraw-account" data-i18n="walletAccountReference">Namba ya simu au akaunti ya benki</label>
     <input id="wallet-withdraw-account" type="text" maxlength="120" autocomplete="off">
-    <button id="wallet-withdraw-submit" type="button">Tuma ombi</button>
-    <button id="wallet-withdraw-cancel" type="button">Ghairi</button>
+    <button id="wallet-withdraw-submit" type="button" data-i18n="walletSubmitRequest">Tuma ombi</button>
+    <button id="wallet-withdraw-cancel" type="button" data-i18n="walletCancelRequest">Ghairi</button>
   </div>
-  <h4>Historia ya maombi ya malipo</h4>
-  <div id="wallet-withdrawal-history"><p>Hakuna maombi bado.</p></div>
-  <p id="wallet-status-message" role="status">
+  <h4 data-i18n="walletWithdrawalHistory">Historia ya maombi ya malipo</h4>
+  <div id="wallet-withdrawal-history"><p data-i18n="walletNoWithdrawalRequests">Hakuna maombi ya kutoa fedha bado.</p></div>
+  <p id="wallet-status-message" role="status" data-i18n="walletWithdrawalIntroStatus">
     Maombi ya malipo hupitiwa na kuthibitishwa na timu ya Khan Market.
   </p>
 
