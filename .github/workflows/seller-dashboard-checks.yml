@@ -75,6 +75,55 @@ jobs:
           PY
           find /tmp/khan-inline-scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
 
+
+      - name: Validate seller team management and invitation security wiring
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          migration = Path("supabase/migrations/20261213071023_store_member_management.sql")
+          required_html = [
+              "seller_invite_store_member",
+              "seller_update_store_member",
+              "accept_store_invitation",
+              'id="seller-team-management"',
+              'id="seller-invitations"',
+              'id="team-invite-button"',
+              "loadSellerInvitations",
+              "loadSellerTeam",
+              "warehouse_staff",
+              "inventory_manager",
+              "auditor",
+          ]
+          missing = [item for item in required_html if item not in html]
+          if missing:
+              raise SystemExit("Missing team management wiring: " + ", ".join(missing))
+          team_keys = (
+              "teamManagementTitle", "teamManagementIntro", "teamInviteEmail",
+              "teamInviteButton", "teamMembersTitle", "teamInvitationsTitle",
+              "teamInviteSuccess", "teamInviteError", "teamAccept", "teamAcceptError",
+              "teamSetRole", "teamSuspend", "teamReactivate", "teamPrivacyNote",
+          )
+          for key in team_keys:
+              if html.count(key + ":") != 4:
+                  raise SystemExit(f"Expected {key} in all four language dictionaries")
+          if not migration.exists():
+              raise SystemExit("Applied team-management migration is missing from repository")
+          sql = migration.read_text(encoding="utf-8")
+          for required in (
+              "auth.uid()", "s.owner_id = v_actor",
+              "revoke all on function public.seller_invite_store_member",
+              "revoke all on function public.seller_update_store_member",
+              "revoke all on function public.accept_store_invitation",
+              "grant execute on function public.seller_invite_store_member",
+              "grant execute on function public.seller_update_store_member",
+              "grant execute on function public.accept_store_invitation",
+          ):
+              if required not in sql:
+                  raise SystemExit("Missing team RPC security guard: " + required)
+          print("Team UI, four-language translations, applied migration and RPC authorization guardrails found.")
+          PY
+
       - name: Confirm checkout and fulfillment readiness guardrails exist
         run: |
           python3 - <<'PY'
