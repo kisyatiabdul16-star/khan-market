@@ -1029,3 +1029,43 @@ jobs:
               raise SystemExit("Private goods receipt tables must not receive direct client grants")
           print("Validated goods receipt permissions, draft/post separation, immutable receipts, idempotency and inventory ledger contract.")
           PY
+
+      - name: Validate procurement detail reads and draft receipt cancellation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          migration = Path("supabase/migrations/20261213171000_procurement_detail_reads_and_receipt_cancellation.sql").read_text(encoding="utf-8")
+          required = (
+              "CHECK (status IN ('draft','posted','cancelled'))",
+              "cancel_request_id",
+              "cancellation_reason",
+              "public.seller_get_purchase_order",
+              "public.seller_get_supplier_goods_receipt",
+              "public.seller_cancel_supplier_goods_receipt",
+              "private.store_has_permission(v_store_id, 'procurement.view')",
+              "private.store_has_permission(v_store_id, 'goods_receipt.view')",
+              "private.store_has_permission(v_store_id, 'goods_receipt.receive')",
+              "SUPPLIER_RECEIPT_ALREADY_CANCELLED",
+              "ONLY_DRAFT_SUPPLIER_RECEIPTS_CAN_BE_CANCELLED",
+              "REVOKE ALL ON FUNCTION",
+              "GRANT EXECUTE ON FUNCTION",
+          )
+          for item in required:
+              if item not in migration:
+                  raise SystemExit("Procurement detail/cancellation contract missing: " + item)
+
+          blocks = re.split(r"CREATE OR REPLACE FUNCTION public\.", migration, flags=re.IGNORECASE)[1:]
+          if len(blocks) != 3:
+              raise SystemExit(f"Expected 3 procurement detail/cancellation RPCs, found {len(blocks)}")
+          for block in blocks:
+              name = block.split("(", 1)[0].strip()
+              header = block.split("$function$", 1)[0]
+              if "SECURITY DEFINER" not in header or "SET search_path = ''" not in header:
+                  raise SystemExit(f"RPC {name} must use SECURITY DEFINER with empty search_path")
+              if "auth.uid()" not in block or "private.store_has_permission" not in block:
+                  raise SystemExit(f"RPC {name} must authenticate and check store permissions")
+
+          print("Validated procurement detail RPC authorization, receipt cancellation idempotency and status guardrails.")
+          PY
