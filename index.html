@@ -2317,6 +2317,88 @@ function handleInventorySort(value) {
   renderSellerInventory();
 }
 
+function renderSellerLocationFulfillment() {
+  const list = document.getElementById("seller-location-fulfillment-list");
+  if (!list) return;
+  list.replaceChildren();
+  const locations = sellerInventoryLocations || [];
+  if (!locations.length) {
+    list.textContent = t("locationNoLocations");
+    return;
+  }
+
+  locations.forEach(location => {
+    const card = document.createElement("article");
+    card.className = "seller-location-fulfillment-card";
+    card.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:10px 0;border:1px solid #dbe5df;border-radius:12px;background:#fff;";
+
+    const details = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = location.location_name || "";
+    const status = document.createElement("p");
+    status.textContent = location.fulfillment_enabled
+      ? t("locationFulfillmentEnabled")
+      : t("locationFulfillmentDisabled");
+    status.style.cssText = "margin:5px 0 0;font-size:13px;color:#64748b;";
+    const priority = document.createElement("label");
+    priority.textContent = t("locationPriority") + ": ";
+    const priorityInput = document.createElement("input");
+    priorityInput.type = "number";
+    priorityInput.min = "1";
+    priorityInput.max = "10000";
+    priorityInput.step = "1";
+    priorityInput.inputMode = "numeric";
+    priorityInput.value = String(location.fulfillment_priority ?? 100);
+    priorityInput.setAttribute("aria-label", t("locationPriority") + " " + (location.location_name || ""));
+    priorityInput.style.cssText = "width:76px;padding:7px;border:1px solid #cbd5e1;border-radius:8px;";
+    priority.appendChild(priorityInput);
+    details.append(name, status, priority);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = location.fulfillment_enabled
+      ? t("locationDisableFulfillment")
+      : t("locationEnableFulfillment");
+    button.addEventListener("click", async () => {
+      const nextPriority = Number(priorityInput.value);
+      if (!Number.isSafeInteger(nextPriority) || nextPriority < 1 || nextPriority > 10000) {
+        priorityInput.setCustomValidity(t("stockAdjustInvalid"));
+        priorityInput.reportValidity();
+        return;
+      }
+      priorityInput.setCustomValidity("");
+      button.disabled = true;
+      try {
+        const { data, error } = await supabaseClient.rpc("seller_set_location_fulfillment", {
+          p_location_id: location.id,
+          p_enabled: !location.fulfillment_enabled,
+          p_priority: nextPriority
+        });
+        if (error) throw error;
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || result.location_id !== location.id) {
+          throw new Error("FULFILLMENT_UPDATE_NOT_CONFIRMED");
+        }
+        const current = sellerInventoryLocations.find(item => item.id === location.id);
+        if (current) {
+          current.fulfillment_enabled = result.fulfillment_enabled;
+          current.fulfillment_priority = result.fulfillment_priority;
+        }
+        renderSellerLocationFulfillment();
+        const message = document.getElementById("seller-location-message");
+        if (message) message.textContent = t("locationFulfillmentSaved");
+      } catch (error) {
+        console.error("LOCATION FULFILLMENT UPDATE ERROR:", error);
+        const message = document.getElementById("seller-location-message");
+        if (message) message.textContent = t("locationFulfillmentError") + (error.message || "");
+        button.disabled = false;
+      }
+    });
+    card.append(details, button);
+    list.appendChild(card);
+  });
+}
+
 document.getElementById("seller-location-create")?.addEventListener("click", async () => {
   const storeId = document.getElementById("seller-store-select")?.value;
   const name = document.getElementById("seller-location-name")?.value.trim();
@@ -3495,7 +3577,7 @@ async function loadSellerProducts() {
       await supabaseClient
         .from("inventory_locations")
         .select(
-          "id, store_id, location_name, location_type, is_default, is_active"
+          "id, store_id, location_name, location_type, is_default, is_active, fulfillment_enabled, fulfillment_priority"
         )
         .in("store_id", storeIds)
         .eq("is_active", true)
@@ -3505,6 +3587,7 @@ async function loadSellerProducts() {
     if (locationError) throw locationError;
 
     sellerInventoryLocations = locations || [];
+    renderSellerLocationFulfillment();
 
     // 3. Load inventory balances
     const { data: balances, error: balanceError } =
@@ -4442,6 +4525,15 @@ locationName: "Jina la eneo",
 locationType: "Aina ya eneo",
 locationAddress: "Anwani / maelezo ya eneo",
 locationCreateButton: "Ongeza eneo",
+locationFulfillmentTitle: "Usimamizi wa utimizaji wa oda",
+locationFulfillmentEnabled: "Eneo hili linaweza kutimiza oda",
+locationFulfillmentDisabled: "Eneo hili halijachaguliwa kutimiza oda",
+locationEnableFulfillment: "Wezesha utimizaji",
+locationDisableFulfillment: "Zima utimizaji",
+locationPriority: "Kipaumbele cha eneo",
+locationFulfillmentSaved: "Mipangilio ya utimizaji imehifadhiwa.",
+locationFulfillmentError: "Imeshindikana kuhifadhi mipangilio: ",
+locationNoLocations: "Hakuna maeneo ya kuhifadhi yaliyopatikana.",
 locationCreated: "Eneo limeongezwa kikamilifu.",
 locationCreateError: "Eneo halikuweza kuongezwa: ",
 transferTitle: "Uhamishaji wa Bidhaa Kati ya Maghala",
@@ -4861,6 +4953,15 @@ locationName: "Location name",
 locationType: "Location type",
 locationAddress: "Address / location details",
 locationCreateButton: "Add location",
+locationFulfillmentTitle: "Order fulfillment management",
+locationFulfillmentEnabled: "This location can fulfill orders",
+locationFulfillmentDisabled: "This location is not enabled for fulfillment",
+locationEnableFulfillment: "Enable fulfillment",
+locationDisableFulfillment: "Disable fulfillment",
+locationPriority: "Location priority",
+locationFulfillmentSaved: "Fulfillment settings saved.",
+locationFulfillmentError: "Could not save fulfillment settings: ",
+locationNoLocations: "No inventory locations found.",
 locationCreated: "Location created successfully.",
 locationCreateError: "Could not create location: ",
 transferTitle: "Warehouse Transfers",
@@ -5279,6 +5380,15 @@ locationName: "Nom de l’emplacement",
 locationType: "Type d’emplacement",
 locationAddress: "Adresse / détails",
 locationCreateButton: "Ajouter l’emplacement",
+locationFulfillmentTitle: "Gestion de l’exécution des commandes",
+locationFulfillmentEnabled: "Cet emplacement peut traiter les commandes",
+locationFulfillmentDisabled: "Cet emplacement n’est pas activé pour le traitement",
+locationEnableFulfillment: "Activer le traitement",
+locationDisableFulfillment: "Désactiver le traitement",
+locationPriority: "Priorité de l’emplacement",
+locationFulfillmentSaved: "Paramètres de traitement enregistrés.",
+locationFulfillmentError: "Impossible d’enregistrer les paramètres : ",
+locationNoLocations: "Aucun emplacement de stock trouvé.",
 locationCreated: "Emplacement créé avec succès.",
 locationCreateError: "Impossible de créer l’emplacement : ",
 transferTitle: "Transferts entre entrepôts",
@@ -5697,6 +5807,15 @@ locationName: "اسم الموقع",
 locationType: "نوع الموقع",
 locationAddress: "العنوان / تفاصيل الموقع",
 locationCreateButton: "إضافة الموقع",
+locationFulfillmentTitle: "إدارة تنفيذ الطلبات",
+locationFulfillmentEnabled: "يمكن لهذا الموقع تنفيذ الطلبات",
+locationFulfillmentDisabled: "هذا الموقع غير مفعّل لتنفيذ الطلبات",
+locationEnableFulfillment: "تفعيل التنفيذ",
+locationDisableFulfillment: "إيقاف التنفيذ",
+locationPriority: "أولوية الموقع",
+locationFulfillmentSaved: "تم حفظ إعدادات التنفيذ.",
+locationFulfillmentError: "تعذر حفظ إعدادات التنفيذ: ",
+locationNoLocations: "لم يتم العثور على مواقع للمخزون.",
 locationCreated: "تم إنشاء الموقع بنجاح.",
 locationCreateError: "تعذر إنشاء الموقع: ",
 transferTitle: "نقل المخزون بين المستودعات",
@@ -6775,6 +6894,10 @@ loadProducts();
     <input id="seller-location-address" type="text" maxlength="250">
     <button type="button" id="seller-location-create" data-i18n="locationCreateButton">Ongeza eneo</button>
     <p id="seller-location-message" role="status"></p>
+    <section aria-labelledby="seller-location-fulfillment-heading">
+      <h5 id="seller-location-fulfillment-heading" data-i18n="locationFulfillmentTitle">Usimamizi wa utimizaji wa oda</h5>
+      <div id="seller-location-fulfillment-list" aria-live="polite"></div>
+    </section>
   </div>
 
   <!-- CREATE TRANSFER -->
