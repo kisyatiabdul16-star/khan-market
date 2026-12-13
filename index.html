@@ -1824,8 +1824,15 @@ const finalPrice = Math.round(
   price * (1 - discount / 100)
 );
 
-const formattedPrice = money(price);
-const formattedFinalPrice = money(finalPrice);
+const productCurrency = String(product.currency || "TZS").toUpperCase();
+const formattedPrice = money(price, productCurrency);
+const formattedFinalPrice = money(finalPrice, productCurrency);
+const publishLabel = product.is_published
+  ? ({ sw: "Ficha sokoni", en: "Unpublish", fr: "Retirer du marché", ar: "إلغاء النشر" }[currentLanguage] || "Unpublish")
+  : ({ sw: "Chapisha sokoni", en: "Publish", fr: "Publier", ar: "نشر" }[currentLanguage] || "Publish");
+const publishStatus = product.is_published
+  ? ({ sw: "Imechapishwa", en: "Published", fr: "Publié", ar: "منشور" }[currentLanguage] || "Published")
+  : ({ sw: "Haijaonyeshwa sokoni", en: "Not published", fr: "Non publié", ar: "غير منشور" }[currentLanguage] || "Not published");
 
 return `
   <article style="
@@ -1964,6 +1971,10 @@ return `
     ">
 
       ${canEditProducts ? `
+      <span style="align-self:center;font-size:12px;font-weight:700;color:${product.is_published ? "#167044" : "#8a4b08"};">
+        ${publishStatus}
+      </span>
+      <button onclick="toggleProductPublishing(${productId})">🌐 ${publishLabel}</button>
       <button onclick="editProduct(${productId})">✏️ ${t("editButton")}</button>
       <button onclick="deleteProduct(${productId})">📁 ${t("deleteButton")}</button>
       ` : ""}
@@ -4408,6 +4419,46 @@ console.log("VERIFY ERROR:", verifyError);
   await loadSellerProducts();
   await loadProducts();
 }
+async function toggleProductPublishing(productId) {
+  if (sellerCurrentStoreRole !== "owner") {
+    alert(currentLanguage === "sw" ? "Ni mmiliki wa duka pekee anayeweza kuchapisha bidhaa." : "Only the store owner can change marketplace publishing.");
+    return;
+  }
+
+  const selectedStoreId = document.getElementById("seller-store-select")?.value || "";
+  const product = sellerInventoryProducts.find(item => Number(item.id) === Number(productId));
+
+  if (!selectedStoreId || !product || product.store_id !== selectedStoreId) {
+    alert(t("storeNotFound"));
+    return;
+  }
+
+  const nextPublished = product.is_published !== true;
+  const confirmMessage = nextPublished
+    ? (currentLanguage === "sw" ? "Chapisha bidhaa hii sokoni?" : "Publish this product to the marketplace?")
+    : (currentLanguage === "sw" ? "Ficha bidhaa hii kwenye soko? Bidhaa na stock havitafutwa." : "Hide this product from the marketplace? Product and stock records will be kept.");
+
+  if (!confirm(confirmMessage)) return;
+
+  const { data, error } = await supabaseClient
+    .from("products")
+    .update({ is_published: nextPublished })
+    .eq("id", productId)
+    .eq("store_id", selectedStoreId)
+    .is("archived_at", null)
+    .select("id, is_published")
+    .maybeSingle();
+
+  if (error || !data) {
+    console.error("PRODUCT PUBLISHING ERROR:", error);
+    alert((currentLanguage === "sw" ? "Imeshindikana kubadilisha hali ya uchapishaji: " : "Could not change publishing status: ") + (error?.message || ""));
+    return;
+  }
+
+  await loadSellerProducts();
+  await loadProducts();
+}
+
 async function deleteProduct(productId) {
   const confirmed = confirm(t("deleteConfirm"));
   if (!confirmed) return;
