@@ -392,3 +392,20 @@ Initial role recommendation:
 - Rejected/damaged quantities follow the accepted-stock policy exactly.
 - Insufficient or invalid balance state rolls back header, lines, PO totals, movements and alerts.
 - Reversal creates compensating movements and preserves original posted receipt.
+
+
+---
+
+## 17. Live configurable PO maker-checker policy (implemented 2026-12-14)
+
+The live Procurement slice now supports a per-store approval-separation setting:
+
+- The default is **off** when no settings row exists, preserving a simple single-operator workflow.
+- When enabled, the database records the authenticated submitter on the purchase order and rejects approval by that same user.
+- A different user must hold the existing `procurement.approve` permission to approve the submitted order.
+- Only the store owner can change the setting; the dashboard exposes the control to the owner only.
+- The setting is stored in the private `private.procurement_settings` table. It is not directly exposed through the Data API.
+- Historical submitted/approved PO rows are backfilled from `created_by` where submitter identity was not previously recorded.
+- Approval identity and timestamps remain on the PO row (`submitted_by`, `submitted_at`, `approved_by`, `approved_at`).
+
+The rollback verification covers both modes: single-user self-approval succeeds when the setting is off; self-approval is denied when it is on; a different authorized approver succeeds; and a non-owner cannot change the policy. The verification runs inside a transaction that is rolled back, leaving no supplier, PO or policy test records.

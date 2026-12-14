@@ -5343,6 +5343,11 @@ txAdjustmentDebit: "Marekebisho ya kupunguza",
     procurementNoProduct: "Hakuna bidhaa zinazopatikana.",
     procurementPermission: "Huna ruhusa ya sehemu hii.",
     procurementReceiptHistory: "Historia ya upokeaji",
+    procurementApprovalPolicy: "Udhibiti wa idhini",
+    procurementRequireSeparateApprover: "Mtu tofauti lazima aidhinishe oda baada ya kuwasilishwa.",
+    procurementPolicyHelp: "Washa kwa biashara zenye timu; zima kwa duka dogo linaloendeshwa na mtu mmoja.",
+    procurementPolicySaved: "Sera ya idhini imehifadhiwa.",
+    procurementPolicyError: "Imeshindikana kuhifadhi sera: ",
   },
   
   en: {
@@ -6032,6 +6037,11 @@ txAdjustmentDebit: "Debit adjustment",
     procurementNoProduct: "No available products.",
     procurementPermission: "You do not have access to this section.",
     procurementReceiptHistory: "Receipt history",
+    procurementApprovalPolicy: "Approval controls",
+    procurementRequireSeparateApprover: "Require a different person to approve a submitted purchase order.",
+    procurementPolicyHelp: "Enable this for teams; leave it off for a small business operated by one person.",
+    procurementPolicySaved: "Approval policy saved.",
+    procurementPolicyError: "Could not save approval policy: ",
   },
   
   fr: {
@@ -6720,6 +6730,11 @@ txAdjustmentDebit: "Ajustement débiteur",
     procurementNoProduct: "Aucun produit disponible.",
     procurementPermission: "Accès non autorisé.",
     procurementReceiptHistory: "Historique des réceptions",
+    procurementApprovalPolicy: "Contrôle des approbations",
+    procurementRequireSeparateApprover: "Une autre personne doit approuver une commande soumise.",
+    procurementPolicyHelp: "Activez cette option pour les équipes ; laissez-la désactivée pour une petite entreprise gérée par une seule personne.",
+    procurementPolicySaved: "La règle d’approbation a été enregistrée.",
+    procurementPolicyError: "Impossible d’enregistrer la règle : ",
   },
 
   ar: {
@@ -7408,6 +7423,11 @@ txAdjustmentDebit: "تعديل مدين",
     procurementNoProduct: "لا توجد منتجات متاحة.",
     procurementPermission: "ليس لديك صلاحية لهذا القسم.",
     procurementReceiptHistory: "سجل الاستلامات",
+    procurementApprovalPolicy: "ضوابط الموافقة",
+    procurementRequireSeparateApprover: "يجب أن يعتمد شخص آخر أمر الشراء بعد إرساله.",
+    procurementPolicyHelp: "فعّل هذا الخيار للفرق، واتركه مغلقاً للمتجر الصغير الذي يديره شخص واحد.",
+    procurementPolicySaved: "تم حفظ سياسة الموافقة.",
+    procurementPolicyError: "تعذر حفظ سياسة الموافقة: "
   }
 };
 
@@ -8648,6 +8668,11 @@ loadProducts();
     <div><h3 data-i18n="procurementTitle">📦 Manunuzi na wasambazaji</h3><p data-i18n="procurementIntro">Dhibiti wasambazaji, oda za manunuzi na upokeaji wa bidhaa.</p></div>
     <button type="button" id="seller-procurement-refresh" class="seller-button" data-i18n="procurementRefresh">Onyesha upya</button>
   </div>
+  <section id="seller-procurement-policy" hidden>
+    <h4 data-i18n="procurementApprovalPolicy">Approval controls</h4>
+    <label><input id="procurement-separate-approver" type="checkbox"> <span data-i18n="procurementRequireSeparateApprover">Require a different person to approve a submitted purchase order.</span></label>
+    <p data-i18n="procurementPolicyHelp">Enable this for teams; leave it off for a small business operated by one person.</p>
+  </section>
   <section id="seller-procurement-suppliers" hidden>
     <h4 data-i18n="procurementSuppliers">Daftari la wasambazaji</h4>
     <form id="seller-procurement-supplier-form">
@@ -9133,6 +9158,15 @@ async function loadSellerProcurementPanel(){
  if(!storeId||!allowed)return;
  const canManage=["owner","inventory_manager"].includes(role);
  const canViewSuppliers=["owner","inventory_manager","auditor"].includes(role);
+ const policyPanel=document.getElementById("seller-procurement-policy");
+ const policyInput=document.getElementById("procurement-separate-approver");
+ let policyLoadError=null;
+ if(policyPanel)policyPanel.hidden=role!=="owner";
+ if(role==="owner"&&policyInput){
+  const policyResult=await supabaseClient.rpc("seller_get_procurement_approval_policy",{p_store_id:storeId});
+  if(policyResult.error){policyPanel.hidden=true;policyLoadError=t("procurementPolicyError")+policyResult.error.message;}
+  else policyInput.checked=policyResult.data===true;
+ }
  const supplierBox=document.getElementById("seller-procurement-suppliers");
  const supplierForm=document.getElementById("seller-procurement-supplier-form");
  if(supplierForm)supplierForm.hidden=!canManage;
@@ -9172,7 +9206,7 @@ async function loadSellerProcurementPanel(){
  receiptList.replaceChildren();
  if(!receipts?.length)procurementText(receiptList,"p",t("procurementEmpty"));
  (receipts||[]).forEach(receipt=>{const card=document.createElement("article");card.className="seller-card";procurementText(card,"strong",receipt.receipt_number+" · "+receipt.receipt_status);procurementText(card,"p",[receipt.order_number,receipt.supplier_name,receipt.location_name].filter(Boolean).join(" · "));procurementButton(t("procurementView"),()=>loadSellerProcurementReceipt(receipt.receipt_id),card);receiptList.appendChild(card);});
- procurementMessage("");
+ procurementMessage(policyLoadError||"");
 }
 async function openSellerProcurementPO(poId,role=sellerCurrentStoreRole){
  const detail=document.getElementById("seller-procurement-detail"),body=document.getElementById("seller-procurement-order-detail"),actions=document.getElementById("seller-procurement-order-actions");
@@ -9266,6 +9300,24 @@ async function loadSellerProcurementReceipt(id){
  }
 }
 document.getElementById("seller-procurement-refresh")?.addEventListener("click",loadSellerProcurementPanel);
+document.getElementById("procurement-separate-approver")?.addEventListener("change",async e=>{
+ const input=e.currentTarget;
+ const storeId=document.getElementById("seller-store-select")?.value;
+ if(!storeId){input.checked=!input.checked;return;}
+ const requested=input.checked;
+ input.disabled=true;
+ const {error}=await supabaseClient.rpc("seller_set_procurement_approval_policy",{
+  p_store_id:storeId,
+  p_require_separate_approver:requested
+ });
+ if(error){
+  input.checked=!requested;
+  procurementMessage(t("procurementPolicyError")+error.message,true);
+ }else{
+  procurementMessage(t("procurementPolicySaved"));
+ }
+ input.disabled=false;
+});
 
 
 let sellerPosSession = null;
