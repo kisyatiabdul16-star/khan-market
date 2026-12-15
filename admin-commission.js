@@ -14,7 +14,7 @@
   let isAdmin = false;
   let configs = [];
   const say = value => { $("admin-commission-message").textContent = value || ""; };
-  const fmt = value => Number(value).toLocaleString(window.currentLanguage || "sw", { maximumFractionDigits: 4 }) + "%";
+  const fmt = value => Number(value).toLocaleString((typeof currentLanguage !== "undefined" ? currentLanguage : "sw"), { maximumFractionDigits: 4 }) + "%";
   function localize() {
     $("admin-commission-intro").textContent=t("intro"); $("admin-commission-refresh").textContent=t("refresh");
     $("admin-commission-edit-title").textContent=t("edit"); $("admin-commission-history-title").textContent=t("history");
@@ -28,7 +28,7 @@
     configs.forEach(row=>{
       const card=document.createElement("article"); card.className="seller-card";
       const title=document.createElement("strong"); title.textContent=row.currency+" · "+fmt(row.rate_percent);
-      const meta=document.createElement("p"); meta.textContent=t("version")+" "+row.version+" · "+(row.updated_at?new Date(row.updated_at).toLocaleString(window.currentLanguage||"sw"):"—");
+      const meta=document.createElement("p"); meta.textContent=t("version")+" "+row.version+" · "+(row.updated_at?new Date(row.updated_at).toLocaleString((typeof currentLanguage !== "undefined" ? currentLanguage : "sw")):"—");
       card.append(title,meta); box.appendChild(card);
       const option=document.createElement("option"); option.value=row.currency; option.textContent=row.currency; select.appendChild(option);
     });
@@ -42,7 +42,7 @@
     rows.forEach(row=>{
       const card=document.createElement("article");card.className="seller-card";
       const heading=document.createElement("strong");heading.textContent=row.currency+" · "+fmt(row.old_rate_percent)+" → "+fmt(row.new_rate_percent);
-      const details=document.createElement("p");details.textContent=t("version")+" "+row.old_version+" → "+row.new_version+" · "+(row.changed_at?new Date(row.changed_at).toLocaleString(window.currentLanguage||"sw"):"—");
+      const details=document.createElement("p");details.textContent=t("version")+" "+row.old_version+" → "+row.new_version+" · "+(row.changed_at?new Date(row.changed_at).toLocaleString((typeof currentLanguage !== "undefined" ? currentLanguage : "sw")):"—");
       const reason=document.createElement("p");reason.textContent=t("why")+": "+(row.reason||"—");
       card.append(heading,details,reason);box.appendChild(card);
     });
