@@ -9,7 +9,8 @@
     fr: { intro:"Gérez les taux de commission et consultez l’historique.", refresh:"Actualiser", edit:"Modifier le taux", currency:"Devise", rate:"Taux de commission (%)", reason:"Motif du changement", save:"Enregistrer", history:"Historique", loading:"Chargement...", denied:"Réservé aux administrateurs autorisés.", loadError:"Chargement impossible : ", saved:"Taux enregistré.", unchanged:"Le taux n’a pas changé.", saveError:"Enregistrement impossible : ", empty:"Aucun changement.", old:"Ancien", next:"Nouveau", version:"Version", date:"Date", why:"Motif", confirm:"Confirmer la modification de ce taux ?" },
     ar: { intro:"إدارة نسب عمولة المنصة ومراجعة سجل التغييرات.", refresh:"تحديث", edit:"تعديل نسبة العمولة", currency:"العملة", rate:"نسبة العمولة (%)", reason:"سبب التغيير", save:"حفظ النسبة", history:"سجل التغييرات", loading:"جارٍ التحميل...", denied:"هذا القسم للمشرفين المصرح لهم فقط.", loadError:"تعذر التحميل: ", saved:"تم حفظ النسبة.", unchanged:"لم تتغير النسبة.", saveError:"تعذر الحفظ: ", empty:"لا توجد تغييرات.", old:"السابق", next:"الجديد", version:"الإصدار", date:"التاريخ", why:"السبب", confirm:"هل تريد بالتأكيد تغيير هذه النسبة؟" }
   };
-  const t = key => (text[window.currentLanguage] || text.sw)[key] || text.en[key] || key;
+  const activeLanguage = () => (typeof currentLanguage !== "undefined" ? currentLanguage : "sw");
+  const t = key => (text[activeLanguage()] || text.sw)[key] || text.en[key] || key;
   const $ = id => document.getElementById(id);
   let isAdmin = false;
   let configs = [];
