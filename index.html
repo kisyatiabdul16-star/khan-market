@@ -8788,6 +8788,25 @@ loadProducts();
     </form>
     <div id="seller-delivery-partner-list" aria-live="polite"></div>
   </div>
+  <section id="seller-delivery-pricing" class="seller-card" hidden aria-labelledby="seller-delivery-pricing-title">
+    <h4 id="seller-delivery-pricing-title">Delivery pricing rules</h4>
+    <p id="seller-delivery-pricing-note">Set the customer delivery charge, partner payable and Khan delivery commission. Quotes are not payment collection.</p>
+    <form id="seller-delivery-pricing-form">
+      <div class="seller-delivery-fields">
+        <label>Rule name<input id="delivery-pricing-name" maxlength="120" required></label>
+        <label>Currency<select id="delivery-pricing-currency"><option value="TZS">TZS — Tanzanian shilling</option></select></label>
+        <label>Partner (optional)<select id="delivery-pricing-partner"><option value="">Any active partner</option></select></label>
+        <label>Customer charge<input id="delivery-pricing-customer" type="number" min="0" step="0.01" required></label>
+        <label>Partner payable<input id="delivery-pricing-partner-payable" type="number" min="0" step="0.01" required></label>
+        <label>Khan delivery commission<input id="delivery-pricing-commission" type="number" readonly aria-readonly="true"></label>
+      </div>
+      <button type="submit" id="delivery-pricing-save" class="seller-button seller-button-primary">Save pricing rule</button>
+    </form>
+    <p id="delivery-pricing-message" role="status" aria-live="polite"></p>
+    <h4>Saved rules</h4><div id="delivery-pricing-rules" aria-live="polite"></div>
+    <h4>Order delivery quotes</h4><div id="delivery-pricing-quotes" aria-live="polite"></div>
+    <p><strong>Important:</strong> a saved quote is only a pricing record. Customer collection and delivery-partner settlement are not enabled yet.</p>
+  </section>
   <div id="seller-delivery-list" aria-live="polite"></div>
 </div>
     </div>
@@ -12855,6 +12874,7 @@ async function saveStockAdjustment() {
 </script>
 
 <script src="admin-commission.js"></script>
+<script src="delivery-pricing.js"></script>
 <!-- Trigger GitHub Pages redeployment -->
 </body>
 </html>
