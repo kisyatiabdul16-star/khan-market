@@ -7779,9 +7779,25 @@ loadProducts();
       <a id="seller-nav-delivery" href="#seller-delivery-panel" data-i18n="deliveryPanelTitle" hidden>Usafirishaji</a>
       <a id="seller-nav-procurement" href="#seller-procurement-panel" data-i18n="procurementTitle" hidden>Manunuzi</a>
       <a id="seller-nav-pos" href="#seller-pos-panel" data-i18n="posTitle" hidden>POS</a>
+      <a id="admin-commission-nav" href="#admin-commission-panel" hidden>⚙️ Commission Admin</a>
       <a href="#seller-settings" data-i18n="sellerSettingsTitle">Settings</a>
       <a href="#seller-support" data-i18n="sellerSupportTitle">Support</a>
     </nav>
+    <section id="admin-commission-panel" class="seller-card" hidden aria-labelledby="admin-commission-title">
+      <h3 id="admin-commission-title">⚙️ Commission Administration</h3>
+      <p id="admin-commission-intro">Manage platform commission rates and review the audit history.</p>
+      <button type="button" id="admin-commission-refresh" class="seller-button">Refresh</button>
+      <div id="admin-commission-config-list" aria-live="polite"></div>
+      <form id="admin-commission-rate-form" class="seller-card">
+        <h4 id="admin-commission-edit-title">Update commission rate</h4>
+        <label for="admin-commission-currency">Currency</label><select id="admin-commission-currency" required></select>
+        <label for="admin-commission-rate">Commission rate (%)</label><input id="admin-commission-rate" type="number" min="0" max="99.9999" step="0.0001" required>
+        <label for="admin-commission-reason">Reason for change</label><textarea id="admin-commission-reason" maxlength="500"></textarea>
+        <button type="submit" id="admin-commission-save" class="seller-button seller-button-primary">Save rate</button>
+        <p id="admin-commission-message" role="status" aria-live="polite"></p>
+      </form>
+      <h4 id="admin-commission-history-title">Change history</h4><div id="admin-commission-history" aria-live="polite"></div>
+    </section>
     
 <!-- SELLER PERSONAL PROFILE -->
 <div id="seller-profile-card" class="seller-card">
@@ -12835,6 +12851,7 @@ async function saveStockAdjustment() {
   setLanguage(currentLanguage);
 </script>
 
+<script src="admin-commission.js"></script>
 <!-- Trigger GitHub Pages redeployment -->
 </body>
 </html>
