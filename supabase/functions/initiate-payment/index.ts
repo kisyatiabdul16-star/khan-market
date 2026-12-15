@@ -326,10 +326,9 @@ Deno.serve(async (req: Request) => {
       }, 409);
     }
 
-    // Delivery quotes must never be charged through the product-only
-    // settlement path. Until payment settlement supports the seller/partner/
-    // platform split, stop this attempt rather than under-collecting or
-    // misallocating the delivery amount.
+    // Read the immutable checkout delivery quote through a service-role-only
+    // database guard. The database settlement function independently locks
+    // and validates the same quote before creating any financial entries.
     const { data: deliveryGuard, error: deliveryGuardError } = await admin.rpc(
       "payment_order_delivery_quote_guard",
       { p_order_id: orderId },
@@ -342,25 +341,36 @@ Deno.serve(async (req: Request) => {
       }, 500);
     }
 
-    if (deliveryGuard.has_delivery_quote === true) {
-      return jsonResponse({
-        success: false,
-        code: "DELIVERY_PAYMENT_SPLIT_NOT_READY",
-        error: "This order has a delivery quote. Delivery-inclusive payment is not enabled until partner and seller settlement is ready.",
-      }, 409);
-    }
-
-    const amount = Number(order.total_amount);
+    const productSubtotal = Number(order.total_amount);
+    const hasDeliveryQuote = deliveryGuard.has_delivery_quote === true;
+    const deliveryCharge = hasDeliveryQuote
+      ? Number(deliveryGuard.customer_charge)
+      : 0;
+    const deliveryQuoteId = hasDeliveryQuote &&
+        typeof deliveryGuard.quote_id === "string"
+      ? deliveryGuard.quote_id
+      : null;
 
     if (
       order.currency !== "TZS" ||
-      !Number.isSafeInteger(amount) ||
-      amount <= 0 ||
-      amount > 5_000_000
+      (hasDeliveryQuote && deliveryGuard.currency !== order.currency) ||
+      !Number.isSafeInteger(productSubtotal) ||
+      productSubtotal <= 0 ||
+      !Number.isSafeInteger(deliveryCharge) ||
+      deliveryCharge < 0
     ) {
       return jsonResponse({
         success: false,
-        error: "Order amount must be a positive whole TZS amount not exceeding 5,000,000",
+        error: "Order and delivery amounts must be valid whole TZS amounts",
+      }, 400);
+    }
+
+    const amount = productSubtotal + deliveryCharge;
+
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 5_000_000) {
+      return jsonResponse({
+        success: false,
+        error: "Total payment must be a positive whole TZS amount not exceeding 5,000,000",
       }, 400);
     }
 
@@ -611,6 +621,9 @@ Deno.serve(async (req: Request) => {
           external_id: externalId,
           currency: "TZS",
           amount,
+          product_subtotal: productSubtotal,
+          delivery_charge: deliveryCharge,
+          delivery_quote_id: deliveryQuoteId,
           account_last_four: accountLastFour,
         },
         response_metadata: {},
