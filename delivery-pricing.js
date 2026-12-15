@@ -57,6 +57,26 @@
     });
     quotesBox.replaceChildren();
     if(!quotes.length)add(quotesBox,"p",words().emptyQuotes);
+    document.querySelectorAll("#seller-delivery-list .seller-delivery-card[data-delivery-id]").forEach(card=>{
+      if(!["planned","assigned"].includes(card.dataset.deliveryStatus)||card.querySelector("[data-pricing-quote-action]"))return;
+      const eligible=rules.filter(r=>r.is_active&&(!r.partner_id||r.partner_id===card.dataset.deliveryPartnerId));
+      if(!eligible.length)return;
+      const row=add(card,"div","");row.className="seller-delivery-fields";
+      const select=document.createElement("select");
+      eligible.forEach(rule=>{const option=document.createElement("option");option.value=rule.id;option.textContent=rule.rule_name+" · "+money(rule.customer_charge,rule.currency);select.appendChild(option);});
+      const button=add(row,"button","Create delivery quote");button.type="button";button.className="seller-button";button.dataset.pricingQuoteAction="true";
+      button.addEventListener("click",async()=>{
+        button.disabled=true;
+        try{
+          const {error:quoteError}=await supabaseClient.rpc("seller_quote_order_delivery",{
+            p_store_id:storeId,p_delivery_id:card.dataset.deliveryId,p_rule_id:select.value,p_request_id:crypto.randomUUID()
+          });
+          if(quoteError)throw quoteError;
+          await loadOverview();
+        }catch(e){alert(words().saveError+(e.message||""));button.disabled=false;}
+      });
+      row.append(select,button);
+    });
     quotes.forEach(q=>{
       const card=add(quotesBox,"article","");card.className="seller-delivery-card";
       add(card,"strong","Order #"+q.order_id+" · "+(q.partner_name||"—"));
