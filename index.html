@@ -9029,7 +9029,7 @@ async function loadSellerDeliveryPanel() {
   const addText=(parent,tag,value)=>{const el=document.createElement(tag);el.textContent=value??"";parent.appendChild(el);return el;};
   if(!deliveries.length)addText(list,"p",t("deliveryEmpty"));
   for(const delivery of deliveries){
-    const card=document.createElement("article");card.className="seller-delivery-card";
+    const card=document.createElement("article");card.className="seller-delivery-card";card.dataset.deliveryId=delivery.id;card.dataset.deliveryStatus=delivery.status;card.dataset.deliveryPartnerId=delivery.partner_id||"";
     addText(card,"h4","#"+delivery.order_id+" · "+t(statusKey[delivery.status]||"deliveryStatusPlanned"));
     if(delivery.partner_name)addText(card,"p",delivery.partner_name);
     if(delivery.tracking_reference)addText(card,"p",t("deliveryTrackingReference")+": "+delivery.tracking_reference);
