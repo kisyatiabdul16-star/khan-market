@@ -419,11 +419,15 @@ Deno.serve(async (req: Request) => {
 
       if (
         previousRequest.method_code !== methodCode ||
-        previousRequest.account_last_four !== accountLastFour
+        previousRequest.account_last_four !== accountLastFour ||
+        Number(previousRequest.amount) !== amount ||
+        Number(previousRequest.product_subtotal) !== productSubtotal ||
+        Number(previousRequest.delivery_charge) !== deliveryCharge ||
+        (previousRequest.delivery_quote_id ?? null) !== deliveryQuoteId
       ) {
         return jsonResponse({
           success: false,
-          error: "Idempotency key was reused with different payment details",
+          error: "Idempotency key was reused with different payment or delivery details",
         }, 409);
       }
 
@@ -652,11 +656,15 @@ Deno.serve(async (req: Request) => {
 
         if (
           winnerRequest.method_code !== methodCode ||
-          winnerRequest.account_last_four !== accountLastFour
+          winnerRequest.account_last_four !== accountLastFour ||
+          Number(winnerRequest.amount) !== amount ||
+          Number(winnerRequest.product_subtotal) !== productSubtotal ||
+          Number(winnerRequest.delivery_charge) !== deliveryCharge ||
+          (winnerRequest.delivery_quote_id ?? null) !== deliveryQuoteId
         ) {
           return jsonResponse({
             success: false,
-            error: "Idempotency key was reused with different payment details",
+            error: "Idempotency key was reused with different payment or delivery details",
           }, 409);
         }
 
