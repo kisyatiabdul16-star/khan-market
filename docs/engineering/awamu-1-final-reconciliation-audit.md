@@ -616,3 +616,16 @@ A follow-up live catalog check confirms that RLS is enabled on `payments`, `paym
 The existing admin read RPCs inspected (`admin_get_commission_config`, `admin_get_commission_history`, `admin_get_payment_configuration`, and `admin_get_provider_methods`) are executable by `authenticated`, not `anon`, and contain explicit administrator allow-list checks. This supports building admin UI around those protected RPCs, but it does not establish that a full admin overview, customer payment history, refunds, disputes, or payment reconciliation UI already exists.
 
 Implementation constraint: do not grant direct SELECT on payment tables to the browser. If customer payment history is required in Awamu ya 1, design a narrowly scoped authenticated read RPC that checks `auth.uid()`, joins payments to orders owned by that user, returns only safe display fields, and excludes verification metadata/provider internals. Admin overview data should likewise be returned through bounded admin-only RPCs or other explicitly reviewed paths.
+
+
+## Standalone Admin and Customer dashboard first implementation (2026-12-16)
+
+The first separate dashboard surfaces have been committed to `main`:
+
+- `admin-dashboard.html`: independent admin sign-in/workspace; confirms admin access by calling `admin_get_commission_config()` before showing the workspace; uses the existing admin RLS path for a bounded latest-orders list; uses `admin_get_payment_configuration()` for provider status and enabled-method counts; displays commission configuration. It does not expose payment rows, provider secrets, or privileged direct table writes.
+- `customer-dashboard.html`: independent customer sign-in/workspace; loads only the profile with `profiles.id = auth.uid()` and orders with `orders.customer_id = auth.uid()`; shows bounded order history and basic order summaries; it does not attempt direct payment-table access or expose provider verification metadata.
+- `index.html`: top-level navigation links to the two standalone pages, outside `#seller-info` and the Seller Dashboard markup.
+
+Both standalone HTML files were fetched back from GitHub `main` after commit and statically checked for document structure, sign-in/sign-out handlers, and absence of `#seller-info` nesting. This is a source-level verification only. Browser execution, real authenticated customer/admin account checks, responsive visual QA, and end-to-end role-isolation tests are still pending. GitHub Pages deployment status for these commits has not been verified.
+
+No database schema, RLS policy, table grant, payment record, order, account, or provider setting was changed for this first UI implementation. Existing admin commission write behavior remains in the legacy Seller Dashboard panel; this new standalone Admin page intentionally provides a safe read-only overview until its administrative write workflows are migrated and separately tested.
