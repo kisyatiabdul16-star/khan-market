@@ -392,3 +392,18 @@ Read-only review of the deployed receipt lifecycle functions and indexes:
 - Receipt line and PO item lookup indexes are present.
 - Static lock-order review did not identify a post/cancel race that bypasses the new status guard. This is code-path review only; concurrent authenticated runtime testing remains pending.
 - No data or schema was changed during this follow-up.
+
+
+## Supplier receipt input, cancellation, and read-path follow-up — 2026-12-16
+
+A fresh read-only review of the deployed supplier receipt RPC family, table constraints, indexes, and effective EXECUTE privileges found:
+
+- `seller_record_supplier_goods_receipt` requires a signed-in actor with `goods_receipt.receive`, validates a non-empty JSON array (maximum 100 lines), validates UUID and integer quantity formats and bigint bounds, enforces received = good + damaged + rejected, requires reasons for damaged/rejected quantities, rejects duplicate PO lines, checks accepted quantities against the remaining ordered quantity, and uses a normalized payload for idempotent replay comparison.
+- Receipt creation locks the PO and its PO lines, requires an approved/partially received PO and active destination location, and prevents a second draft receipt for the same PO. The unique partial index `supplier_goods_receipts_one_draft_per_po_idx` backs this invariant.
+- `seller_cancel_supplier_goods_receipt` requires `goods_receipt.receive`, a non-empty reason up to 500 characters, locks PO before receipt, permits only draft cancellation, and replays only when both the cancellation request key and reason match.
+- `seller_get_supplier_goods_receipt` and `seller_list_supplier_goods_receipts` require authentication and `goods_receipt.view`; the detail result is scoped to the receipt's store and includes receipt and item snapshots.
+- The four inspected RPCs are SECURITY DEFINER with an empty search_path; authenticated EXECUTE is retained and anon EXECUTE is false.
+- Supporting unique constraints/indexes exist for receipt create/post/cancel request keys, one draft receipt per PO, one receipt line per PO item, PO request keys, and PO item request keys. Quantity and reason constraints are also present on receipt lines.
+- Rejected quantities are tracked separately from accepted good/damaged quantities. The PO's received-completion calculation counts accepted good + damaged units, not rejected units; this permits rejected stock to be replaced by a later receipt rather than falsely closing the PO.
+
+No function, table, index, constraint, grant, policy, receipt, purchase order, supplier, balance, or movement was changed during this follow-up. This remains static code/schema review, not authenticated runtime testing. Production procurement tables still have no safe fixture, so the draft/post/replay/cancel and concurrent post/cancel regression cases remain outstanding.
