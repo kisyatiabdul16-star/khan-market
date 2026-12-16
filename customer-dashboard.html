@@ -22,15 +22,11 @@ async function render(){
  if(!session){$("login").hidden=false;$("workspace").hidden=true;$("logout").hidden=true;return;}
  $("login").hidden=true;$("workspace").hidden=false;$("logout").hidden=false;
  const user=session.user;
- const [profileResult,ordersResult]=await Promise.all([
-  db.from("profiles").select("full_name,phone,avatar_url").eq("id",user.id).maybeSingle(),
-  db.from("orders").select("id,status,total_amount,currency,created_at,order_items").eq("customer_id",user.id).order("created_at",{ascending:false}).limit(50)
- ]);
- if(profileResult.error){message($("load-message"),"Wasifu haujapakiwa: "+profileResult.error.message,true);}
- const profile=profileResult.data||{};
- $("greeting").textContent="Karibu"+(profile.full_name?" "+profile.full_name:"");
+ const ordersResult=await db.from("orders").select("id,status,total_amount,currency,created_at,order_items").eq("customer_id",user.id).order("created_at",{ascending:false}).limit(50);
+ $("greeting").textContent="Karibu"+(user.user_metadata?.full_name?" "+user.user_metadata.full_name:"");
  $("profile").replaceChildren();
- const p=document.createElement("p");p.textContent="Barua pepe: "+(user.email||"—")+" · Simu: "+(profile.phone||"Haijawekwa");$("profile").append(p);
+ const p=document.createElement("p");p.textContent="Barua pepe: "+(user.email||"—");$("profile").append(p);
+ const note=document.createElement("p");note.className="muted";note.textContent="Taarifa za ziada za wasifu zitaonekana baada ya kuwekwa sera salama ya kujisomea kwenye akaunti yako."; $("profile").append(note);
  const rows=ordersResult.data||[];
  $("orders-count").textContent=ordersResult.error?"—":rows.length;
  $("active-count").textContent=rows.filter(x=>!["completed","cancelled","rejected"].includes(x.status)).length;
