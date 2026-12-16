@@ -19,6 +19,7 @@ The live database read-only reconciliation passed for the inventory ledger and t
 - Receipt ledger reconciliation: good receipts, damage blocks, and loss records were inspected. The damaged receipt correctly adds the received physical quantity to on-hand and separately blocks the damaged unit from availability. Lost units have loss movements; no second on-hand deduction is expected because the full shipped quantity was already deducted at dispatch.
 - Order inventory allocations: 0 allocation rows; 0 open allocated quantity.
 - Order allocation events: 0 rows. This means this audit confirms there is no outstanding allocation, but does not prove the complete order allocation/reservation lifecycle through live order scenarios.
+- Orders currently include 8 pending, 6 completed, 3 cancelled, and 7 rejected. A focused check found 8 pending orders (IDs 3, 4, 5, 6, 7, 8, 12, 28) with no inventory allocation. They date from 2026-10-28 through 2026-11-19 and are stale relative to this audit. Their business disposition is not established by database state alone; they must be reviewed before lifecycle sign-off. No automatic reservation, cancellation, or status change was made.
 
 ## Exception and history handling
 
@@ -40,7 +41,7 @@ The inventory/transfer reconciliation checks above are passing. Before declaring
 4. concurrent allocation attempts against limited stock;
 5. no negative available stock and no orphaned reservation after every terminal order state.
 
-These scenarios were not executed as part of this read-only audit. Do not infer that they passed from the empty allocation tables.
+These scenarios were not executed as part of this read-only audit. Do not infer that they passed from the empty allocation tables. In addition, the eight stale pending orders listed above need an authorized business decision (fulfill, cancel, or retain for investigation) before the order lifecycle can be signed off.
 
 ## Safety
 
