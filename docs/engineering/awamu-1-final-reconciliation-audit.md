@@ -296,3 +296,18 @@ Targeted definition review found:
 - No function definition, grant, trigger, schema, policy, or data was changed during this review.
 
 Remaining limitation: the 76 public functions with an authorization-related signal have not all received full control-flow review. A keyword signal alone does not prove that the check protects the correct resource or happens before side effects. Continue targeted review by sensitive function families (money movement, inventory, order lifecycle, admin, and store membership); do not apply blanket revocations based on this heuristic.
+
+## Withdrawal request authorization and idempotency review (2026-12-16)
+
+Targeted review of the seller withdrawal request path found:
+- `request_seller_withdrawal(...)` is SECURITY DEFINER with an empty search_path. It rejects missing authentication, validates store/request key/positive amount/currency/payment method/account reference, locks the target store row, and requires `stores.owner_id = auth.uid()`. A store member who is not the owner cannot request a withdrawal through this function.
+- The store-row lock serializes concurrent withdrawal requests for the same store while the function calculates wallet ledger balance and reserves pending/approved withdrawals. It rejects requests exceeding the computed available balance.
+- Retry handling compares the existing request's store, amount, currency, payment method, and account reference before returning the original request. A global partial unique index on non-null `request_key` prevents duplicate keys; reuse with a different payload is rejected. Same-store concurrency is additionally serialized by the store lock.
+- `admin_review_withdrawal(...)` checks that the authenticated caller has a matching row in `public.admins`, locks the request, and permits only pending-to-approved/rejected decisions. The review writes `reviewed_by = auth.uid()`.
+- RLS is enabled on `withdrawal_requests`, `wallet_transactions`, and `admins`. Anon has no SELECT grants. Authenticated has SELECT only; no direct INSERT/UPDATE/DELETE. Policies restrict admin rows to the caller's own admin record, wallet rows to the store owner, and withdrawal requests to either the owning store owner or an admin.
+- This is a static authorization and schema review only. No withdrawal request, wallet transaction, admin record, grant, policy, function, or balance was changed. No runtime test was performed.
+
+Follow-up controls before production payouts:
+- Keep account payout references visible only to the owning seller and authorized admins, as the current RLS policy intends; review UI/logging so account details are not copied into broad application logs or analytics.
+- Preserve server-side-only payout recording and verified payment settlement. Do not allow a browser client to mark a withdrawal paid or post wallet/journal entries.
+- Add authenticated runtime tests for owner vs non-owner, admin vs non-admin, insufficient balance, duplicate request key with identical payload, and duplicate key with changed payload before enabling real withdrawals.
