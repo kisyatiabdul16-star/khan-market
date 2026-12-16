@@ -7748,18 +7748,18 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
       const panel = document.getElementById(id);
       if (panel && !panel.hidden && typeof callback === "function") callback();
     };
-    refreshPanel("seller-products", renderSellerInventory);
-    refreshPanel("seller-archived-products-card", loadSellerArchivedProducts);
-    refreshPanel("seller-orders", loadSellerOrders);
-    refreshPanel("seller-warehouse-transfers", loadSellerTransfers);
-    refreshPanel("seller-fulfillment-panel", loadSellerFulfillmentQueue);
-    refreshPanel("seller-notifications-center", loadSellerNotifications);
-    refreshPanel("seller-location-management", renderSellerLocationFulfillment);
-    refreshPanel("seller-sales-dashboard", loadSellerSalesDashboard);
-    refreshPanel("seller-team-management", loadSellerTeam);
-    refreshPanel("seller-invitations", loadSellerInvitations);
-    refreshPanel("seller-settings", loadSellerSettings);
-    refreshPanel("seller-support", loadSellerSupportCenter);
+    refreshPanel("seller-products", typeof renderSellerInventory === "function" ? renderSellerInventory : null);
+    refreshPanel("seller-archived-products-card", typeof loadSellerArchivedProducts === "function" ? loadSellerArchivedProducts : null);
+    refreshPanel("seller-orders", typeof loadSellerOrders === "function" ? loadSellerOrders : null);
+    refreshPanel("seller-warehouse-transfers", typeof loadSellerTransfers === "function" ? loadSellerTransfers : null);
+    refreshPanel("seller-fulfillment-panel", typeof loadSellerFulfillmentQueue === "function" ? loadSellerFulfillmentQueue : null);
+    refreshPanel("seller-notifications-center", typeof loadSellerNotifications === "function" ? loadSellerNotifications : null);
+    refreshPanel("seller-location-management", typeof renderSellerLocationFulfillment === "function" ? renderSellerLocationFulfillment : null);
+    refreshPanel("seller-sales-dashboard", typeof loadSellerSalesDashboard === "function" ? loadSellerSalesDashboard : null);
+    refreshPanel("seller-team-management", typeof loadSellerTeam === "function" ? loadSellerTeam : null);
+    refreshPanel("seller-invitations", typeof loadSellerInvitations === "function" ? loadSellerInvitations : null);
+    refreshPanel("seller-settings", typeof loadSellerSettings === "function" ? loadSellerSettings : null);
+    refreshPanel("seller-support", typeof loadSellerSupportCenter === "function" ? loadSellerSupportCenter : null);
   }
   if (typeof window.khanLocalizeCommissionAdmin === "function") {
     window.khanLocalizeCommissionAdmin();
