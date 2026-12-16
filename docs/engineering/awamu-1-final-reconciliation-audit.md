@@ -349,3 +349,21 @@ The cancellation RPC leaves the receipt in `cancelled` and the purchase order re
 Required remediation before production use: add an explicit guard after the posted/idempotent replay branch and before any inventory side effects, e.g. reject unless `v_status = 'draft'` with a stable error such as `SUPPLIER_GOODS_RECEIPT_NOT_DRAFT`. Preserve the existing posted replay behavior and lock order. Then test draft post, same-key replay, different-key replay rejection, cancelled receipt rejection with zero stock/ledger changes, and concurrent post/cancel serialization.
 
 No database function, migration, receipt, purchase order, stock balance, inventory movement, grant, policy, or supplier data was changed during this review. The finding is documented and remains unresolved pending a controlled remediation.
+
+
+## Procurement fixture and Auth security follow-up (2026-12-16)
+
+A fresh read-only check after the supplier goods-receipt review found the procurement workflow currently has no live fixture data:
+
+- Supplier records: 0.
+- Purchase orders: 0.
+- Supplier goods receipts: 0.
+- Supplier goods receipt item rows: 0.
+
+Therefore the cancelled-receipt posting gap cannot be validated against an existing controlled receipt in this project database. Do not create synthetic supplier, PO, or receipt records in production merely to exercise the fix. The runtime regression suite needs a separately approved disposable store/supplier/product/location fixture and a real authenticated seller session with the relevant receive/post permissions.
+
+A fresh Supabase Security Advisor snapshot still reports Auth leaked-password protection disabled. This is an account-level security setting, not a database row or SQL migration. Recommended action: enable the leaked-password protection option in Supabase Auth password security settings, then re-check the Auth configuration. No Auth setting was changed in this review.
+
+The advisor also continues to report RLS-enabled tables without policies and authenticated-callable SECURITY DEFINER functions. These remain review signals rather than automatic vulnerabilities: the earlier effective-grant review found no direct anon/authenticated table privileges on the 51 policy-free tables, and targeted SECURITY DEFINER review must continue function-family by function-family. Do not add blanket RLS policies or revoke broad RPC grants without preserving the intended permission-checked RPC architecture.
+
+No database rows, functions, grants, policies, Auth settings, or inventory records were changed during this follow-up.
