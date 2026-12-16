@@ -188,3 +188,17 @@ Read-only static review of order-related SECURITY DEFINER functions and RLS poli
 - Legacy `seller_update_order_status(bigint,text)` cannot directly accept an order: it always raises `ORDER_ACCEPTANCE_REQUIRES_INVENTORY_RESERVATION_RPC` after permission validation. This prevents bypassing inventory reservation through the old status endpoint.
 
 No RLS policies, function definitions, grants or business rows were changed. This is static code/policy review only. Authenticated customer/seller positive and negative tests are still outstanding; the database currently contains 24 historical test orders and no inventory allocations or fulfillment tasks.
+
+
+## Fulfillment table constraints, grants and index review (2026-12-16)
+
+Read-only database review:
+
+- Allocation rows enforce positive allocated quantity, non-negative released/fulfilled quantities, and `released_quantity + fulfilled_quantity <= allocated_quantity`. Composite foreign keys bind each allocation to its exact order/store, order item, product/store and inventory location/store.
+- Fulfillment tasks are unique per allocation; status is constrained to the defined workflow; picked and packed quantities are non-negative and packed cannot exceed picked. A composite foreign key binds task allocation/order/store. Task events restrict actions to the supported workflow and enforce unique `(store_id, request_id)` idempotency keys.
+- Allocation events require positive quantities and supported event types, and bind to their allocation and operation. Inventory movements enforce before/after/delta arithmetic, non-negative balances, valid allocation limits, supported movement types and unique `(store_id, request_id)`.
+- Append-only triggers were confirmed for inventory movements, allocation events and fulfillment task events. Fulfillment task state itself is mutable through the controlled workflow RPC; it is not an append-only table, while its event history is protected.
+- Direct grants: anon has no table access on the reviewed tables. Authenticated has no direct INSERT/UPDATE/DELETE on them. Fulfillment task, task-event and operation tables have no direct authenticated SELECT grant. Authenticated SELECT is granted on allocations, allocation events and inventory movements but remains subject to each table's RLS policies.
+- Supporting indexes exist for allocation-to-order/product/location lookups, fulfillment task status/assignment, task event order/task/request lookups, operation request/store history, allocation event history, and inventory movement product/location history.
+
+No schema, grants, indexes, policies or rows were changed. Review is static; it does not replace authenticated runtime testing or query-plan/load testing.
