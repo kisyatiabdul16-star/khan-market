@@ -367,3 +367,16 @@ A fresh Supabase Security Advisor snapshot still reports Auth leaked-password pr
 The advisor also continues to report RLS-enabled tables without policies and authenticated-callable SECURITY DEFINER functions. These remain review signals rather than automatic vulnerabilities: the earlier effective-grant review found no direct anon/authenticated table privileges on the 51 policy-free tables, and targeted SECURITY DEFINER review must continue function-family by function-family. Do not add blanket RLS policies or revoke broad RPC grants without preserving the intended permission-checked RPC architecture.
 
 No database rows, functions, grants, policies, Auth settings, or inventory records were changed during this follow-up.
+
+
+## Supplier goods receipt cancelled-posting guard — applied 2026-12-16
+
+- Applied live migration: `20261216210000_block_cancelled_supplier_receipt_posting`.
+- Function: `public.seller_post_supplier_goods_receipt(uuid,uuid)`.
+- The existing same-request-key replay for an already-posted receipt remains unchanged.
+- A receipt must now be `draft` before posting; any other non-posted state (including `cancelled`) raises `SUPPLIER_GOODS_RECEIPT_NOT_DRAFT` before PO item, inventory balance, movement, or receipt-posting writes.
+- Preserved `SECURITY DEFINER`, empty `search_path`, existing authentication and `goods_receipt.post` permission checks, advisory idempotency lock, and PO-before-receipt lock order.
+- Live verification: guard present; authenticated EXECUTE retained; anon EXECUTE false; SECURITY DEFINER and empty search_path retained.
+- Data check after migration: supplier receipts 0, purchase orders 0, suppliers 0, inventory movements 48. No procurement fixtures or stock records were created or modified by this migration.
+- Runtime regression tests are still pending because the production project has no supplier/PO/receipt fixture and no approved disposable authenticated test fixture. Required tests: draft posting, same-key replay, different-key rejection, cancelled receipt rejection with zero stock/ledger delta, and concurrent post/cancel serialization.
+- Security Advisor still reports existing project-wide findings (RLS-enabled tables without policies, authenticated-callable SECURITY DEFINER RPCs, and disabled leaked-password protection). These were not changed by this targeted migration.
