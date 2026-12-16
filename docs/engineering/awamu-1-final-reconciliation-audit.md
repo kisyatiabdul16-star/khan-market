@@ -380,3 +380,15 @@ No database rows, functions, grants, policies, Auth settings, or inventory recor
 - Data check after migration: supplier receipts 0, purchase orders 0, suppliers 0, inventory movements 48. No procurement fixtures or stock records were created or modified by this migration.
 - Runtime regression tests are still pending because the production project has no supplier/PO/receipt fixture and no approved disposable authenticated test fixture. Required tests: draft posting, same-key replay, different-key rejection, cancelled receipt rejection with zero stock/ledger delta, and concurrent post/cancel serialization.
 - Security Advisor still reports existing project-wide findings (RLS-enabled tables without policies, authenticated-callable SECURITY DEFINER RPCs, and disabled leaked-password protection). These were not changed by this targeted migration.
+
+
+## Procurement lock-order and idempotency follow-up — 2026-12-16
+
+Read-only review of the deployed receipt lifecycle functions and indexes:
+
+- `seller_cancel_supplier_goods_receipt` and `seller_post_supplier_goods_receipt` both lock the parent purchase-order row before locking the receipt row. This serializes post-versus-cancel for the same receipt even though their advisory-lock namespaces differ (`goods_receipt_post` vs `goods_receipt_cancel`).
+- Both paths re-read receipt status under `FOR UPDATE`; cancel accepts only `draft`, while post now accepts only `draft` (with the existing same-key posted replay handled first).
+- Unique indexes exist for receipt creation request key, cancellation request key, posting request key, one draft receipt per PO, and one receipt item per PO line. PO creation and PO item request keys also have unique indexes.
+- Receipt line and PO item lookup indexes are present.
+- Static lock-order review did not identify a post/cancel race that bypasses the new status guard. This is code-path review only; concurrent authenticated runtime testing remains pending.
+- No data or schema was changed during this follow-up.
