@@ -259,3 +259,12 @@ A direct live privilege/config query for the seven Awamu 1 lifecycle/availabilit
 - All seven are SECURITY DEFINER and have `search_path=""`.
 
 No grants, functions, policies, schema, or data were changed during this check. Advisor findings are not marked as resolved. Follow-up: inspect all 51 no-policy tables for schema exposure and role grants, and continue targeted review of the remaining authenticated SECURITY DEFINER functions. Do not broadly revoke EXECUTE or add blanket RLS policies based only on advisor counts.
+
+## RLS advisor findings: effective table-grant exposure check (2026-12-16)
+
+The 51 advisor findings were checked against effective table privileges, including inherited `PUBLIC` privileges:
+- 29 RLS-enabled, policy-free tables in `private`: zero have any effective SELECT/INSERT/UPDATE/DELETE privilege for either `anon` or `authenticated`.
+- 22 RLS-enabled, policy-free tables in `public`: zero have any effective SELECT/INSERT/UPDATE/DELETE privilege for either `anon` or `authenticated`.
+- `anon` has no USAGE on schema `private`; `authenticated` has USAGE on `private` but still has no table privileges on these 29 tables. Both roles have USAGE on `public`, but neither has table privileges on the 22 public tables listed above.
+
+This materially reduces the exposure concern for these 51 specific tables: the advisor warning is consistent with intentionally closed tables, not direct table access by anon/authenticated. The check does not establish whether every SECURITY DEFINER function that accesses them is correctly authorized; those functions still require targeted review. No schema, grant, policy, function, or row was changed.
