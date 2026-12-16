@@ -641,3 +641,12 @@ The customer dashboard order-item label renderer now prioritizes the normalized 
 - Confirmed `public.profiles` has RLS enabled and currently has no policies. The customer dashboard therefore no longer attempts a direct profile SELECT; it shows the authenticated email and, where present, the auth user's display-name metadata. Additional profile fields are explicitly deferred until a self-only policy or safe RPC is designed and approved. No RLS policy or grant was changed.
 - Corrected the admin pending-order metric: it now uses a separate exact head/count query filtered by `status = 'pending'`, rather than counting pending rows only among the 30 recent orders shown in the list.
 - These are source-level corrections committed to GitHub main. Live browser/session testing and Pages deployment verification remain outstanding.
+
+
+### Standalone dashboard language support (2026-12-16)
+
+- Added independent language selectors to both `admin-dashboard.html` and `customer-dashboard.html`.
+- Both pages support the Khan Market shared language preference `khan-language`: Kiswahili (`sw`), English (`en`), French (`fr`), and Arabic (`ar`).
+- Selection persists in localStorage and is shared between the two pages; the document language and text direction update, with RTL enabled for Arabic.
+- Static labels, headings, navigation, login/access messages, dashboard metrics and common order statuses are translated. Admin and customer pages remain separate files and outside Seller Dashboard.
+- This is a frontend source implementation. Browser language-switch testing, translation completeness review, and GitHub Pages deployment confirmation remain outstanding.
