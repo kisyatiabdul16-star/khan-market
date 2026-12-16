@@ -464,3 +464,23 @@ Research sources:
 - Third-party Dart SDK endpoint reference (disbursement status only; not proof of collection verification): https://pub.dev/documentation/azampay/latest/azampay/TanzaniaApi-class.html
 
 No Edge Function, secret, payment, callback event, database function, provider setting, or payment record was changed. This is a protocol research gate, not payment verification implementation or production acceptance.
+
+
+## AzamPay official-docs endpoint discovery and regional API distinction (2026-12-16)
+
+A second documentation check found the official developer portal URL `https://developerdocs.azampay.co.tz/` referenced by a currently published third-party AzamPay SDK. The official AzamPay developer landing page also advertises REST APIs, sandbox access and product documentation. However, the developer portal itself could not be retrieved in this review, so its current OpenAPI schema and merchant-specific collection verification contract remain unconfirmed.
+
+The SDK documentation distinguishes Tanzania and Rwanda API surfaces:
+- Tanzania's documented `transactionStatus` endpoint is described as **disbursement** transaction status, not customer collection status.
+- Rwanda exposes collection status operations, but those are Rwanda endpoints and cannot be assumed to apply to Tanzania.
+- The SDK's public docs are third-party implementation material, not a substitute for the merchant's current official AzamPay contract.
+
+This narrows the outstanding protocol question: Khan Market's Tanzania collection verifier must use the exact collection callback and verification contract confirmed for the project's AzamPay merchant account. Do not transplant Rwanda collection endpoints or Tanzania disbursement status into the Tanzania collection flow.
+
+Sources:
+- AzamPay official developer portal landing page: https://azampay.com/developers
+- Official developer portal URL (referenced by SDK; inaccessible during this review): https://developerdocs.azampay.co.tz/
+- Third-party SDK endpoint index and regional distinction: https://pub.dev/documentation/azampay/latest/
+- Third-party Tanzania transaction-status endpoint classification: https://pub.dev/documentation/azampay/latest/azampay/TzTransactionStatusEndpoint-class.html
+
+No application source, Edge Function, secret, provider setting, payment, or database object was changed. This is a documentation discovery and scope clarification only.
