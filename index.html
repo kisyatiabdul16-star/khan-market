@@ -4649,8 +4649,10 @@ async function restoreSellerProduct(productId) {
 
 let cart = {};
 
-let currentLanguage =
-  localStorage.getItem("khan-language") || "sw";
+const savedKhanLanguage = localStorage.getItem("khan-language");
+let currentLanguage = ["sw", "en", "fr", "ar"].includes(savedKhanLanguage)
+  ? savedKhanLanguage
+  : "sw";
 
 const translations = {
   sw: {
