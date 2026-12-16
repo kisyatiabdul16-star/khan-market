@@ -34,13 +34,14 @@ async function render(){
  $("login").hidden=true;$("logout").hidden=false;$("workspace").hidden=false;
  const results=await Promise.all([
   db.from("orders").select("id,status,total_amount,currency,created_at,store_id",{count:"exact"}).order("created_at",{ascending:false}).limit(30),
+  db.from("orders").select("id",{count:"exact",head:true}).eq("status","pending"),
   db.rpc("admin_get_payment_configuration")
  ]);
- const [ordersResult,providersResult]=results;
+ const [ordersResult,pendingResult,providersResult]=results;
  if(ordersResult.error){message($("load-message"),"Imeshindikana kupakia oda: "+ordersResult.error.message,true);return;}
  const rows=ordersResult.data||[];
  $("orders-count").textContent=ordersResult.count??rows.length;
- $("pending-count").textContent=rows.filter(x=>x.status==="pending").length;
+ $("pending-count").textContent=pendingResult.error?"—":(pendingResult.count??0);
  $("currency-count").textContent=commission.length;
  $("provider-count").textContent=providersResult.error?"—":(providersResult.data||[]).length;
  $("commissions").replaceChildren();
