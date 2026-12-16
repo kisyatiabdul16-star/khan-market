@@ -436,3 +436,31 @@ Read-only inspection of all five active Supabase Edge Functions (deployed source
 **High-priority integration gap:** the currently deployed payment flow can initiate a sandbox payment and record an unverified callback, but the deployed verification endpoint is a 503 placeholder and no active Edge Function invokes settlement v2. Consequently, automated end-to-end payment verification and seller settlement are not complete yet. Do not describe payments as production-ready until a trusted verifier is implemented and sandbox positive/negative/replay tests pass.
 
 No Edge Function, payment, attempt, callback event, wallet, journal, provider setting, secret, or database permission was changed in this inspection. This was deployed-source static review only.
+
+
+## AzamPay verifier protocol research gate (2026-12-16)
+
+A documentation-first check was performed before designing the missing trusted verifier:
+
+- AzamPay's official developer landing page advertises REST APIs, a sandbox and developer documentation, but the linked legacy Redoc documentation host was not retrievable during this review. The official product pages describe hosted checkout and instant confirmation/webhook notifications, but do not expose enough protocol detail in the accessible page content to safely implement signature validation or a collection-status lookup.
+- A third-party AzamPay integration reference describes an RSA callback signature and a public-key retrieval endpoint. This is not an official protocol source and has not been independently confirmed against AzamPay's current merchant documentation. It must **not** be treated as implementation authority or used to accept callbacks in production.
+- A public third-party Dart SDK documents a Tanzania transaction-status operation specifically for disbursement transactions; that alone does not establish a supported collection-payment verification endpoint for Khan Market.
+- Therefore no callback signature algorithm, signed-field canonicalization, public-key URL/cache policy, collection status endpoint, or response schema has been assumed or coded. Doing so from unofficial examples could create a false-positive payment settlement vulnerability.
+
+### Required evidence before implementation
+
+Obtain current AzamPay merchant/developer documentation or written confirmation from AzamPay support for:
+1. The exact collection callback payload and mandatory signature/header fields.
+2. The official signature algorithm, exact canonical message/field order and encoding, key-distribution endpoint, key rotation rules, and behavior when signature is absent or invalid.
+3. Whether AzamPay offers a server-to-server **collection** transaction query; if yes, its endpoint, authentication, request identifier, response schema and final-success states.
+4. Which provider transaction/reference fields are immutable and how sandbox vs production are distinguished.
+
+Until that evidence is available, keep callback events unverified, keep `verify-payment` fail-closed, and do not call `settle_verified_payment_v2`. Once confirmed, implement the verifier server-side, compare provider-confirmed reference + amount + currency + environment against the locked local payment attempt, enforce replay/idempotency, then invoke the service_role-only settlement RPC. Required tests include valid success, invalid/missing signature, pending/failure, amount/reference/environment mismatch, duplicate callback, replay with changed transaction ID, and concurrent verification.
+
+Research sources:
+- Official AzamPay developer landing page: https://azampay.com/developers
+- Official AzamPay checkout product page: https://azampay.com/products/checkout
+- Third-party SDK protocol note (unverified; discovery lead only): https://borapesa.dev/docs/api/azampay/classes/AzamPayPaymentProvider/
+- Third-party Dart SDK endpoint reference (disbursement status only; not proof of collection verification): https://pub.dev/documentation/azampay/latest/azampay/TanzaniaApi-class.html
+
+No Edge Function, secret, payment, callback event, database function, provider setting, or payment record was changed. This is a protocol research gate, not payment verification implementation or production acceptance.
