@@ -123,3 +123,23 @@ Remediation applied to the live Supabase project:
 The migration is committed to `main` at `supabase/migrations/20261216190000_enforce_published_products_at_checkout.sql` (commit `1f9a0fc1b9b2ac8c6bc85e36b051a56a56018b0d`). The migration file was fetched back from `main` and verified. No GitHub Actions workflow run was returned for this commit.
 
 This is a verified code-path hardening change, **not** a substitute for authenticated runtime tests. The negative test (attempt checkout of an unpublished product) and positive test (checkout of a published product with available stock) still need to be run through a real authenticated customer session.
+
+
+## Post-hardening checkout verification and Supabase advisor review (2026-12-16)
+
+A read-only verification against the live database after migration `20261216190439` confirmed:
+
+- Checkout function is still `SECURITY DEFINER` with an empty `search_path`.
+- `anon` cannot execute the checkout RPC; `authenticated` can execute it.
+- The function loads `is_published` and rejects both archived products and products whose publication flag is not true.
+- Existing checkout safeguards remain present in the deployed definition: request-ID payload fingerprint mismatch rejection, insufficient fulfillment stock rejection, row locks on inventory balances, and allocation-event writes.
+- Live data counts remain 24 orders, 0 allocations and 0 inventory operations. No order or inventory rows were created or changed by this review.
+
+Supabase advisor snapshot after the DDL change:
+
+- Health checks returned no warning findings.
+- Security warnings include one intentionally public `get_public_product_availability(bigint[])` SECURITY DEFINER function, the Auth leaked-password protection setting being disabled, and 77 authenticated-callable SECURITY DEFINER functions. The latter is a broad lint category, not proof that all 77 are exploitable; each function's internal ownership/permission checks must be reviewed. The public availability RPC is intentionally exposed for catalogue availability and filters to published, non-archived products.
+- Performance warnings include multiple permissive SELECT policies on `orders`, `stores`, and `withdrawal_requests`. These policies represent distinct access paths (admins, customers, store members/owners, and public store visibility); no policy was changed because consolidation without preserving all access cases could break seller/customer access.
+- No broad privilege revokes, RLS policy changes, or Auth configuration changes were made.
+
+Recommended follow-up outside this migration: enable leaked-password protection in Supabase Auth settings; perform a targeted review of SECURITY DEFINER functions by authorization predicate; and evaluate RLS policy consolidation with role-by-role regression tests. These are separate security work items and are not counted as Awamu 1 lifecycle acceptance tests.
