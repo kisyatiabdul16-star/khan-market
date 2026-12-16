@@ -233,3 +233,15 @@ A further read-only audit checked the live order, allocation, fulfillment, opera
 This audit found no live order-allocation exception because the order allocation/fulfillment tables are empty. It also found no duplicate idempotency-key groups in the populated movement/event tables. It does **not** establish that the order lifecycle works at runtime: checkout reservation, seller rejection release, customer cancellation release, task progression, fulfillment deduction, replay behavior, insufficient-stock rollback, and concurrency still require authenticated tests using a designated unpublished fixture and real customer/seller sessions.
 
 No order, allocation, task, event, operation, balance, product, transfer, or movement rows were changed. All historical test orders remain untouched.
+
+
+## Final lifecycle test fixture inventory (2026-12-16)
+
+A read-only scan identified unpublished products with positive available inventory and checked their store, location eligibility, currency, and historical order references. No fixture was selected or mutated.
+
+- `Abas store` product ID 23, `MULTICURRENCY TEST USD - DO NOT BUY`, is unpublished and unarchived. Its Main Location is active and fulfillment-enabled, with 4 on-hand, 1 blocked, 0 reserved, and 3 available units. It is USD-priced and has one historical test order reference. The separate Transfer Test Warehouse has 1 available unit but fulfillment is disabled. This is the only inspected candidate with positive stock at an active fulfillment-enabled location, but its USD currency and historical order reference make it unsuitable for a clean TZS checkout test without explicit owner approval and test design.
+- `khan electronics` product IDs 21 (`UNKNOWN STOCK TEST 2`), 24 (`TEST OPENING STOCK`), and 25 (`TEST INSERT SECURITY`) are unpublished/unarchived TZS products with positive available stock (7, 7, and 5 units respectively) and no historical order-item references. Their Main Location is active but `fulfillment_enabled=false`, so they cannot currently serve as end-to-end fulfillment fixtures without a separately authorized location configuration change.
+- Product ID 18 (`TESTING PRODUCT`) has 13 available units across Main Location and Test Warehouse, but both locations have fulfillment disabled and the product has 10 historical order-item references. It is not a clean fixture.
+- The published `Abaya` listing remains excluded from test consideration.
+
+No product, location, stock balance, order, or movement was changed. A valid end-to-end fixture still requires explicit confirmation of the store/product and a real customer and seller login session. Do not enable fulfillment on a location, publish a test product, or consume stock merely to make the test possible without the owner's approval.
