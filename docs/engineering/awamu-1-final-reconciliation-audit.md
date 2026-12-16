@@ -573,3 +573,37 @@ The main `index.html` was inspected directly after the latest localization fix.
 - Advisor reported one anon-executable SECURITY DEFINER RPC, `get_public_product_availability(bigint[])`, which is intentionally public for storefront availability and has bounded/published-only output based on prior function review.
 - Advisor reported 77 authenticated-executable SECURITY DEFINER functions. This is not automatically a vulnerability; each function must enforce its own authorization and argument/object ownership checks. Continue targeted review rather than blanket revokes.
 - Auth leaked-password protection remains disabled and requires an account-level Supabase Auth setting change; it was not changed in this work.
+
+
+## Dashboard access-boundary review (2026-12-16)
+
+A read-only review of the current public frontend and live database authorization metadata was completed before implementing the missing dashboard surfaces.
+
+### Current frontend evidence
+
+- `index.html` contains the marketplace and a large seller workspace. The workspace navigation includes one administrator link, `admin-commission-nav`, and one admin panel, `admin-commission-panel`, for commission configuration/history.
+- The commission panel is nested inside `#seller-info`, which is opened by the generic `#seller-toggle` button. That toggle invokes seller profile/store/product/order loaders; it is not a dedicated administrator entry point. An administrator who is not also a store member may therefore lack a clean, role-specific admin workspace entry point even though the commission RPC itself checks the admin allow-list.
+- The current HTML includes a seller profile card and seller-oriented sections, but no distinct customer dashboard navigation/panel was found in the current page.
+- The page loads the Supabase JS client and the monolithic inline marketplace/seller application; only `admin-commission.js` and `delivery-pricing.js` are loaded as separate application scripts. The customer dashboard should be added as a separately testable module rather than expanding the already large inline script.
+
+### Live authorization evidence
+
+- `public.admins` has a SELECT policy limited to `user_id = auth.uid()`. The existing `admin_get_commission_config()` and `admin_get_payment_configuration()` functions explicitly require a non-null `auth.uid()` and a matching `public.admins.user_id`.
+- `public.profiles` has self-only SELECT, INSERT, and UPDATE policies. A customer dashboard can safely load the signed-in user's own profile through this policy; it must not broaden profile visibility for administrators or other customers without a separately designed support workflow.
+- `public.orders` has separate SELECT policies for (a) the authenticated customer whose UUID equals `orders.customer_id`, (b) an administrator present in `public.admins`, and (c) store members with `orders.view`. UPDATE is restricted to store members with `orders.manage`.
+- `public.order_items` has a parent-order visibility policy. It does not itself grant visibility to an order that the user cannot see.
+- `public.payments` did not appear in the inspected policy listing. Do not expose payment rows by direct frontend SELECT until its RLS and grants are separately confirmed. Customer payment history should initially be derived from a narrowly scoped authenticated RPC or a verified policy path, exposing only safe customer fields and never provider secrets, verification metadata, or internal reconciliation data.
+- `orders.customer_id` and `payments.customer_id` are nullable for legacy compatibility. A customer dashboard must scope orders to the signed-in UUID and must not infer ownership from matching name, phone, or delivery address.
+
+### Required implementation sequence
+
+1. Build a dedicated customer workspace entry point visible to a signed-in customer, using the existing Supabase session. Load only the user's own profile and orders under the current RLS policies. Display safe order fields, item snapshots, currency, status, and timestamps. Do not offer a status mutation from the customer UI except through existing customer-authorized RPCs.
+2. Build a dedicated admin workspace entry point independent of seller/store membership. Gate the UI for usability only; every admin data operation must still be protected server-side by the existing `public.admins` check or an equally strict admin-only RPC. Start with safe overview counts and the existing commission/payment configuration read paths. Do not make direct privileged writes from the browser.
+3. Inspect and explicitly verify `payments` RLS, grants, views, and RPC return fields before adding customer or admin payment history.
+4. Keep dashboard queries bounded/paginated and avoid returning PII or payment-provider metadata beyond the user's need.
+5. Run browser-level tests with one customer, one seller, one admin-only account, and one unrelated authenticated account. Verify customer A cannot see customer B's orders; seller access remains store-scoped; non-admin cannot open admin data even if they manually invoke RPCs; admin-only account can reach its panel without a seller store.
+6. Do not create or alter production accounts or orders for these tests. Use existing authorized test identities and controlled fixtures only after their owner confirms they are safe.
+
+### Decision
+
+The current schema has enough identity and order ownership structure to support a customer dashboard without a new customer table. The admin allow-list and several protected admin RPCs already exist, but the admin workspace entry point and overview surface are incomplete. The payment-table access boundary is not yet proven for dashboard use. No frontend source, database schema, RLS policy, account, order, payment, or provider configuration was changed during this review.
