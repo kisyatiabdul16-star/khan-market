@@ -202,3 +202,34 @@ Read-only database review:
 - Supporting indexes exist for allocation-to-order/product/location lookups, fulfillment task status/assignment, task event order/task/request lookups, operation request/store history, allocation event history, and inventory movement product/location history.
 
 No schema, grants, indexes, policies or rows were changed. Review is static; it does not replace authenticated runtime testing or query-plan/load testing.
+
+
+## Order lifecycle exception audit (2026-12-16)
+
+A further read-only audit checked the live order, allocation, fulfillment, operation, and inventory movement records for stuck lifecycle states, reservations left after terminal order states, completion without inventory deduction, and duplicate idempotency requests.
+
+### Live findings
+
+- Orders: 24 total — 8 pending, 6 completed, 3 cancelled, and 7 rejected. All 24 are historical test orders as confirmed by the project owner.
+- Allocations: 0 rows; fulfillment tasks: 0 rows; fulfillment task events: 0 rows; allocation events: 0 rows; order inventory operations: 0 rows.
+- All 24 historical orders have zero allocation rows, zero outstanding allocated quantity, and zero fulfillment task rows. The six historical completed orders therefore have no allocation-backed fulfillment record to reconcile. They are legacy test records, not evidence that the current inventory-managed completion path either passed or failed. Do not retroactively create stock deductions for them.
+- No order-linked inventory movement references were found in the current ledger. The 11 reservation movements and one reservation-release movement all reference `inventory_transfer`, not orders. The one explicit release movement is for a cancelled transfer; transfer reconciliation separately confirms there are no remaining requested, approved, in-transit, or partially received transfers.
+- Duplicate request-key checks returned zero duplicate groups for inventory movements, fulfillment task events, and allocation events. Order inventory operations currently contain zero rows, so there is no persisted order-operation request history to test for duplicate operation attempts.
+- There are no fulfillment tasks in any intermediate status. This is an empty-table result, not proof that a live order can progress through picking, packing, and dispatch readiness.
+
+### Exception classification
+
+| Exception category | Result | Interpretation |
+|---|---:|---|
+| Orders stuck mid-fulfillment | 0 task rows | No active task to be stuck; runtime path remains untested |
+| Cancelled orders with open allocation | 0 | No allocation exists on any historical order |
+| Completed orders without allocation-backed deduction evidence | 6 historical completed orders | Legacy tests; cannot be used to validate the new lifecycle |
+| Order reservation movements left unreconciled | 0 order-linked movement rows | Current reservations belong to transfers, not orders |
+| Duplicate movement/event request keys | 0 duplicate groups | Database records show no duplicate keys in the checked tables |
+| Persisted order-operation idempotency records | 0 | No runtime operation history exists |
+
+### Decision and limitations
+
+This audit found no live order-allocation exception because the order allocation/fulfillment tables are empty. It also found no duplicate idempotency-key groups in the populated movement/event tables. It does **not** establish that the order lifecycle works at runtime: checkout reservation, seller rejection release, customer cancellation release, task progression, fulfillment deduction, replay behavior, insufficient-stock rollback, and concurrency still require authenticated tests using a designated unpublished fixture and real customer/seller sessions.
+
+No order, allocation, task, event, operation, balance, product, transfer, or movement rows were changed. All historical test orders remain untouched.
