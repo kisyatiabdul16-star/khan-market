@@ -534,3 +534,13 @@ A read-only Supabase inspection was performed after the frontend dashboard inven
 3. A customer dashboard can be assembled from the existing profile, orders, order items, payments (after checking payment RLS/grants), and supported customer RPCs. Address-book, refunds, disputes, and customer notifications require explicit backend design before UI promises are made.
 4. Before acceptance, test with separate authenticated admin, customer A, customer B, seller owner, and store-member sessions. Verify customer A cannot read customer B's orders/payments and non-admins cannot call admin RPCs. Do not simulate identities with SQL/service_role.
 5. This inspection was read-only. No schema, policies, functions, user records, payment settings, or deployed functions were changed.
+
+
+### Customer payment-history access check (2026-12-16)
+A focused RLS/grant inspection found:
+- RLS is enabled on `payments` and `payment_attempts`.
+- Neither table currently has an authenticated table grant in the inspected role grants, and no customer-facing SELECT policy was found for either table.
+- This is a secure default for direct browser access, but it means a Customer Dashboard cannot yet load payment history by querying those tables directly as `authenticated`.
+- Before exposing payment history, add a narrowly scoped customer read RPC or equivalent safe view that returns only the caller's own payment summary, validates `auth.uid()`, avoids exposing provider metadata/secrets/internal diagnostics, and is tested against cross-customer access. Keep provider attempts and raw callback metadata private.
+- Do not grant broad SELECT on payments/payment_attempts merely to make the UI work.
+- RLS is enabled on profiles, orders, order_items, admins, notifications, withdrawals and financial audit logs as well. The current grants/policies for the inspected customer-facing tables remain scoped by RLS, but authenticated role tests are still required.
