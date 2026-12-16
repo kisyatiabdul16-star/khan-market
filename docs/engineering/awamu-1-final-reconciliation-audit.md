@@ -65,3 +65,14 @@ These are code/permission reviews, not execution tests. No authenticated session
 ## Current decision
 
 The inventory and transfer portion of Awamu ya 1 is reconciled. The deployed order lifecycle functions have passed a static definition and grant review, but the end-to-end order lifecycle is **not yet accepted** until the authenticated scenarios above pass. Existing test orders remain untouched.
+
+## Cancellation and rejection release review (2026-12-16)
+
+A second read-only review covered the deployed cancellation/rejection paths and current lifecycle table counts:
+
+- `customer_cancel_accepted_order_with_inventory_release(bigint, uuid)` is executable by `authenticated` and `service_role`, not `anon`. It requires the signed-in user to be the order customer, only permits accepted-order cancellation, checks unresolved payment/payment-attempt states before releasing stock, locks the order and outstanding allocations/balances, decreases reserved units without changing on-hand, writes append-only `reservation_release` movements and allocation events, and uses a request idempotency key.
+- `seller_reject_order_with_stock_release(bigint)` is executable by `authenticated` and `service_role`, not `anon`. It requires a signed-in actor with `orders.manage`, only permits pending-order rejection, blocks rejection while payment/payment-attempt states need resolution, invokes the private reservation-release helper, records release audit rows, and returns a replay result when a rejection release event already exists.
+- Current live counts at this review: 24 orders, 0 inventory allocations, 0 fulfillment tasks, 0 allocation events, and 0 inventory operations. Therefore none of these lifecycle paths has yet produced an end-to-end execution record in this project database.
+- The cancellation/rejection code review does not replace live authenticated tests. The release paths must still be tested against a controlled test reservation, including retry behavior and proof that available stock returns exactly once. A customer-cancel test must use the actual customer account; a seller-reject test must use a signed-in seller with the relevant permission.
+
+No database rows or function definitions were changed during this review.
