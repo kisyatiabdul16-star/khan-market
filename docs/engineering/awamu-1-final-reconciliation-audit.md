@@ -283,3 +283,16 @@ Relevant access policies:
 - Product INSERT/UPDATE/DELETE policies shown in the current schema are owner-scoped through `stores.owner_id = auth.uid()`; no policy change was made.
 
 To turn product 24 into a usable lifecycle test fixture would require at least two deliberate configuration changes: publish the product and enable fulfillment on Main Location (plus confirming seller/customer test sessions). The user has not yet explicitly approved these mutations. No changes were made to product visibility, location flags, stock, orders, or permissions. Continue read-only review until explicit approval is received.
+
+## SECURITY DEFINER heuristic follow-up: public availability and delivery pricing triggers (2026-12-16)
+
+A catalog-wide heuristic scan of SECURITY DEFINER functions executable by `authenticated` found:
+- `public`: 77 functions; 76 definitions contain an obvious authorization-related signal (`auth.uid()`, `auth.role()`, store permission, admin, owner, or user ID); one does not: `get_public_product_availability(bigint[])`.
+- `private`: 7 functions; four contain an obvious authorization-related signal and three do not. The three no-signal functions are trigger-only guards: `guard_delivery_pricing_rule_update()`, `prevent_delivery_pricing_rule_delete()`, and `prevent_delivery_pricing_rule_event_mutation()`. This is a heuristic, not a proof of authorization correctness.
+
+Targeted definition review found:
+- `get_public_product_availability` accepts at most 100 non-null product IDs, returns only published and non-archived products, and computes only an availability label from active, fulfillment-enabled locations and their balances. It returns no customer, seller, price, or balance quantity fields. Empty/malformed/oversized input is handled explicitly. The function has an empty search_path. Its anonymous execution is intentional for storefront availability.
+- The three private SECURITY DEFINER functions are attached as database triggers to delivery pricing rule tables. They enforce immutable pricing terms, prevent deletion, and prevent mutation of append-only pricing-rule events. Their direct EXECUTE privilege is present for anon/authenticated, but PostgreSQL trigger-returning functions cannot be invoked as ordinary SQL functions; they can only run in trigger context. Their trigger attachments were confirmed on the expected private tables.
+- No function definition, grant, trigger, schema, policy, or data was changed during this review.
+
+Remaining limitation: the 76 public functions with an authorization-related signal have not all received full control-flow review. A keyword signal alone does not prove that the check protects the correct resource or happens before side effects. Continue targeted review by sensitive function families (money movement, inventory, order lifecycle, admin, and store membership); do not apply blanket revocations based on this heuristic.
