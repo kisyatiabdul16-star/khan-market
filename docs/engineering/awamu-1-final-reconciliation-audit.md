@@ -607,3 +607,12 @@ A read-only review of the current public frontend and live database authorizatio
 ### Decision
 
 The current schema has enough identity and order ownership structure to support a customer dashboard without a new customer table. The admin allow-list and several protected admin RPCs already exist, but the admin workspace entry point and overview surface are incomplete. The payment-table access boundary is not yet proven for dashboard use. No frontend source, database schema, RLS policy, account, order, payment, or provider configuration was changed during this review.
+
+
+### Payment-table fail-closed confirmation (2026-12-16)
+
+A follow-up live catalog check confirms that RLS is enabled on `payments`, `payment_attempts`, and `payment_commission_snapshots`. No table-level privileges for either `anon` or `authenticated` were returned for these three tables, and no direct policies for `payments` were present in the inspected policy list. This is a closed direct-table access path, not a missing grant to work around. Keep it closed.
+
+The existing admin read RPCs inspected (`admin_get_commission_config`, `admin_get_commission_history`, `admin_get_payment_configuration`, and `admin_get_provider_methods`) are executable by `authenticated`, not `anon`, and contain explicit administrator allow-list checks. This supports building admin UI around those protected RPCs, but it does not establish that a full admin overview, customer payment history, refunds, disputes, or payment reconciliation UI already exists.
+
+Implementation constraint: do not grant direct SELECT on payment tables to the browser. If customer payment history is required in Awamu ya 1, design a narrowly scoped authenticated read RPC that checks `auth.uid()`, joins payments to orders owned by that user, returns only safe display fields, and excludes verification metadata/provider internals. Admin overview data should likewise be returned through bounded admin-only RPCs or other explicitly reviewed paths.
