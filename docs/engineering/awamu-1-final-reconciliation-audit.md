@@ -88,3 +88,21 @@ Further read-only review of the deployed fulfillment task RPC, table constraints
 - Checkout reserves stock inside the same transaction that creates the order and writes allocation/movement events. A failed stock allocation raises an exception so the transaction rolls back rather than leaving a partially reserved order. This was verified by static definition review, not by an authenticated runtime test.
 
 These are schema and function-definition findings only. No test order, stock balance, order, allocation, task, event, or movement was inserted or modified. Authenticated end-to-end tests remain outstanding.
+
+
+## Authenticated test readiness and safe fixture review (2026-12-16)
+
+A read-only inventory of the current product/location data was performed to identify safe candidates for the outstanding authenticated lifecycle tests:
+
+- `Abas store` has one published product, `Abaya`, with 5 available units at one location. This is a live-looking published listing and is **not** approved as a test fixture; do not reserve, order, or adjust it for engineering tests.
+- `Abas store` also has unpublished internal test products, including `KM PERMISSION TEST 2026` with zero available units and a multicurrency test product with available stock at two locations. These are not suitable for a checkout reservation test without first confirming ownership, intended test use, and product/location eligibility.
+- `khan electronics` has several unpublished/internal test products with available stock, including `TESTING PRODUCT` across two locations, `UNKNOWN STOCK TEST 2`, `TEST OPENING STOCK`, and `TEST INSERT SECURITY`. These appear more suitable for controlled engineering fixtures than the published Abaya listing, but they must not be mutated until an authenticated test owner and fixture are confirmed.
+- The current RPC grant review confirms all six reviewed lifecycle entrypoints deny `anon` and grant `authenticated` plus `service_role`. This is a privilege check only; it does not prove the internal authorization predicates or transaction behavior at runtime.
+- No authenticated JWT/session is available to the SQL review context. SQL Editor execution as the database administrator does not provide a real `auth.uid()`; using elevated SQL or `service_role` to imitate a customer/seller would bypass the exact authorization boundary these tests need to validate.
+- No inventory/order rows were changed. Existing 24 test orders, balances, movements, products, and store records remain untouched.
+
+### Next controlled test gate
+
+Before running checkout → reservation → fulfillment → release tests, use two real signed-in test identities (customer and seller) through the application or a secure test client, and explicitly designate an unpublished internal product/location as a disposable fixture. Record the fixture's opening balance and restore it only through the supported inventory RPCs. Never use the published Abaya listing or a real merchant's stock for test execution.
+
+The remaining acceptance suite is still: authenticated checkout reservation and idempotent retry; seller rejection release and customer cancellation release; fulfillment task progression and completion deduction; insufficient-stock rollback; concurrent checkout against constrained stock; and final proof of zero orphaned reservations/negative availability. These tests are **not passed** by this readiness review.
