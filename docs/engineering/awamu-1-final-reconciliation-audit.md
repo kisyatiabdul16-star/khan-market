@@ -484,3 +484,24 @@ Sources:
 - Third-party Tanzania transaction-status endpoint classification: https://pub.dev/documentation/azampay/latest/azampay/TzTransactionStatusEndpoint-class.html
 
 No application source, Edge Function, secret, provider setting, payment, or database object was changed. This is a documentation discovery and scope clarification only.
+
+
+## Frontend acceptance gap audit — dashboards and currency UX (2026-12-16)
+
+Read-only inspection of the current `index.html` on `main` (486,991 bytes; 316 unique element IDs) confirms the following frontend scope:
+
+- A substantial Seller Dashboard exists, with navigation and panels for products, sales/analytics, wallet/withdrawals, locations/transfers, orders/fulfillment, delivery, procurement, POS, team management, profile/settings, notifications, and support. This is a UI/source presence finding; it does not prove every panel is wired correctly or has passed browser acceptance.
+- The only dedicated admin-facing panel found in this page is the hidden `admin-commission-panel`, linked through `admin-commission-nav`. It supports commission configuration/history UI. No separate Admin Dashboard root, global admin navigation, or general admin operations dashboard was found in this frontend file.
+- No dedicated Customer Dashboard root or customer account area was found in this frontend file. The public storefront/cart/checkout is not a substitute for a signed-in customer dashboard with order history, addresses, payment history, returns/disputes, and notifications.
+- Currency-related UI is present in sales currency breakdowns, checkout totals grouped by currency, and currency selectors for commission, POS, procurement, and delivery pricing. The inspected frontend does not expose a general exchange-rate management/conversion workflow or a unified customer-facing currency preference/price-conversion experience. Displaying totals grouped by currency is not the same as currency conversion or multi-currency settlement.
+- This is a source-level frontend inventory only. It does not assert that corresponding backend tables/RPCs are absent, and it does not change any user-facing source, database schema, records, payment settings, or deployed functions.
+
+### Required Awamu ya 1 frontend close criteria
+
+1. Build a dedicated Admin Dashboard with role-gated global overview, seller/customer management, order oversight, payment/settlement monitoring, withdrawals review, commission controls, disputes/refunds visibility, audit events, and system health. Every action must call an existing permission-checked backend path; do not add direct privileged table writes from the browser.
+2. Build a dedicated Customer Dashboard with authenticated account/profile, addresses, order history/detail, payment status/history, cancellation/return/dispute entrypoints where supported, and notifications. Enforce customer ownership server-side and through RLS.
+3. Complete Seller Dashboard browser acceptance for each major panel and permission tier; verify navigation, empty/loading/error states, responsive layout, and no cross-store data leakage.
+4. Define the Phase 1 currency contract precisely: TZS as the initial settlement currency for Tanzania; currency code stored with every amount; no summing unlike currencies; any FX quote must store source, rate, timestamp, expiry, and rounding policy; ledger entries remain in their original currency. Do not imply automatic conversion unless a trusted FX source and conversion/settlement path are implemented and tested.
+5. Add browser acceptance for admin, customer, seller-owner, and permitted store-member roles, including negative cross-account/cross-store access tests.
+
+**Status:** Admin Dashboard and Customer Dashboard are not accepted as complete from the current frontend source. Currency-aware display exists in selected seller/checkout surfaces, but a complete global FX conversion experience is not established by this audit. These gaps remain within Awamu ya 1 scope; no dashboard or currency engine is marked complete solely from markup presence.
