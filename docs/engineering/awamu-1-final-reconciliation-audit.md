@@ -76,3 +76,15 @@ A second read-only review covered the deployed cancellation/rejection paths and 
 - The cancellation/rejection code review does not replace live authenticated tests. The release paths must still be tested against a controlled test reservation, including retry behavior and proof that available stock returns exactly once. A customer-cancel test must use the actual customer account; a seller-reject test must use a signed-in seller with the relevant permission.
 
 No database rows or function definitions were changed during this review.
+
+## Fulfillment constraints and release-scope review (2026-12-16)
+
+Further read-only review of the deployed fulfillment task RPC, table constraints, indexes, and append-only triggers found:
+
+- `seller_update_fulfillment_task(uuid, text, uuid, bigint)` requires `orders.fulfillment_process`, serializes changes per allocation, locks the order/allocation/task, and enforces the sequence `pending → picking → picked → packing → packed → ready_for_dispatch`. The picking actor must confirm the picked quantity exactly equals the currently outstanding reserved quantity. Packing cannot exceed picked quantity (also protected by a table CHECK constraint), and dispatch readiness requires packed quantity to equal outstanding reservation.
+- Fulfillment task event idempotency is backed by a unique `(store_id, request_id)` index. Inventory operation idempotency is backed by a unique `(store_id, request_id)` constraint. Fulfillment tasks have a unique allocation constraint, preventing duplicate task rows for one allocation.
+- Database constraints enforce nonnegative on-hand/reserved/blocked quantities and `reserved_units + blocked_units <= on_hand_units`; allocation accounting enforces `released_quantity + fulfilled_quantity <= allocated_quantity`. Allocation and fulfillment event tables have append-only update/delete protection; inventory movements also have append-only protection.
+- The private `release_order_inventory_reservations(bigint, uuid, text, uuid)` helper releases the entire remaining outstanding quantity on each allocation. The reviewed public cancellation/rejection flows therefore support full release of outstanding reservations, not an independently requested partial-quantity release. No partial-release RPC was found in the deployed function inventory. Do not describe partial release as implemented until a separately authorized, idempotent partial-release contract is designed and tested.
+- Checkout reserves stock inside the same transaction that creates the order and writes allocation/movement events. A failed stock allocation raises an exception so the transaction rolls back rather than leaving a partially reserved order. This was verified by static definition review, not by an authenticated runtime test.
+
+These are schema and function-definition findings only. No test order, stock balance, order, allocation, task, event, or movement was inserted or modified. Authenticated end-to-end tests remain outstanding.
