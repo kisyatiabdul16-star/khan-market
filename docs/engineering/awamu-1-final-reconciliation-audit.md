@@ -420,3 +420,19 @@ Read-only review of the live payment and payout privileged functions found:
 - Legacy `settle_verified_payment(uuid,text)` remains executable by `service_role` only. Its body is an older, narrower settlement implementation (fixed 5% product commission and no current delivery settlement snapshot flow). The database permissions prevent browser roles from invoking it, but the live backend caller inventory was not available in this SQL review. Before retiring or revoking it, confirm no deployed backend still calls it; new integrations must use `settle_verified_payment_v2`.
 
 This was static function and privilege review only. No payment, attempt, withdrawal, wallet, journal, provider configuration, grant, or function was changed. No authenticated or provider-backed payment runtime test was performed. Production verification must continue to use a controlled provider sandbox and service-side credentials; never simulate provider verification from a browser client.
+
+
+## Deployed payment Edge Function caller trace — 2026-12-16
+
+Read-only inspection of all five active Supabase Edge Functions (deployed source, not only repository search) establishes:
+
+- `initiate-payment` version 9 calls only `payment_order_delivery_quote_guard` and `route_payment_provider` as database RPCs. It creates/initiates provider attempts; it does not call either settlement RPC.
+- `azampay-callback` version 5 validates callback structure, matches the AzamPay attempt/deployment/payment and exact TZS amount, stores a sanitized callback event, and explicitly leaves verification as `not_verified`. It does not update payment status, credit seller wallet, post commission, or settle a journal. This is an intentional trust boundary, not proof of provider payment.
+- `verify-payment` version 8 is currently a placeholder and returns HTTP 503 with `PAYMENT_PROVIDER_NOT_CONFIGURED`; it does not call a settlement RPC.
+- `azampay-auth` version 7 and `azampay-payment-partners` version 1 only authenticate against AzamPay sandbox and/or retrieve provider partner information; neither settles a payment.
+- No deployed active Edge Function source inspected contains a call to legacy `settle_verified_payment` or current `settle_verified_payment_v2`. Therefore no current deployed Edge Function caller of the legacy RPC was found. This does not exclude an external server, scheduled worker, or separately deployed backend outside the inspected Supabase project.
+- The database's service_role-only execution boundary remains in place. Do not enable settlement from the callback handler or browser. A trusted verifier must independently verify provider evidence (including cryptographic/signature or provider server-to-server confirmation as required by AzamPay), then call `settle_verified_payment_v2` with the matching attempt and verified provider transaction ID.
+
+**High-priority integration gap:** the currently deployed payment flow can initiate a sandbox payment and record an unverified callback, but the deployed verification endpoint is a 503 placeholder and no active Edge Function invokes settlement v2. Consequently, automated end-to-end payment verification and seller settlement are not complete yet. Do not describe payments as production-ready until a trusted verifier is implemented and sandbox positive/negative/replay tests pass.
+
+No Edge Function, payment, attempt, callback event, wallet, journal, provider setting, secret, or database permission was changed in this inspection. This was deployed-source static review only.
