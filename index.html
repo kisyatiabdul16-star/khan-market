@@ -325,6 +325,20 @@ footer {
   border-top: 1px solid var(--border);
 }
 
+
+/* Public catalogue loading, empty and error states */
+.products-state {
+  grid-column: 1 / -1;
+  margin: 8px 0;
+  padding: 22px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--muted);
+  text-align: center;
+}
+.products-state button { margin-top: 10px; }
+
 /* MOBILE RESPONSIVE */
 
 @media (max-width: 600px) {
@@ -1290,75 +1304,94 @@ showCart();
   }
 
 async function loadProducts() {
-  const { data, error } = await supabaseClient
-    .from("products_with_store")
-    .select("*");
-
-  if (error) {
-    console.error("PRODUCT ERROR:", error);
-    alert("Imeshindikana kupakia bidhaa: " + error.message);
-    return;
+  const productsContainer = document.getElementById("products");
+  if (productsContainer) {
+    productsContainer.innerHTML = '<p class="products-state" role="status">Loading available products…</p>';
   }
 
-  const loadedProducts = data || [];
-  const productIds = loadedProducts.map(p => p.id);
+  try {
+    const { data, error } = await supabaseClient
+      .from("products_with_store")
+      .select("*");
 
-  // Public availability is a minimal server-derived state. Never use the
-  // legacy products.stock field for marketplace decisions.
-  let availabilityByProduct = new Map();
-  // Keep each RPC request within the server-enforced 100-ID bound.
-  for (let offset = 0; offset < productIds.length; offset += 100) {
-    const productIdBatch = productIds.slice(offset, offset + 100);
-    const { data: availabilityRows, error: availabilityError } =
-      await supabaseClient.rpc("get_public_product_availability", {
-        p_product_ids: productIdBatch
+    if (error) throw error;
+
+    const loadedProducts = Array.isArray(data) ? data : [];
+    const productIds = loadedProducts
+      .map(product => Number(product.id))
+      .filter(id => Number.isSafeInteger(id) && id > 0);
+
+    // Stock status always comes from the authoritative inventory RPC.
+    // If it fails, products remain visible but purchasing stays disabled.
+    const availabilityByProduct = new Map();
+
+    for (let offset = 0; offset < productIds.length; offset += 100) {
+      const productIdBatch = productIds.slice(offset, offset + 100);
+      const { data: availabilityRows, error: availabilityError } =
+        await supabaseClient.rpc("get_public_product_availability", {
+          p_product_ids: productIdBatch
+        });
+
+      if (availabilityError) {
+        console.error("PUBLIC INVENTORY AVAILABILITY ERROR:", availabilityError);
+        continue;
+      }
+
+      (availabilityRows || []).forEach(row => {
+        availabilityByProduct.set(String(row.product_id), row.availability);
       });
-
-    if (availabilityError) {
-      console.error("PUBLIC INVENTORY AVAILABILITY ERROR:", availabilityError);
-      continue; // Fail closed: missing entries remain "unknown".
     }
 
-    (availabilityRows || []).forEach(row => {
-      availabilityByProduct.set(String(row.product_id), row.availability);
+    let images = [];
+    if (productIds.length > 0) {
+      const { data: imageData, error: imageError } = await supabaseClient
+        .from("product_images")
+        .select("product_id, image_url")
+        .in("product_id", productIds);
+
+      if (imageError) {
+        console.warn("PRODUCT IMAGE READ ERROR:", imageError);
+      } else {
+        images = Array.isArray(imageData) ? imageData : [];
+      }
+    }
+
+    products = loadedProducts.map(product => ({
+      id: Number(product.id),
+      sw: product.product_name || "Bidhaa",
+      en: product.product_name || "Product",
+      price: Number(product.price || 0),
+      discount: Number(product.discount_percentage || 0),
+      emoji: "🛍️",
+      storeName: product.store_name || "Duka halijatajwa",
+      storeId: product.store_id,
+      location: product.location || "Eneo halijatajwa",
+      availability: availabilityByProduct.get(String(product.id)) || "unknown",
+      currency: String(product.currency || "TZS").toUpperCase(),
+      category: String(product.category || "other").toLowerCase(),
+      images: images
+        .filter(image => Number(image.product_id) === Number(product.id))
+        .map(image => image.image_url)
+    }));
+
+    showProducts();
+    console.info("KHAN MARKET PUBLIC CATALOG:", {
+      productsLoaded: products.length,
+      availableProducts: products.filter(product => product.availability === "available").length
     });
-  }
-
-  let images = [];
-
-  if (productIds.length > 0) {
-    const { data: imageData, error: imageError } = await supabaseClient
-      .from("product_images")
-      .select("product_id, image_url")
-      .in("product_id", productIds);
-
-    if (imageError) {
-      console.error("IMAGE READ ERROR:", imageError);
-      alert("Picha hazijasomeka: " + imageError.message);
-    } else {
-      images = imageData || [];
+  } catch (error) {
+    console.error("KHAN MARKET PRODUCT CATALOG ERROR:", error);
+    if (productsContainer) {
+      const message = currentLanguage === "sw"
+        ? "Bidhaa hazikuweza kupakiwa. Tafadhali jaribu tena."
+        : "Products could not be loaded. Please try again.";
+      productsContainer.innerHTML =
+        '<div class="products-state" role="alert"><p>' + message +
+        '</p><button type="button" onclick="loadProducts()">' +
+        (currentLanguage === "sw" ? "Jaribu tena" : "Retry") +
+        '</button></div>';
     }
   }
-
-  products = loadedProducts.map(p => ({
-    id: p.id,
-    sw: p.product_name || "Bidhaa",
-    en: p.product_name || "Product",
-    price: Number(p.price || 0),
-    discount: Number(p.discount_percentage || 0),
-    emoji: "🛍️",
-    storeName: p.store_name || "Duka halijatajwa",
-    storeId: p.store_id,
-    location: p.location || "Eneo halijatajwa",
-    availability: availabilityByProduct.get(String(p.id)) || "unknown",
-    currency: String(p.currency || "TZS").toUpperCase(),
-    category: p.category || "other",
-    images: images
-      .filter(img => Number(img.product_id) === Number(p.id))
-      .map(img => img.image_url)
-  }));
-
-  showProducts();
 }
 
 // ==========================================
@@ -7479,7 +7512,16 @@ const found = products.filter(p => {
   return matchesSearch && matchesCategory;
 });
 
-  document.getElementById("products").innerHTML = found.map(p => `
+  const productsContainer = document.getElementById("products");
+  if (!found.length) {
+    productsContainer.innerHTML = products.length
+      ? '<p class="products-state">' + (currentLanguage === "sw" ? "Hakuna bidhaa zinazolingana na utafutaji au kundi ulilochagua." : "No products match your search or selected category.") + '</p>'
+      : '<p class="products-state">' + (currentLanguage === "sw" ? "Bado hakuna bidhaa zilizochapishwa sokoni." : "There are no published products yet.") + '</p>';
+    showCart();
+    return;
+  }
+
+  productsContainer.innerHTML = found.map(p => `
     <div class="card">
       <div class="product-gallery">
         ${
