@@ -954,7 +954,7 @@ if (togglePassword && passwordInput) {
   togglePassword.addEventListener("click", () => {
     const showing = passwordInput.type === "text";
     passwordInput.type = showing ? "password" : "text";
-    togglePassword.textContent = showing ? "Show" : "Hide";
+    togglePassword.textContent = showing ? t("passwordVisibilityShow") : t("passwordVisibilityHide");
   });
 }
   if (!emailInput || !passwordInput || !message ||
@@ -5354,6 +5354,9 @@ txAdjustmentDebit: "Marekebisho ya kupunguza",
     procurementPolicyHelp: "Washa kwa biashara zenye timu; zima kwa duka dogo linaloendeshwa na mtu mmoja.",
     procurementPolicySaved: "Sera ya idhini imehifadhiwa.",
     procurementPolicyError: "Imeshindikana kuhifadhi sera: ",
+  
+    passwordVisibilityShow: "Onyesha",
+    passwordVisibilityHide: "Ficha",
   },
   
   en: {
@@ -6048,6 +6051,9 @@ txAdjustmentDebit: "Debit adjustment",
     procurementPolicyHelp: "Enable this for teams; leave it off for a small business operated by one person.",
     procurementPolicySaved: "Approval policy saved.",
     procurementPolicyError: "Could not save approval policy: ",
+  
+    passwordVisibilityShow: "Show",
+    passwordVisibilityHide: "Hide",
   },
   
   fr: {
@@ -6741,6 +6747,9 @@ txAdjustmentDebit: "Ajustement débiteur",
     procurementPolicyHelp: "Activez cette option pour les équipes ; laissez-la désactivée pour une petite entreprise gérée par une seule personne.",
     procurementPolicySaved: "La règle d’approbation a été enregistrée.",
     procurementPolicyError: "Impossible d’enregistrer la règle : ",
+  
+    passwordVisibilityShow: "Afficher",
+    passwordVisibilityHide: "Masquer",
   },
 
   ar: {
@@ -7434,6 +7443,9 @@ txAdjustmentDebit: "تعديل مدين",
     procurementPolicyHelp: "فعّل هذا الخيار للفرق، واتركه مغلقاً للمتجر الصغير الذي يديره شخص واحد.",
     procurementPolicySaved: "تم حفظ سياسة الموافقة.",
     procurementPolicyError: "تعذر حفظ سياسة الموافقة: "
+  
+    passwordVisibilityShow: "إظهار",
+    passwordVisibilityHide: "إخفاء",
   }
 };
 
@@ -7656,6 +7668,15 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
   document.getElementById("note").textContent = t("note");
   document.getElementById("search").placeholder = t("search");
 
+  const passwordToggle = document.getElementById("toggle-seller-password");
+  if (passwordToggle) {
+    passwordToggle.textContent =
+      document.getElementById("seller-password")?.type === "text"
+        ? t("passwordVisibilityHide")
+        : t("passwordVisibilityShow");
+  }
+
+
   showProducts();
 
   // Refresh dynamic seller content after a language switch. The first
@@ -7679,6 +7700,24 @@ document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
   if (typeof loadSellerPosPanel === "function" &&
       !document.getElementById("seller-pos-panel")?.hidden) {
     loadSellerPosPanel();
+  }
+  if (!document.getElementById("seller-info")?.hidden) {
+    const refreshPanel = (id, callback) => {
+      const panel = document.getElementById(id);
+      if (panel && !panel.hidden && typeof callback === "function") callback();
+    };
+    refreshPanel("seller-products", renderSellerInventory);
+    refreshPanel("seller-archived-products-card", loadSellerArchivedProducts);
+    refreshPanel("seller-orders", loadSellerOrders);
+    refreshPanel("seller-warehouse-transfers", loadSellerTransfers);
+    refreshPanel("seller-fulfillment-panel", loadSellerFulfillmentQueue);
+    refreshPanel("seller-notifications-center", loadSellerNotifications);
+    refreshPanel("seller-location-management", renderSellerLocationFulfillment);
+    refreshPanel("seller-sales-dashboard", loadSellerSalesDashboard);
+    refreshPanel("seller-team-management", loadSellerTeam);
+    refreshPanel("seller-invitations", loadSellerInvitations);
+    refreshPanel("seller-settings", loadSellerSettings);
+    refreshPanel("seller-support", loadSellerSupportCenter);
   }
   if (typeof window.khanLocalizeCommissionAdmin === "function") {
     window.khanLocalizeCommissionAdmin();
