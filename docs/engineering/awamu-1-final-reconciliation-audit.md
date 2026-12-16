@@ -629,3 +629,8 @@ The first separate dashboard surfaces have been committed to `main`:
 Both standalone HTML files were fetched back from GitHub `main` after commit and statically checked for document structure, sign-in/sign-out handlers, and absence of `#seller-info` nesting. This is a source-level verification only. Browser execution, real authenticated customer/admin account checks, responsive visual QA, and end-to-end role-isolation tests are still pending. GitHub Pages deployment status for these commits has not been verified.
 
 No database schema, RLS policy, table grant, payment record, order, account, or provider setting was changed for this first UI implementation. Existing admin commission write behavior remains in the legacy Seller Dashboard panel; this new standalone Admin page intentionally provides a safe read-only overview until its administrative write workflows are migrated and separately tested.
+
+
+### Customer order item rendering correction (2026-12-16)
+
+The customer dashboard order-item label renderer now prioritizes the normalized order snapshot field `product_name_snapshot`, then falls back to legacy JSON keys `product_name` and `name`; quantity is displayed when present. This aligns the UI with the inspected `public.order_items.product_name_snapshot` schema while preserving compatibility with legacy JSON payloads. Source-level change committed; browser rendering remains unverified.
