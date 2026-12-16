@@ -28,6 +28,7 @@ function applyDashboardLanguage(lang){
  document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>{el.placeholder=dt(el.getAttribute("data-i18n-placeholder"));});
  document.querySelectorAll("[data-i18n-aria-label]").forEach(el=>{el.setAttribute("aria-label",dt(el.getAttribute("data-i18n-aria-label")));});
  const picker=document.getElementById("language-select");if(picker)picker.value=lang;
+ if(typeof renderAdminOrderRows==="function") renderAdminOrderRows();
  document.title=dt("adminTitle");
 }
 document.addEventListener("DOMContentLoaded",()=>{
