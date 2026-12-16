@@ -49,3 +49,19 @@ These scenarios were not executed as part of this read-only audit. Do not infer 
 - Do not delete or rewrite append-only movements.
 - Do not create synthetic “repair” movements for the historical loss backfill.
 - Any future reconciliation repair must be based on a separately reviewed discrepancy, an approved idempotent operation, and a matching audit trail.
+
+
+## Order lifecycle RPC and permission review (2026-12-16)
+
+A read-only review of the deployed function definitions and execute grants was completed after the reconciliation:
+
+- `seller_reserve_order_inventory(bigint, uuid)`: executable by `authenticated`, not by `anon`; SECURITY DEFINER with an empty search path. It requires a signed-in actor and the store's `orders.manage` permission, locks the order and balance rows, uses a store/request idempotency record, reserves only available fulfillment stock, writes reservation movements plus allocation events, and changes a pending order to accepted only after all order lines are fully reserved.
+- `seller_complete_order_with_inventory_fulfillment(bigint, uuid)`: executable by `authenticated`, not by `anon`; SECURITY DEFINER with an empty search path. It requires `orders.manage`, an accepted order, active reservations, and every outstanding allocation's fulfillment task to be `ready_for_dispatch` with its packed quantity equal to the outstanding reserved quantity. It then deducts on-hand and reserved quantities together, writes fulfillment movements/events, and completes the order under a request idempotency key.
+- `seller_update_fulfillment_task(uuid, text, uuid, bigint)`: executable by `authenticated`, not by `anon`; SECURITY DEFINER with an empty search path. It requires `orders.fulfillment_process` and enforces the task sequence: pending → picking → picked → packing → packed → ready_for_dispatch. Picked quantity must equal outstanding reserved quantity; ready-for-dispatch requires the full outstanding quantity to be packed.
+- `create_market_orders_with_inventory(text, text, text, jsonb, uuid)` is the checkout path that creates the order and reserves stock atomically. It requires `auth.uid()`; the legacy `create_market_orders` helper is not a direct authenticated checkout route.
+
+These are code/permission reviews, not execution tests. No authenticated session was available inside the SQL execution context (`auth.uid()` is null for direct SQL as postgres), so no attempt was made to impersonate a user, bypass RLS/permission checks, or mutate a test order. Live authenticated acceptance tests remain outstanding. The next test run must use a real signed-in seller session with `orders.manage` and `orders.fulfillment_process` permissions, plus a controlled test order and explicitly reserved test stock. It must cover reservation replay, insufficient-stock rollback, each fulfillment-task transition, fulfillment replay, and concurrent allocation against limited stock.
+
+## Current decision
+
+The inventory and transfer portion of Awamu ya 1 is reconciled. The deployed order lifecycle functions have passed a static definition and grant review, but the end-to-end order lifecycle is **not yet accepted** until the authenticated scenarios above pass. Existing test orders remain untouched.
