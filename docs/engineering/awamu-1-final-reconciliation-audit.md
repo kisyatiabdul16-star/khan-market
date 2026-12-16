@@ -505,3 +505,32 @@ Read-only inspection of the current `index.html` on `main` (486,991 bytes; 316 u
 5. Add browser acceptance for admin, customer, seller-owner, and permitted store-member roles, including negative cross-account/cross-store access tests.
 
 **Status:** Admin Dashboard and Customer Dashboard are not accepted as complete from the current frontend source. Currency-aware display exists in selected seller/checkout surfaces, but a complete global FX conversion experience is not established by this audit. These gaps remain within Awamu ya 1 scope; no dashboard or currency engine is marked complete solely from markup presence.
+
+
+## Admin and customer backend capability audit (2026-12-16)
+
+A read-only Supabase inspection was performed after the frontend dashboard inventory.
+
+### Admin capabilities found
+- The `public.admins` table maps an authenticated `user_id` to admin authorization. Its SELECT policy exposes only the signed-in user's own admin row.
+- Admin RPCs exist for commission config/history, payment provider configuration/methods, commission rate changes, provider/method activation, and withdrawal review.
+- The inspected admin read/write RPC definitions check `auth.uid()` against `public.admins`, use `SECURITY DEFINER`, and set an empty `search_path`.
+- Orders have an admin SELECT policy based on membership in `public.admins`; withdrawal requests have a similar admin SELECT policy.
+- These findings establish backend building blocks, not a complete Admin Dashboard. The current `index.html` still contains only the commission admin panel, not a global admin operations surface.
+- An Admin Dashboard still needs safe read models/RPCs for platform overview, seller/customer management, order and payment monitoring, audit visibility, and supported dispute/refund workflows. Do not add browser-side direct writes to privileged tables.
+
+### Customer capabilities and data model found
+- `profiles` contains `id`, `full_name`, `phone`, `avatar_url`, and timestamps, with self-only SELECT/INSERT/UPDATE policies.
+- `orders` contains `customer_id`, `store_id`, status, amount, currency, and delivery/contact snapshots. Customers have a self-only order SELECT policy.
+- `order_items` SELECT policy delegates visibility through the parent order; the parent order RLS remains the access boundary.
+- Customer RPCs exist for delivery options/quotes and accepted-order cancellation with inventory release. The inspected delivery-options RPC checks `auth.uid()` and requires the order's `customer_id` to match the caller.
+- `seller_notifications` is currently user-scoped by `user_id`, but its name and existing UI are seller-oriented; it is not evidence of a complete customer notification center.
+- No dedicated customer address-book table or customer dashboard root was found in the inspected public table inventory / current `index.html`. Order delivery address is a per-order snapshot, not a reusable address book.
+- No explicit refund/dispute workflow tables or customer-facing refund/dispute RPCs were found in the inspected public table inventory and routine name scan. This should remain marked unsupported/unverified rather than exposed as a working dashboard action.
+
+### Security and acceptance implications
+1. Keep admin routes hidden unless the authenticated user is confirmed through the admin authorization path; hiding UI is not authorization. Every privileged operation must continue to enforce admin membership server-side.
+2. Customer order history must rely on RLS/ownership and must never query or expose another customer's order IDs or contact details.
+3. A customer dashboard can be assembled from the existing profile, orders, order items, payments (after checking payment RLS/grants), and supported customer RPCs. Address-book, refunds, disputes, and customer notifications require explicit backend design before UI promises are made.
+4. Before acceptance, test with separate authenticated admin, customer A, customer B, seller owner, and store-member sessions. Verify customer A cannot read customer B's orders/payments and non-admins cannot call admin RPCs. Do not simulate identities with SQL/service_role.
+5. This inspection was read-only. No schema, policies, functions, user records, payment settings, or deployed functions were changed.
