@@ -143,3 +143,18 @@ Supabase advisor snapshot after the DDL change:
 - No broad privilege revokes, RLS policy changes, or Auth configuration changes were made.
 
 Recommended follow-up outside this migration: enable leaked-password protection in Supabase Auth settings; perform a targeted review of SECURITY DEFINER functions by authorization predicate; and evaluate RLS policy consolidation with role-by-role regression tests. These are separate security work items and are not counted as Awamu 1 lifecycle acceptance tests.
+
+
+## Targeted SECURITY DEFINER authorization review (2026-12-16)
+
+This was a read-only static review of exposed public-schema SECURITY DEFINER functions callable by authenticated users, following the Supabase advisor warning. The advisor category is not itself proof of an exploitable vulnerability.
+
+Findings:
+
+- The checkout RPC remains authenticated-only (`anon` cannot execute; `authenticated` can), uses an empty search_path, and has explicit authentication, publication, store-open, stock, row-locking and idempotency guards.
+- The admin-prefixed SECURITY DEFINER functions inspected explicitly check `auth.uid()` against `public.admins.user_id` before exposing admin data or performing admin mutations. No admin-prefixed function was found in this pass without an obvious admin-table/role check.
+- `public.accept_store_invitation(uuid)` requires a signed-in actor and updates only a `store_members` row matching both the supplied store ID and the actor's own user ID, with status `invited`. It cannot activate another user's membership by changing the supplied store ID. A repeat call finds no pending invitation and fails rather than silently changing another row.
+- `public.get_public_product_availability(bigint[])` is intentionally executable by anon and authenticated roles. It is STABLE, has an empty search_path, rejects more than 100 IDs and null IDs, and returns only availability labels for published, non-archived products at active fulfillment-enabled locations. It does not expose exact stock quantities, customer information, or internal ledger records.
+- A heuristic scan found no other authenticated-callable SECURITY DEFINER function lacking an obvious `auth.uid()`, store permission, admin, or ownership check, except the intentionally public availability function. This is a screening result, not a formal proof: authorization can be enforced through helper functions and joins, and the remaining functions still require targeted review of their complete control flow and table access.
+
+No grants, RLS policies, function definitions, or business rows were changed during this review. No authenticated E2E authorization tests were performed. The remaining review should prioritize money movement, withdrawal approval, payment settlement, customer order access, store membership, and inventory mutation functions, with positive and negative tests using real signed-in customer/seller/admin sessions.
