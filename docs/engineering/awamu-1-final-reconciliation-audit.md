@@ -407,3 +407,16 @@ A fresh read-only review of the deployed supplier receipt RPC family, table cons
 - Rejected quantities are tracked separately from accepted good/damaged quantities. The PO's received-completion calculation counts accepted good + damaged units, not rejected units; this permits rejected stock to be replaced by a later receipt rather than falsely closing the PO.
 
 No function, table, index, constraint, grant, policy, receipt, purchase order, supplier, balance, or movement was changed during this follow-up. This remains static code/schema review, not authenticated runtime testing. Production procurement tables still have no safe fixture, so the draft/post/replay/cancel and concurrent post/cancel regression cases remain outstanding.
+
+
+## Payment settlement and payout privileged-RPC follow-up — 2026-12-16
+
+Read-only review of the live payment and payout privileged functions found:
+
+- `settle_verified_payment_v2` is SECURITY DEFINER, uses an empty search_path, and is executable by `service_role` only (not anon or authenticated). It explicitly checks the active database role, locks the payment and matching attempt, checks provider/deployment environment consistency, validates the payment/order/store/currency/amount relationship, locks the checkout delivery quote, validates delivery split arithmetic, snapshots commission configuration, and posts seller/commission/delivery partner journal and wallet/partner-ledger entries atomically.
+- Its already-succeeded replay path checks the existing verification source and provider transaction ID, commission snapshot, posted journal balance and account allocations, seller sale-credit/commission-debit totals, delivery settlement snapshot, partner payable ledger, and payment-attempt state before returning an idempotent success.
+- `record_verified_withdrawal_payout` is also SECURITY DEFINER with an empty search_path and executable by `service_role` only. It validates the supplied admin identity against `public.admins`, locks the withdrawal request, permits payout only from approved state, prevents provider-reference reuse, posts the balanced journal, writes the wallet debit, and marks the request paid. Same-reference retries are accepted only when the journal and wallet debit already exist.
+- `route_payment_provider` is SECURITY DEFINER with an empty search_path and service_role-only EXECUTE; it returns only enabled provider routes matching country, currency, direction, environment, and method.
+- Legacy `settle_verified_payment(uuid,text)` remains executable by `service_role` only. Its body is an older, narrower settlement implementation (fixed 5% product commission and no current delivery settlement snapshot flow). The database permissions prevent browser roles from invoking it, but the live backend caller inventory was not available in this SQL review. Before retiring or revoking it, confirm no deployed backend still calls it; new integrations must use `settle_verified_payment_v2`.
+
+This was static function and privilege review only. No payment, attempt, withdrawal, wallet, journal, provider configuration, grant, or function was changed. No authenticated or provider-backed payment runtime test was performed. Production verification must continue to use a controlled provider sandbox and service-side credentials; never simulate provider verification from a browser client.
