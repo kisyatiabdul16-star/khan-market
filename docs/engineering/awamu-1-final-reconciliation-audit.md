@@ -544,3 +544,32 @@ A focused RLS/grant inspection found:
 - Before exposing payment history, add a narrowly scoped customer read RPC or equivalent safe view that returns only the caller's own payment summary, validates `auth.uid()`, avoids exposing provider metadata/secrets/internal diagnostics, and is tested against cross-customer access. Keep provider attempts and raw callback metadata private.
 - Do not grant broad SELECT on payments/payment_attempts merely to make the UI work.
 - RLS is enabled on profiles, orders, order_items, admins, notifications, withdrawals and financial audit logs as well. The current grants/policies for the inspected customer-facing tables remain scoped by RLS, but authenticated role tests are still required.
+
+
+## Four-language localization integrity audit (2026-12-16)
+
+The main `index.html` was inspected directly after the latest localization fix.
+
+### Current language contract
+- Supported languages are `sw` (Kiswahili), `en` (English), `fr` (French), and `ar` (Arabic). This four-language set is retained; do not replace it with a two-language selector.
+- The translation dictionaries contain the same 681 unique keys across all four languages.
+- The dictionaries contain duplicate object keys: `orderPending`, `orderAccepted`, `orderCompleted`, `orderRejected`, `sellerNotificationsTitle`, and `unnamedProduct` occur more than once in each locale. Kiswahili also contains a duplicate `walletNotConnected`. JavaScript keeps the last value for duplicate keys; these should be reviewed and consolidated deliberately, not mass-rewritten without inspecting each context.
+- The language setter updates `document.documentElement.lang`, sets RTL for Arabic, updates `data-i18n`, `data-i18n-placeholder`, `data-i18n-alt`, and `data-i18n-aria-label`, and refreshes several dynamic seller panels.
+- The preference currently persists in browser `localStorage` under `khan-language`; it is not yet synced across devices through the Supabase profile. The `profiles` table currently has no `preferred_language`, `language`, or `locale` column. Do not add profile schema or an account-sync RPC until a migration is designed and approved.
+- `index.html` now validates the saved browser value against `sw/en/fr/ar` and safely falls back to `sw` for missing or invalid values. This avoids a corrupted/stale localStorage value leaving the UI in an unsupported language state.
+- Latest frontend commit: `13f00d637917a0c8e93f5c6ea7f47b8e5d9477d6`.
+
+### Localization acceptance tests still required
+1. Switch through all four languages and reload; confirm the selected language persists in the same browser.
+2. Confirm Arabic sets page direction to RTL and other languages restore LTR.
+3. Test every dashboard/panel after switching language, including dynamically rendered seller inventory, warehouse, procurement, POS, delivery, wallet, analytics, and admin components.
+4. Check placeholders, alt text, aria labels, validation errors, modal text, notifications, empty states, and asynchronous loading/errors.
+5. Compare rendered text, not only dictionary key counts; fallback-to-Swahili can hide untranslated labels.
+6. Consolidate duplicate keys after reviewing their distinct contexts.
+7. Cross-device/account language sync is a separate future change requiring a profile preference migration and authenticated read/write path; localStorage is currently device/browser scoped.
+
+### Supabase security advisor snapshot (2026-12-16)
+- Advisor reported 51 RLS-enabled tables without policies, including private-schema operational tables and selected public tables; many have no direct anon/authenticated grants. Treat these as review signals, not proof of exposure. Continue checking effective grants and intended service/RPC-only access before changing any policy.
+- Advisor reported one anon-executable SECURITY DEFINER RPC, `get_public_product_availability(bigint[])`, which is intentionally public for storefront availability and has bounded/published-only output based on prior function review.
+- Advisor reported 77 authenticated-executable SECURITY DEFINER functions. This is not automatically a vulnerability; each function must enforce its own authorization and argument/object ownership checks. Continue targeted review rather than blanket revokes.
+- Auth leaked-password protection remains disabled and requires an account-level Supabase Auth setting change; it was not changed in this work.
