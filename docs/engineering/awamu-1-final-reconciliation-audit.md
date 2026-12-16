@@ -324,3 +324,28 @@ Targeted static review of the team-management path found:
 - The current role map gives `inventory_manager` broad operational permissions, including orders management, procurement approval, transfers, inventory adjustments, delivery management, sales completion, and cash-session operations. `warehouse_staff` has fulfillment/receiving/transfer/delivery duties; `cashier` has sales and cash-session duties; `auditor` has view-oriented audit/reporting permissions. This map is recorded for product-owner review, not declared incorrect: least-privilege expectations should be confirmed against actual store workflows before changing role assignments.
 
 No membership, role, permission catalog, permission mapping, grants, policies, or user data were changed. No authenticated runtime test was performed. Remaining tests should cover owner/non-owner invitation and role updates, invited-user self-acceptance, cross-user acceptance rejection, suspended-member denial, and per-role allow/deny cases for sensitive operations.
+
+## Procurement and supplier goods-receipt security review (2026-12-16)
+
+### Reviewed controls that passed static inspection
+
+- The 17 authenticated-callable procurement/supplier SECURITY DEFINER RPCs are not executable by anon and use an empty search_path.
+- Supplier creation, purchase-order creation, item addition, submission, approval, listing and detail retrieval are scoped through store permissions. Supplier and purchase-order creation/item-addition use advisory transaction locks and request-key payload comparison for idempotent retries.
+- Purchase-order item insertion locks the draft order, requires `procurement.manage`, verifies the product belongs to the same store and is not archived, and prevents duplicate product lines.
+- Approval requires `procurement.approve`, only accepts submitted orders, and supports a configurable separate-approver rule that rejects self-approval when enabled.
+- Receipt creation requires `goods_receipt.receive`, only accepts approved/partially received purchase orders, validates JSON item shape and integer quantities, requires received = good + damaged + rejected, requires reasons for damage/rejection, rejects duplicate PO lines, locks the PO and lines, checks remaining ordered quantities, and requires an active destination location.
+- Receipt posting requires the distinct `goods_receipt.post` permission. It locks the purchase order before the receipt and inventory balances, writes receipt movements for accepted good + damaged quantities, separately blocks damaged stock, updates received quantities and purchase-order status, and uses a posting request key for replay protection.
+- Private procurement and supplier tables have RLS enabled and no direct anon/authenticated table grants for SELECT/INSERT/UPDATE/DELETE. Access is through the permission-checked RPC layer.
+- The receipt status constraint permits only `draft`, `posted`, and `cancelled`; cancellation RPC permits cancellation only while draft and records actor, time, request ID and reason.
+
+### Finding: cancelled supplier receipts are not rejected by the posting RPC
+
+Severity: **High — stock integrity / workflow bypass**
+
+The live definition of `seller_post_supplier_goods_receipt(uuid,uuid)` handles `v_status = 'posted'` for idempotent replay and rejects a previously posted receipt with a different request key. However, after that branch it does not require `v_status = 'draft'`. It proceeds to the purchase-order readiness check and receipt-item inventory posting for any other status, including `cancelled`.
+
+The cancellation RPC leaves the receipt in `cancelled` and the purchase order remains in its approved/partially received state. Therefore a caller with `goods_receipt.post` can potentially post a cancelled draft receipt, add its accepted quantities to inventory, create inventory movements, and update the PO receipt totals. This is a reachable state transition according to the reviewed function definitions; it has not been exercised with a runtime test.
+
+Required remediation before production use: add an explicit guard after the posted/idempotent replay branch and before any inventory side effects, e.g. reject unless `v_status = 'draft'` with a stable error such as `SUPPLIER_GOODS_RECEIPT_NOT_DRAFT`. Preserve the existing posted replay behavior and lock order. Then test draft post, same-key replay, different-key replay rejection, cancelled receipt rejection with zero stock/ledger changes, and concurrent post/cancel serialization.
+
+No database function, migration, receipt, purchase order, stock balance, inventory movement, grant, policy, or supplier data was changed during this review. The finding is documented and remains unresolved pending a controlled remediation.
