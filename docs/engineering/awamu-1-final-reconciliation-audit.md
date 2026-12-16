@@ -245,3 +245,17 @@ A read-only scan identified unpublished products with positive available invento
 - The published `Abaya` listing remains excluded from test consideration.
 
 No product, location, stock balance, order, or movement was changed. A valid end-to-end fixture still requires explicit confirmation of the store/product and a real customer and seller login session. Do not enable fulfillment on a location, publish a test product, or consume stock merely to make the test possible without the owner's approval.
+
+## Live Supabase advisor and lifecycle RPC grant check (2026-12-16)
+
+A live Supabase advisor snapshot was reviewed after the static lifecycle audit. The advisor reports:
+- 51 RLS-enabled tables without policies. This includes private-schema operational tables and selected public tables; the warning is not by itself proof of exposure because grants and schema exposure must also be considered. These findings need a separate table-by-table exposure review before any policy changes.
+- 1 anonymous-executable SECURITY DEFINER function: `public.get_public_product_availability(bigint[])`. This is the intentionally public availability lookup used by the storefront; it has an empty search_path. Its public result scope remains limited by the published/non-archived product filter.
+- 77 authenticated-executable SECURITY DEFINER functions. This advisor category is a review signal, not automatically a vulnerability: each function must enforce its own authorization, and the previously reviewed order lifecycle RPCs have explicit actor/ownership/permission checks.
+
+A direct live privilege/config query for the seven Awamu 1 lifecycle/availability RPCs confirmed:
+- `create_market_orders_with_inventory`, `customer_cancel_accepted_order_with_inventory_release`, `seller_complete_order_with_inventory_fulfillment`, `seller_reject_order_with_stock_release`, `seller_reserve_order_inventory`, and `seller_update_fulfillment_task`: authenticated can execute; anon cannot.
+- `get_public_product_availability`: anon and authenticated can execute, as intended for public storefront availability.
+- All seven are SECURITY DEFINER and have `search_path=""`.
+
+No grants, functions, policies, schema, or data were changed during this check. Advisor findings are not marked as resolved. Follow-up: inspect all 51 no-policy tables for schema exposure and role grants, and continue targeted review of the remaining authenticated SECURITY DEFINER functions. Do not broadly revoke EXECUTE or add blanket RLS policies based only on advisor counts.
