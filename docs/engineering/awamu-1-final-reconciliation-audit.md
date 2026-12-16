@@ -158,3 +158,17 @@ Findings:
 - A heuristic scan found no other authenticated-callable SECURITY DEFINER function lacking an obvious `auth.uid()`, store permission, admin, or ownership check, except the intentionally public availability function. This is a screening result, not a formal proof: authorization can be enforced through helper functions and joins, and the remaining functions still require targeted review of their complete control flow and table access.
 
 No grants, RLS policies, function definitions, or business rows were changed during this review. No authenticated E2E authorization tests were performed. The remaining review should prioritize money movement, withdrawal approval, payment settlement, customer order access, store membership, and inventory mutation functions, with positive and negative tests using real signed-in customer/seller/admin sessions.
+
+
+## Money movement SECURITY DEFINER review (2026-12-16)
+
+Read-only review of payout, withdrawal and payment-settlement entrypoints:
+
+- `request_seller_withdrawal(uuid,numeric,text,text,text,uuid)` is executable by authenticated users but not anon. It requires `auth.uid()`, locks the requested store, verifies `stores.owner_id = auth.uid()`, validates the idempotency key/payload, calculates available balance from the wallet ledger and reserves pending/approved withdrawal amounts before inserting a pending request.
+- `admin_review_withdrawal(uuid,text,text)` is authenticated-callable but checks the caller against `public.admins`, locks the request and only allows a pending request to be approved or rejected.
+- `record_verified_withdrawal_payout(uuid,text,text,uuid)` is not executable by anon or authenticated roles; it is service_role-only. It checks the supplied paid-by UUID against `public.admins`, requires an approved request, locks the request, checks provider-reference reuse, posts the journal, writes one wallet withdrawal debit, and updates payout audit fields. Because the actor UUID is an argument and this is a service-role-only entrypoint, any invoking backend must derive/validate that UUID from trusted server-side authorization, never accept it from an untrusted client.
+- `settle_verified_payment_v2(uuid,uuid,text,jsonb)` is service_role-only and also explicitly checks `auth.role()='service_role'`. It locks payment, attempt and order; verifies payment-attempt linkage, provider deployment/environment consistency, amount/currency and delivery quote split; snapshots commission; checks idempotent replay against wallet, journal and delivery partner ledger records; then marks payment and attempt succeeded only within this server-side settlement path.
+- Legacy `settle_verified_payment(uuid,text)` is service_role-only by database grants, but its body does not independently assert the JWT role and uses the older, narrower provider-reference check. Do not expose it to clients or use it for new provider flows. Confirm no backend caller remains before considering a separate retirement migration; it was not changed in this review.
+- `post_journal_entry(uuid)` is service_role-only and posts only draft journal entries under a row lock.
+
+No payment, wallet, withdrawal, journal, privilege or function data was changed. These were static definition and execute-grant checks only; no live payout or payment settlement test was run. The AzamPay provider remains disabled pending verified callback/provider status integration and sandbox QA.
