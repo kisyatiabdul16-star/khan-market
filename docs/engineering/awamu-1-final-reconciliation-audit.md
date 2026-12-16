@@ -634,3 +634,10 @@ No database schema, RLS policy, table grant, payment record, order, account, or 
 ### Customer order item rendering correction (2026-12-16)
 
 The customer dashboard order-item label renderer now prioritizes the normalized order snapshot field `product_name_snapshot`, then falls back to legacy JSON keys `product_name` and `name`; quantity is displayed when present. This aligns the UI with the inspected `public.order_items.product_name_snapshot` schema while preserving compatibility with legacy JSON payloads. Source-level change committed; browser rendering remains unverified.
+
+
+### Dashboard RLS and count accuracy follow-up (2026-12-16)
+
+- Confirmed `public.profiles` has RLS enabled and currently has no policies. The customer dashboard therefore no longer attempts a direct profile SELECT; it shows the authenticated email and, where present, the auth user's display-name metadata. Additional profile fields are explicitly deferred until a self-only policy or safe RPC is designed and approved. No RLS policy or grant was changed.
+- Corrected the admin pending-order metric: it now uses a separate exact head/count query filtered by `status = 'pending'`, rather than counting pending rows only among the 30 recent orders shown in the list.
+- These are source-level corrections committed to GitHub main. Live browser/session testing and Pages deployment verification remain outstanding.
