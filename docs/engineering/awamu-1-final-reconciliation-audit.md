@@ -268,3 +268,18 @@ The 51 advisor findings were checked against effective table privileges, includi
 - `anon` has no USAGE on schema `private`; `authenticated` has USAGE on `private` but still has no table privileges on these 29 tables. Both roles have USAGE on `public`, but neither has table privileges on the 22 public tables listed above.
 
 This materially reduces the exposure concern for these 51 specific tables: the advisor warning is consistent with intentionally closed tables, not direct table access by anon/authenticated. The check does not establish whether every SECURITY DEFINER function that accesses them is correctly authorized; those functions still require targeted review. No schema, grant, policy, function, or row was changed.
+
+## Candidate fixture access and activation prerequisites (2026-12-16)
+
+A read-only recheck of product 24 (`TEST OPENING STOCK`) confirmed:
+- Product currency TZS; unpublished; not archived.
+- Its only balance is at `Main Location`, which is active but has `fulfillment_enabled=false`.
+- Balance is 7 on-hand, 0 reserved, 0 blocked, 7 available.
+- The product is therefore not currently eligible for public checkout, and its location is not eligible for fulfillment.
+
+Relevant access policies:
+- `inventory_locations` and `inventory_balances` SELECT are limited to authenticated users with `inventory.view`.
+- Product public SELECT is governed by `private.can_view_product(store_id, archived_at, is_published)`.
+- Product INSERT/UPDATE/DELETE policies shown in the current schema are owner-scoped through `stores.owner_id = auth.uid()`; no policy change was made.
+
+To turn product 24 into a usable lifecycle test fixture would require at least two deliberate configuration changes: publish the product and enable fulfillment on Main Location (plus confirming seller/customer test sessions). The user has not yet explicitly approved these mutations. No changes were made to product visibility, location flags, stock, orders, or permissions. Continue read-only review until explicit approval is received.
