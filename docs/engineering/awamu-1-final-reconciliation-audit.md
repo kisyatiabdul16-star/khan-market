@@ -106,3 +106,20 @@ A read-only inventory of the current product/location data was performed to iden
 Before running checkout → reservation → fulfillment → release tests, use two real signed-in test identities (customer and seller) through the application or a secure test client, and explicitly designate an unpublished internal product/location as a disposable fixture. Record the fixture's opening balance and restore it only through the supported inventory RPCs. Never use the published Abaya listing or a real merchant's stock for test execution.
 
 The remaining acceptance suite is still: authenticated checkout reservation and idempotent retry; seller rejection release and customer cancellation release; fulfillment task progression and completion deduction; insufficient-stock rollback; concurrent checkout against constrained stock; and final proof of zero orphaned reservations/negative availability. These tests are **not passed** by this readiness review.
+
+
+## Checkout publication eligibility hardening (2026-12-16)
+
+A static comparison of the public availability function and authenticated checkout path identified an eligibility mismatch: `get_public_product_availability(bigint[])` only returns availability for products with `archived_at IS NULL` and `is_published IS TRUE`, while `create_market_orders_with_inventory(text,text,text,jsonb,uuid)` previously checked only that the product was not archived. This could allow a caller with a valid authenticated session to submit an unpublished product ID directly to checkout, despite the product being excluded from the public catalogue.
+
+Remediation applied to the live Supabase project:
+
+- The checkout function now loads `products.is_published` under the existing product-row lock.
+- It rejects the product using the existing `PRODUCT_NOT_AVAILABLE` error when the product is archived **or** `is_published` is not true.
+- Existing checkout validation, idempotency, store locking, inventory locking, reservation movements, allocations and transaction boundaries were preserved by patching the existing function definition rather than replacing its workflow.
+- Post-migration read-only verification confirmed the publication guard is installed and the flag is loaded into the guard.
+- The post-change database counts remained 24 orders, 0 inventory allocations and 0 inventory operations; no test orders or stock rows were created or changed.
+
+The migration is committed to `main` at `supabase/migrations/20261216190000_enforce_published_products_at_checkout.sql` (commit `1f9a0fc1b9b2ac8c6bc85e36b051a56a56018b0d`). The migration file was fetched back from `main` and verified. No GitHub Actions workflow run was returned for this commit.
+
+This is a verified code-path hardening change, **not** a substitute for authenticated runtime tests. The negative test (attempt checkout of an unpublished product) and positive test (checkout of a published product with available stock) still need to be run through a real authenticated customer session.
