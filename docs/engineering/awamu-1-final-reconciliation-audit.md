@@ -172,3 +172,19 @@ Read-only review of payout, withdrawal and payment-settlement entrypoints:
 - `post_journal_entry(uuid)` is service_role-only and posts only draft journal entries under a row lock.
 
 No payment, wallet, withdrawal, journal, privilege or function data was changed. These were static definition and execute-grant checks only; no live payout or payment settlement test was run. The AzamPay provider remains disabled pending verified callback/provider status integration and sandbox QA.
+
+
+## Order access, reservation and fulfillment control review (2026-12-16)
+
+Read-only static review of order-related SECURITY DEFINER functions and RLS policies:
+
+- Order table RLS is enabled. Authenticated SELECT paths are separate permissive policies for the caller's own customer orders, admins, and store members with `orders.view`. UPDATE is restricted by `orders.manage` in both USING and WITH CHECK.
+- `order_items` and `order_item_inventory_allocations` have SELECT policies that require a parent order row visible through the `orders` table. Because the subquery is subject to the caller's orders RLS, this ties line/allocation visibility to one of the permitted parent-order access paths. Fulfillment task and task-event tables have RLS enabled and no direct policies in this review; authenticated direct table access therefore remains closed, while controlled SECURITY DEFINER RPCs are the intended workflow.
+- `seller_reserve_order_inventory(bigint,uuid)` requires authentication and `orders.manage`, serializes per order and request key, locks balances, prevents double reservation when checkout already allocated the complete order, verifies line quantities are fully covered, and accepts the order only after full reservation.
+- `seller_reject_order_with_stock_release(bigint)` requires `orders.manage`, only rejects pending orders, blocks while payment/payment-attempt states require resolution, and uses the private release helper. A prior rejection release event returns a replay result rather than releasing twice.
+- `customer_cancel_accepted_order_with_inventory_release(bigint,uuid)` requires the authenticated caller to be the order's customer, only cancels accepted orders, blocks unresolved payment states, locks order/allocation/balance rows, and writes release movements and allocation events.
+- `seller_update_fulfillment_task(uuid,text,uuid,bigint)` requires `orders.fulfillment_process`; enforces the task sequence and actor assignment for picking; requires picked quantity to equal outstanding reservation; requires packing to match picked quantity; and uses request-key idempotency.
+- `seller_complete_order_with_inventory_fulfillment(bigint,uuid)` requires `orders.manage`, only completes accepted orders with active reservations, requires every outstanding allocation's task to be `ready_for_dispatch` and fully packed, then atomically deducts on-hand and reserved stock, records fulfillment movements/events, and marks the order completed. Seller proceeds are not credited by this function; payment settlement remains a separate server-side flow.
+- Legacy `seller_update_order_status(bigint,text)` cannot directly accept an order: it always raises `ORDER_ACCEPTANCE_REQUIRES_INVENTORY_RESERVATION_RPC` after permission validation. This prevents bypassing inventory reservation through the old status endpoint.
+
+No RLS policies, function definitions, grants or business rows were changed. This is static code/policy review only. Authenticated customer/seller positive and negative tests are still outstanding; the database currently contains 24 historical test orders and no inventory allocations or fulfillment tasks.
