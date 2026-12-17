@@ -47,3 +47,16 @@ Supabase migration history comparison uses timestamps to identify migrations. Du
 
 ## 5. Current conclusion
 Migration history is **not ready for repair or deployment**. The extra policy provenance and duplicate timestamps are additional blockers. The delivery status RPC lineage is partially explained, but the hosted migration source is not yet proven identical. Continue read-only reconciliation; do not mutate production.
+
+## 6. Follow-up verification — lock-order migration timestamp mapping
+A fresh read of hosted migration history confirms the remote record:
+- `20261213083759 / seller_delivery_status_request_lock_order`
+
+The current local source file:
+- `supabase/migrations/20261213130000_seller_delivery_status_request_lock_order.sql`
+
+contains the same function identity and lock-order behavior as the live `public.seller_update_order_delivery_status(uuid,text,uuid,text,text)`: it reads the tenant/store key without locking, obtains the store-scoped advisory request lock, then locks the delivery row, rechecks the store identity, and raises `DELIVERY_STORE_CHANGED` if it changed. This establishes a strong source-to-live-effect match for the lock-order migration, with a timestamp mismatch between the local filename and hosted history. It should be mapped to hosted version `20261213083759` for reconciliation; do not treat it as an additional unapplied local migration solely because the filename timestamp differs.
+
+The hosted history also contains `20261213081713 / seller_delivery_status_idempotency_scope_fix`, which remains a separate record. This follow-up does not recover its exact source or prove the complete contents of that migration.
+
+The live cancellation-events policy was re-queried and remains exactly one permissive SELECT policy for `authenticated`, with USING predicate `private.store_has_permission(store_id, 'inventory.view')`. A repository code search for both `inventory_transfer_cancellation_events` and `inventory_transfer_cancellation_events_view` returned no source match. Preserve the policy; provenance remains unresolved.
