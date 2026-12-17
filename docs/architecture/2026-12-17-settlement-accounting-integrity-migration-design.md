@@ -35,11 +35,10 @@ The posting RPC itself does not perform the balance calculation, but a database 
 The intended constraint definition must add exactly `payment_settlement` while preserving all existing allowed source types:
 
 ```sql
+-- Add the widened rule first, so the old constraint remains active
+-- until the replacement has been validated.
 ALTER TABLE public.journal_entries
-  DROP CONSTRAINT journal_entries_source_type_check;
-
-ALTER TABLE public.journal_entries
-  ADD CONSTRAINT journal_entries_source_type_check
+  ADD CONSTRAINT journal_entries_source_type_check_v2
   CHECK (
     source_type = ANY (
       ARRAY[
@@ -54,10 +53,18 @@ ALTER TABLE public.journal_entries
   ) NOT VALID;
 
 ALTER TABLE public.journal_entries
-  VALIDATE CONSTRAINT journal_entries_source_type_check;
+  VALIDATE CONSTRAINT journal_entries_source_type_check_v2;
+
+-- Swap names only after the replacement is valid.
+ALTER TABLE public.journal_entries
+  DROP CONSTRAINT journal_entries_source_type_check;
+
+ALTER TABLE public.journal_entries
+  RENAME CONSTRAINT journal_entries_source_type_check_v2
+  TO journal_entries_source_type_check;
 ```
 
-Before applying, confirm the exact constraint still exists and re-check existing source types. This design does not rename or rewrite existing journal rows.
+Before applying, confirm the exact constraint still exists and re-check existing source types. The replacement is added and validated before the old constraint is dropped, minimizing the interval without the original guard. This design does not rename or rewrite existing journal rows.
 
 ### B. Preserve the existing journal-posting guard
 
