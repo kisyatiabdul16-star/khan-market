@@ -113,3 +113,21 @@ The deployed function checks only the last four digits of the normalized phone n
 ### Follow-up conclusion
 
 The database's partial unique index and order-row locking provide stronger concurrency protection than the Edge Function's preliminary reads alone. The remaining key gap is not duplicate-attempt insertion; it is durable recovery of reserved attempts and payments after interruption, plus runtime failure-injection testing. The quote guard's reliance on the quote immutability contract should also be verified against the quote table's own mutation controls before changing that contract.
+
+
+## 10. Delivery quote immutability and stale-payment review queue
+
+A further catalog inspection confirmed that `private.order_checkout_delivery_quotes` is append-only:
+- A BEFORE UPDATE OR DELETE trigger calls `private.prevent_order_checkout_delivery_quote_mutation()`, which rejects all updates and deletes.
+- A BEFORE INSERT trigger locks the parent order row and rejects quote creation if an active payment attempt already exists.
+- The payment-attempt insert/update trigger locks the same parent order row. The two trigger paths serialize quote creation against attempt creation, preventing a new quote from racing into an already-reserved checkout.
+- This confirms the immutability contract relied upon by the payment guard for existing quote rows.
+
+A stale-attempt view already exists:
+- `public.azampay_stale_payment_attempts` exposes `initiating` and `pending` attempts older than five minutes, including attempt/order/payment IDs, provider reference, creation time and waiting duration.
+- `admin_record_payment_exception_review` lets an authenticated admin with an `admins` membership add an audited review note only for a currently queued stale attempt or callback exception.
+- `admin_list_payment_exception_reviews` returns bounded, newest-first review notes for authorized admins.
+
+**Important distinction:** this is a detection and manual-review queue, not an automated reconciliation worker. The view does not resolve provider status, expire attempts, repair orphan payment links, or transition payment/attempt records. The admin note RPC records a review note; it does not itself perform a financial or payment-state correction. The operational gap therefore remains: stale attempts are detectable after five minutes, but deterministic provider lookup and audited resolution still need to be implemented and tested.
+
+No rows were created or changed during this inspection.
