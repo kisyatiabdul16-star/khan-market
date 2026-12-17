@@ -53,3 +53,16 @@ The following local files have matching live effects in the current catalog/func
 - No changes to RLS, permissions, functions, triggers, provider configuration, secrets, or payment state.
 - No payment initiation or settlement.
 - No changes to products, inventory, orders, or wallet balances.
+
+
+## Additional live preflight checks
+
+- The three payment/delivery functions retain an empty `search_path`.
+- `settle_verified_payment_v2` is `SECURITY DEFINER` and its live EXECUTE ACL is limited to `postgres` and `service_role`.
+- `private.guard_payment_attempt_delivery_quote()` is `SECURITY DEFINER`, has an empty `search_path`, and its live EXECUTE ACL is limited to `postgres` and `service_role`.
+- `private.guard_checkout_delivery_quote_payment_attempt()` is `SECURITY INVOKER`, has an empty `search_path`, and its live EXECUTE ACL is limited to `postgres` and `service_role`.
+- The trigger `order_checkout_delivery_quote_payment_guard` is present on `private.order_checkout_delivery_quotes` and invokes the checkout-quote guard before insert. The append-only update/delete trigger is also present.
+- The live `journal_entries_source_type_check` still allows only `payment`, `commission`, `refund`, `withdrawal`, and `adjustment`; it does not allow `payment_settlement`. This remains a confirmed settlement blocker.
+- Current live row counts remain zero for `payments`, `payment_attempts`, `wallet_transactions`, `journal_entries`, and `journal_lines`.
+
+These checks were read-only. No settlement attempt or provider call was made.
