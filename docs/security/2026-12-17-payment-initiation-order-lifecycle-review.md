@@ -92,3 +92,24 @@ Therefore this function currently cannot initiate a real provider checkout throu
 ## Overall conclusion
 
 The payment initiation design has a sound foundation: verified customer identity, server-derived amounts, strict sandbox routing, database-enforced idempotency/concurrency controls, and conservative handling of uncertain provider outcomes. It is **not ready for provider activation** yet. The highest-priority work is end-to-end reconciliation, callback verification, settlement schema repair and privacy-preserving idempotency comparison.
+
+
+## 9. Additional database-level verification (2026-12-17 follow-up)
+
+A second read-only inspection of the live catalog and deployed v9 source independently confirmed the following:
+
+- `payment_attempts_one_active_per_order` is a unique partial index over `order_id` for `created`, `initiating`, `pending`, and `succeeded`.
+- `payment_attempts_idempotency_key_key`, `payment_attempts_provider_reference_unique`, `uq_payment_attempts_payment_id`, `payments_one_success_per_order`, and `payments_provider_reference_unique` are present.
+- `guard_payment_attempt_order_status` locks the order row `FOR UPDATE` and accepts only pending/accepted status. `private.guard_payment_attempt_delivery_quote` also locks the parent order row. The status guard therefore serializes attempt insertion against concurrent order status updates.
+- `payment_order_delivery_quote_guard` is SECURITY DEFINER, uses an empty search_path, and rejects callers unless `auth.role() = 'service_role'`. It reads the immutable checkout quote record and returns its ID, currency and customer charge; it does not itself lock the quote row.
+- The attempt transition trigger protects immutable IDs, forbids terminal-state reversal, validates state transitions, and only permits succeeded when the linked payment already has verified timestamp, verification source, provider transaction ID, and matching provider reference.
+- The order cancellation RPCs inspected for pending/accepted customer cancellation check for unresolved payment rows and active payment attempts before releasing inventory and changing order status.
+- The payment and payment-attempt tables contained zero rows at the time of this follow-up inspection. No historical attempt was available to exercise recovery.
+
+### Additional operational note
+
+The deployed function checks only the last four digits of the normalized phone number when comparing an idempotency replay. Two different mobile numbers sharing the same final four digits can therefore pass that part of the replay comparison. This is not a payment amount or ownership bypass, but it weakens exact request-payload identity. Replace the suffix with a keyed digest of the normalized number; do not store the full phone number in request metadata.
+
+### Follow-up conclusion
+
+The database's partial unique index and order-row locking provide stronger concurrency protection than the Edge Function's preliminary reads alone. The remaining key gap is not duplicate-attempt insertion; it is durable recovery of reserved attempts and payments after interruption, plus runtime failure-injection testing. The quote guard's reliance on the quote immutability contract should also be verified against the quote table's own mutation controls before changing that contract.
