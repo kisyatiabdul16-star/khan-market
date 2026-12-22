@@ -85,3 +85,36 @@ Crucial: `returned` deliveries remain included in non-cancelled assigned quantit
 ## Verification boundary
 
 Companion `test_return_restock_posting_model.py` is a pure Python reference model. It tests stock arithmetic, dispositions, idempotency and cross-store rejection, not SQL execution, locks, RLS or RPC grants. No production DDL/DML has been run.
+
+
+## Additional live-source findings (read-only, 2026-12-22)
+
+### Generated available quantity
+
+`inventory_balances.available_units` is a PostgreSQL generated column:
+`(on_hand_units - reserved_units) - blocked_units`.
+
+It is `GENERATED ALWAYS`; the return RPC must update only `on_hand_units`, `blocked_units`, and `updated_at`. It must never assign `available_units` directly. The generated expression automatically reflects the stock disposition.
+
+### Exact delivery RPC behavior
+
+- `seller_create_order_delivery` locks each allocation row `FOR UPDATE` before checking assigned quantity.
+- It currently sums item quantities only where delivery status is not `cancelled` or `returned`. This is the re-dispatch capacity bypass.
+- `seller_get_delivery_candidates` uses the same status exclusion and exposes the same incorrect capacity.
+- `seller_update_order_delivery_status` permits `returned` only from `delivery_failed` or `out_for_delivery`, and records a status event. It does not perform physical receipt inspection or inventory restock.
+- `seller_complete_order_with_inventory_fulfillment` already decrements on-hand and reserved units, writes a `fulfillment` movement and increments `fulfilled_quantity`. Return posting must not repeat any of these original fulfillment effects.
+
+### Concurrency rule for the eventual SQL patch
+
+The inspection RPC must lock the same allocation row `FOR UPDATE` that delivery creation locks, before summing previous inspections or posting stock. This serializes return inspection against a concurrent re-dispatch attempt for that allocation. For a one-delivery-item-per-inspection RPC, use the same lock order: delivery header/item → allocation → inventory balance. Revalidate the delivery's `returned` status after acquiring its row lock.
+
+### Correct shared capacity definition
+
+For each allocation:
+`greatest(fulfilled_quantity + sum(verified_good_return_quantity) - sum(delivery_item.quantity where delivery.status <> 'cancelled'), 0)`.
+
+Do not exclude `returned` or `delivered` from assigned quantity. The inspection sum includes only immutable events whose parent delivery item is in the same store/order/allocation scope. Both candidate and create RPCs must call the same private helper or share identical SQL. Creation remains the authoritative locked check; candidate results are advisory.
+
+### Single-item inspection request boundary
+
+One request records exactly one delivery item. Reuse its request UUID in the return event and corresponding inventory movement; each table has its own store/request uniqueness boundary. This avoids generating a collection of child movement request IDs and makes exact replay deterministic. A future batch API must use deterministic per-item child IDs and a parent batch event; do not silently reuse one movement request ID for multiple products.
