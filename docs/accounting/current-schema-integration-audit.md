@@ -113,3 +113,50 @@ The current `post_journal_entry(uuid)` routine only locks a draft entry and chan
 **Current schema audit: PASS (read-only inspection completed).**  
 **Per-dispatch COGS integration: BLOCKED / NOT READY.**  
 **Production database: unchanged.**
+
+
+## 6. Read-only concurrency, idempotency, rollback, and execute-grant audit (2026-12-22)
+
+The live routine definitions, indexes, and execute privileges were inspected directly. No RPC was invoked and no data was changed.
+
+### A. Existing supplier receipt operations have useful serialization and replay protection
+
+- `seller_record_supplier_goods_receipt` locks the purchase-order row, takes a store/request advisory transaction lock, canonicalizes the JSON payload, and replays the prior receipt only when the same request key has the same payload. It also locks PO lines in a deterministic UUID order before checking received quantities.
+- `seller_post_supplier_goods_receipt` takes a separate namespaced advisory transaction lock, locks the PO then receipt, checks the post request key, and replays a posted receipt only when the same receipt and post key match. It locks each PO line and inventory balance before applying stock changes.
+- Unique indexes exist for receipt create request `(store_id, request_id)`, receipt post request `(store_id, post_request_id)`, one draft per PO, and receipt-line uniqueness `(store_id, receipt_id, purchase_order_item_id)`.
+- Inventory movements have unique `(store_id, request_id)`; receipt and damage movement rows currently use generated request UUIDs, not the caller's post key.
+
+**Assessment:** the receipt posting RPC is structured as one PostgreSQL transaction with row locks and idempotency guards; an exception in the function rolls back its transactional writes. This was established by source inspection, not by fault-injection against a live test database. The generated movement request IDs mean a future valuation layer must anchor to receipt ID + receipt item ID (and its own deterministic uniqueness), not assume movement.request_id equals the receipt-post request key.
+
+### B. Fulfillment and delivery creation also serialize and replay
+
+- `seller_complete_order_with_inventory_fulfillment` takes an order-scoped advisory transaction lock, locks the order and allocation/balance rows, and records the operation under unique `(store_id, request_id)`. A matching replay returns the saved result; a different payload under the same key is rejected.
+- `seller_create_order_delivery` takes a store/request advisory transaction lock, checks the unique delivery-event request key and payload hash, locks the order and allocation rows, then creates the delivery, items, and creation event in one function transaction.
+- `seller_update_order_delivery_status` takes the same store/request advisory-lock pattern, locks the delivery row, checks the request event/hash, and inserts the status event with the delivery status update.
+
+**Assessment:** the inspected routines provide meaningful transaction-level serialization and idempotent replay for their current responsibilities. They do not provide COGS valuation, item-level control-transfer evidence, or journal creation. A future dispatch/accounting RPC must use a single canonical lock order across its own records and must not call a second stock-decrement path.
+
+### C. Journal posting is protected from duplicate source references, but is not a seller COGS API
+
+- Unique indexes exist on `journal_entries.idempotency_key` and on `(source_type, source_reference)` when the source reference is non-null.
+- `post_journal_entry(uuid)` locks the journal entry row and only changes a draft to posted; a trigger checks that the entry has at least two lines and balanced positive debit/credit totals.
+- Live execute privileges show `post_journal_entry(uuid)` is executable by `service_role`, but not by `anon` or `authenticated`. The inspected seller fulfillment/receipt/delivery RPCs are executable by `authenticated` and `service_role`, but not `anon`.
+
+**Assessment:** do not expose direct journal posting to seller clients. A trusted server-side accounting operation must validate tenant ownership, source uniqueness, account mapping, and balanced lines before invoking the existing posting boundary. Existing global journal ownership limitations remain unresolved.
+
+### D. Rollback and concurrency test boundary
+
+The SQL functions execute inside PostgreSQL transaction scope, so an unhandled exception rolls back their writes. Row locks and advisory transaction locks serialize the specific operations described above. However, because no non-production database was available at zero additional cost, this audit did **not** run simultaneous database sessions, forced mid-function failures, deadlock tests, or rollback verification. Existing 42/42 Python model tests are not substitutes for those database tests.
+
+### E. New verified gate results
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Receipt create idempotency | PASS by source inspection | Canonical payload comparison + unique store/request index |
+| Receipt post idempotency | PASS by source inspection | PO/receipt locks + post key replay + unique index |
+| Fulfillment idempotency | PASS by source inspection | Order advisory lock + operation replay + unique index |
+| Delivery create/status idempotency | PASS by source inspection | Advisory lock + event payload hash + unique event request index |
+| Journal source uniqueness | PASS by schema inspection | Unique idempotency key and partial source uniqueness |
+| Journal posting client exposure | PASS for current grants | Service role only; authenticated and anon denied |
+| Real DB concurrency / rollback | NOT TESTED | No free isolated database available |
+| Seller COGS journal integration | BLOCKED | Global journal lacks seller tenant ownership/source type contract |
