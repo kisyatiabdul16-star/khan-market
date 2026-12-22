@@ -76,7 +76,7 @@ Damaged/lost quantities are not sales COGS:
 
 A standard-library Python test harness was added at `tests/accounting/test_dispatch_cogs_model.py` and run locally. It has no database connection and does not read or write Supabase.
 
-**Result: 14/14 model tests PASS** (6 dispatch-accounting model tests previously executed, plus 8 new FIFO allocator model tests executed locally).
+**Result: 21/21 model tests PASS** (6 dispatch-accounting model tests, 8 FIFO allocator model tests, and 7 supplier receipt valuation model tests executed locally).
 1. Dispatch remains in Inventory in Transit with zero revenue/COGS until control transfer; the three-unit example carries TSh 90,000 cost and TSh 150,000 sale value.
 2. Duplicate control-transfer event is idempotent; a changed payload using the same event key is rejected.
 3. Separate dispatches retain their supplied per-dispatch cost allocations even when their receipt events are processed out of order.
@@ -84,7 +84,7 @@ A standard-library Python test harness was added at `tests/accounting/test_dispa
 5. Model journal postings satisfy debit/credit equality.
 6. An over-quantity transfer is rejected without mutating the model state.\n7. FIFO allocation consumes the oldest supplied cost layer first, with deterministic tie-breaking.\n8. Partial FIFO layer quantities are preserved after allocation.\n9. Separate dispatches consume the remaining FIFO layer balances in sequence.\n10. Duplicate FIFO allocation events replay the original allocation without consuming stock twice.\n11. Reusing an event key with a different payload is rejected.\n12. Insufficient costed stock is rejected before any layer balance changes.\n13. Zero and negative allocation quantities are rejected.\n14. Equal receipt sequence values use a deterministic layer-ID tie-break.
 
-**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied in-memory cost layers and verifies a pure FIFO allocation algorithm; it does not prove the live database has cost layers or that PostgreSQL performs safe concurrent FIFO locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. Both test classes were executed locally with Python's standard unittest runner: 6/6 dispatch-accounting model tests and 8/8 FIFO allocator model tests. The combined result is 14/14 PASS. This is not evidence of a database integration pass.
+**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied in-memory cost layers and verifies a pure FIFO allocation algorithm; it does not prove the live database has cost layers or that PostgreSQL performs safe concurrent FIFO locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. All three model test groups were executed locally with Python's standard unittest runner: 6/6 dispatch-accounting tests, 8/8 FIFO allocator tests, and 7/7 supplier receipt valuation tests. The combined result is 21/21 PASS. This is not evidence of a database integration pass.
 
 **Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
 
@@ -103,7 +103,7 @@ The read-only schema inspection did not find a dedicated FIFO cost-layer/allocat
 
 Do not mark the feature production-ready until all are completed in a non-production test environment using the existing available tooling; do not provision paid database branches without explicit approval:
 1. Recover and verify the exact migration/source baseline; the previous audit/migration-source-recovery branch was not found during this continuation.
-2. Define tenant-scoped FIFO cost layers and immutable dispatch cost-allocation records, including currency and cost precision.
+2. Define tenant-scoped FIFO cost layers and immutable dispatch cost-allocation records, including currency and cost precision. A first receipt-cost model is documented in `docs/accounting/receipt-cost-layer-valuation-design.md`; it explicitly excludes accepted-damaged units from sellable FIFO.
 3. Add a contract-policy snapshot and explicit verified control-transfer event.
 4. Implement atomic dispatch, receipt, exception, return, and idempotent journal-posting RPCs.
 5. Run partial dispatch, multiple cost layers, out-of-order receipt, damage/loss, failed delivery, return, cancellation, duplicate retry, payload mismatch, concurrent requests, and rollback tests.
@@ -112,5 +112,5 @@ Do not mark the feature production-ready until all are completed in a non-produc
 
 ## 7. Release decision
 
-**Design checkpoint: complete. Integration and release: NOT READY.**  
+**Design and isolated model checkpoint: complete for current scope (21/21 PASS). Integration and release: NOT READY.**  
 No production migration is authorized by this document.
