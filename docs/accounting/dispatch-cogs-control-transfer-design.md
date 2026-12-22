@@ -76,15 +76,15 @@ Damaged/lost quantities are not sales COGS:
 
 A standard-library Python test harness was added at `tests/accounting/test_dispatch_cogs_model.py` and run locally. It has no database connection and does not read or write Supabase.
 
-**Result: 6/6 PASS**
+**Result: 14/14 model tests PASS** (6 dispatch-accounting model tests previously executed, plus 8 new FIFO allocator model tests executed locally).
 1. Dispatch remains in Inventory in Transit with zero revenue/COGS until control transfer; the three-unit example carries TSh 90,000 cost and TSh 150,000 sale value.
 2. Duplicate control-transfer event is idempotent; a changed payload using the same event key is rejected.
 3. Separate dispatches retain their supplied per-dispatch cost allocations even when their receipt events are processed out of order.
 4. Damaged/lost quantities go to a separate write-off amount and are excluded from sales COGS.
 5. Model journal postings satisfy debit/credit equality.
-6. An over-quantity transfer is rejected without mutating the model state.
+6. An over-quantity transfer is rejected without mutating the model state.\n7. FIFO allocation consumes the oldest supplied cost layer first, with deterministic tie-breaking.\n8. Partial FIFO layer quantities are preserved after allocation.\n9. Separate dispatches consume the remaining FIFO layer balances in sequence.\n10. Duplicate FIFO allocation events replay the original allocation without consuming stock twice.\n11. Reusing an event key with a different payload is rejected.\n12. Insufficient costed stock is rejected before any layer balance changes.\n13. Zero and negative allocation quantities are rejected.\n14. Equal receipt sequence values use a deterministic layer-ID tie-break.
 
-**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied unit-cost arrays; it does not implement or prove FIFO layer selection, concurrent locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. The test suite was executed in the Python runtime; it is not evidence of a database integration pass.
+**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied in-memory cost layers and verifies a pure FIFO allocation algorithm; it does not prove the live database has cost layers or that PostgreSQL performs safe concurrent FIFO locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. The test suite was executed in the Python runtime; it is not evidence of a database integration pass.
 
 **Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
 
