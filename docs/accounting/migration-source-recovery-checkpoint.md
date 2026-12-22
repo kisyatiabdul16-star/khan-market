@@ -46,6 +46,19 @@ The corresponding files were not found at their expected conventional paths unde
 
 Other guessed delivery RPC migration filenames also did not resolve at those paths. Do not fabricate source files from the live function definition or claim a complete repository migration baseline.
 
+## 2A. Additional live procurement and inventory findings
+
+The read-only live schema/function inspection confirms:
+- `private.purchase_order_items` contains `unit_price`, `line_total`, and the parent purchase order contains `currency`.
+- `private.supplier_goods_receipt_items` contains `accepted_good_quantity`, `accepted_damaged_quantity`, and `rejected_quantity`, but no unit cost, landed cost, FX snapshot, or cost-layer reference.
+- `public.inventory_movements` stores quantity deltas and before/after quantities only; it has no monetary cost/value columns.
+- `public.inventory_movements.movement_type` currently allows `opening`, `receipt`, `adjustment`, `reservation`, `reservation_release`, `transfer_out`, `transfer_in`, `block`, `unblock`, `damage`, `return`, `fulfillment`, `loss`, and `sale`.
+- The live `seller_post_supplier_goods_receipt` function increases on-hand by accepted-good plus accepted-damaged quantity, and increases blocked quantity by accepted-damaged quantity. It appends a `receipt` movement for the accepted total and a separate `damage` movement for the blocked portion. It updates PO received counters and receipt status atomically.
+- Therefore FIFO cost layers must be created only for the accepted-good quantity. Accepted-damaged quantity must remain excluded from sellable FIFO cost until a verified reclassification event makes it saleable.
+- The function currently has no monetary receipt valuation, journal posting, or cost-layer creation step.
+
+**Important compatibility note:** the existing `receipt` movement records total accepted quantity including blocked damaged goods. A future valuation layer must explicitly split the quantities and must not infer saleable cost-layer quantity from the `receipt` movement alone.
+
 ## 3. Required design correction
 
 The proposed flow must separate three concepts:
