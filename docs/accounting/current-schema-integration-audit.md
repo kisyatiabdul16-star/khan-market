@@ -43,6 +43,17 @@ The current `seller_create_order_delivery` routine only accepts orders already m
 
 **Implication:** status `handed_over` or `delivered` must not be used alone to recognize revenue or COGS. The future design needs immutable, idempotent quantity-slice evidence tied to delivery item/allocation.
 
+### C. Procurement captures purchase prices, but the receipt-to-inventory cost bridge is missing
+
+The existing procurement foundation includes:
+- `private.purchase_orders.currency`;
+- `private.purchase_order_items.unit_price` and `line_total`;
+- supplier receipt item quantities for accepted-good, accepted-damaged, and rejected units.
+
+The inspected `seller_post_supplier_goods_receipt` routine posts accepted quantities into `inventory_balances` and `inventory_movements`, and blocks accepted-damaged quantities. It does not persist unit acquisition cost, currency, landed-cost allocation, or a FIFO cost layer onto the inventory movement or a valuation ledger.
+
+**Implication:** purchase order unit price is a possible source input, not a proven carrying cost. The valuation policy must define which accepted quantities receive cost, how freight/tax/discounts/FX are allocated, and how receipt cost is snapshotted before sales dispatch can consume it.
+
 ### C. The current chart of accounts has no inventory/COGS/sales accounts
 
 The currently seeded system accounts include payment clearing, cash/bank, seller funds payable, delivery partner payable, customer refunds payable, marketplace commission revenue, delivery commission revenue, and payment processing expense.
@@ -74,7 +85,7 @@ The current `post_journal_entry(uuid)` routine only locks a draft entry and chan
 3. At actual dispatch/handoff, create an immutable dispatch record and exact allocation quantity slices. The record must reference the existing fulfillment movement and delivery item.
 4. Store a contract-policy snapshot: control transfers at carrier acceptance or verified customer receipt.
 5. Store immutable item-level outcome events: accepted, good delivered, damaged, lost, returned, and still in transit; validate that quantities reconcile to the dispatched quantity.
-6. Allocate cost per dispatch from a defined cost valuation source. The live schema inspected so far did not expose FIFO cost layers or immutable per-dispatch cost allocations.
+6. Allocate cost per dispatch from a defined cost valuation source. The live schema inspected so far did not expose FIFO cost layers, receipt-cost snapshots, or immutable per-dispatch cost allocations.
 7. Only after account ownership and tenant-safe journal architecture are resolved, post Inventory to Inventory in Transit at handoff where appropriate, then Inventory in Transit to COGS on control transfer. Damage/loss follows a separate write-off/claim path.
 8. Use unique event/idempotency keys and one transaction for quantity-slice state, cost allocation, stock/accounting references, and journal posting.
 
