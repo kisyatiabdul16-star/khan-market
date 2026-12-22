@@ -118,3 +118,27 @@ Do not exclude `returned` or `delivered` from assigned quantity. The inspection 
 ### Single-item inspection request boundary
 
 One request records exactly one delivery item. Reuse its request UUID in the return event and corresponding inventory movement; each table has its own store/request uniqueness boundary. This avoids generating a collection of child movement request IDs and makes exact replay deterministic. A future batch API must use deterministic per-item child IDs and a parent batch event; do not silently reuse one movement request ID for multiple products.
+
+
+## Permission and RLS requirements confirmed from live catalogue
+
+Current active grants:
+- `delivery.handoff`: `inventory_manager`, `warehouse_staff`
+- `delivery.manage`: `inventory_manager`
+- `delivery.proof.record`: `inventory_manager`, `warehouse_staff`
+- `delivery.proof.view`: `inventory_manager`
+- `delivery.view`: `inventory_manager`, `warehouse_staff`
+- `inventory.adjust`: `inventory_manager`
+- `inventory.view`: `auditor`, `cashier`, `inventory_manager`, `warehouse_staff`
+
+There are no active return-inspection or return-restock permission keys. Keep the two proposed permissions separate and define explicit role grants before deployment; a sensible initial least-privilege proposal is inspect = warehouse_staff + inventory_manager, restock = inventory_manager only, subject to business approval.
+
+The existing delivery and inventory tables have RLS enabled (not FORCE RLS). A SECURITY DEFINER function owned by the table owner may bypass ordinary RLS, so RLS alone is not the tenant boundary. The RPC must explicitly resolve and validate store ownership/membership with `private.store_has_permission`, then verify the delivery item, delivery header, allocation and inventory balance all share the same store/order/product/location scope.
+
+For the new private event table:
+- enable RLS;
+- do not grant direct table access to `anon` or `authenticated`;
+- expose only the SECURITY DEFINER RPC, with explicit tenant and permission checks;
+- explicitly revoke default function execution from `PUBLIC` and `anon`, then grant EXECUTE only to `authenticated`;
+- use an empty search path and schema-qualify every object;
+- test direct table reads/writes, cross-tenant UUID substitution, owner/member roles, and missing permission at database level.
