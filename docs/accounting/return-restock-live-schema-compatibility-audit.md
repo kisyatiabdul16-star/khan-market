@@ -49,3 +49,14 @@ The live `private.order_delivery_items` table contains delivery, order, store, a
 ## Release boundary
 
 The database has useful primitives but no persisted return-inspection lifecycle. This audit does not authorize a schema change. Production remains **NO-GO** until the lifecycle is implemented in an isolated PostgreSQL environment and validated with transaction rollback, concurrency, idempotency, cross-store substitution and inventory reconciliation tests.
+
+
+## Permission catalogue gap
+
+The live permission catalogue currently contains delivery management/handoff/view/proof permissions and inventory adjust/view permissions, but no return-inspection or return-restock permission. The current role mapping gives `delivery.handoff` to inventory_manager and warehouse_staff; `inventory.adjust` is mapped to inventory_manager.
+
+Do not silently reuse broad `inventory.adjust` for a return workflow. The isolated design should introduce explicit capabilities, for example:
+- `delivery.return.inspect`: record physical return condition and quantities;
+- `inventory.return.restock`: authorize/post verified-good units into saleable inventory.
+
+The owner may follow the existing store-owner permission rule. Role grants should be deliberate: warehouse staff may capture inspection evidence, while inventory_manager authorizes the inventory restock posting. If the same person is allowed to do both in a small store, preserve actor attribution and audit the combined action. A two-person approval rule can be configurable later, but must not be implied by the current role catalog.
