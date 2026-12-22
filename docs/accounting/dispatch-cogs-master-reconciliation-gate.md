@@ -86,3 +86,14 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 ## Current release decision
 
 **NO-GO for production accounting activation.** The model layer has meaningful coverage, but the live database has no persisted seller cost-layer/subledger foundation and the existing platform journal is not a safe place to post seller COGS. Continue isolated design and evidence recovery only.
+
+## 2026-12-22 recovered procurement SQL checkpoint
+
+- Recovered the exact procurement source migrations from the isolated branch and matched them to the four corresponding live migration-history versions.
+- Added `docs/accounting/recovered-procurement-sql-cogs-findings.md` with live/source findings.
+- Added `tests/accounting/test_procurement_receipt_sql_contract.py` with seven static source-contract checks. The same seven assertions were executed against the exact fetched branch SQL sources in this review and all **7/7 PASS**. The Python unittest file itself was committed but could not be executed in a repository checkout in this environment.
+- Confirmed: PO lines store `unit_price` and `line_total`, but receipt items do not snapshot cost, FX, landed cost, or valuation version. Receipt posting updates quantity balances and movements only; it does not create FIFO layers or seller journal entries.
+- Confirmed: cancelled/non-draft receipt guard precedes inventory writes; same-key posted replay is retained and a key reused for another receipt is rejected.
+- Live permission helper source checks owner or active store membership/role permission and rejects null auth context. This is source-level evidence only; cross-tenant adversarial RPC tests remain outstanding.
+- No production schema/data changes, paid branch, or migration application performed.
+- Release gate remains **NO-GO for production COGS activation** until immutable receipt valuation, FIFO layer accounting, seller subledger, item-level delivery evidence, and live tenant/concurrency integration tests are implemented and verified.
