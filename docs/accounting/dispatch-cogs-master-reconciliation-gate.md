@@ -97,3 +97,4 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - Live permission helper source checks owner or active store membership/role permission and rejects null auth context. This is source-level evidence only; cross-tenant adversarial RPC tests remain outstanding.
 - No production schema/data changes, paid branch, or migration application performed.
 - Release gate remains **NO-GO for production COGS activation** until immutable receipt valuation, FIFO layer accounting, seller subledger, item-level delivery evidence, and live tenant/concurrency integration tests are implemented and verified.
+- Additional read-only RPC metadata check: 13/13 procurement/receipt RPCs are SECURITY DEFINER, use empty search_path, grant authenticated EXECUTE, and call `store_has_permission`. This is a metadata/source PASS only; adversarial cross-tenant runtime tests remain NOT TESTED.
