@@ -175,3 +175,6 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - CI workflow now explicitly includes this posting model suite. Latest run **51075094168** was still in progress/queued at checkpoint time; do not count this newest suite as CI PASS until the run completes successfully.
 - No executable migration was created or applied. The blueprint is not a live SQL implementation. No production DDL/DML or paid Supabase branch was used.
 - Production COGS and return/re-dispatch remain **NO-GO** pending isolated PostgreSQL implementation and runtime tests for transaction rollback, concurrent over-inspection, idempotency, permissions, cross-store substitution, RLS and inventory reconciliation.
+
+
+- Follow-up CI verification: run **51075110698** completed **SUCCESS** on `169573358b8c7a732239424c1b5bf3797a0926bf`; its `delivery-evidence-tests` job and test step both passed, including the newly added return-restock posting model suite. This is model/contract CI only, not live SQL integration.
