@@ -140,3 +140,14 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - The returned-delivery issue is a confirmed source-level defect and is now a blocking implementation item. Do not apply a quick status-filter-only patch: return inspection must prove saleable quantity and transactionally restore inventory plus eligible allocation capacity.
 - Current branch remains isolated. No production schema/data writes, migrations, paid Supabase branch, or seller journal posting were performed.
 - Production COGS / return-re-dispatch release remains **NO-GO**.
+
+
+## 2026-12-22 verified return inspection/restock model checkpoint
+
+- Added `docs/accounting/return-inspection-restock-lifecycle-contract.md` and `tests/accounting/test_return_inspection_restock_lifecycle.py`.
+- The model enforces: returned status alone restores zero capacity; only inspected-good quantity restores eligible capacity; damaged/lost/uninspected units remain unavailable; partial inspection is supported; cumulative inspection cannot exceed returned quantity; exact idempotent replay is safe; changed-payload replay fails; inspection before return and post-handoff cancellation are rejected.
+- Updated the GitHub Actions workflow to explicitly run the return-inspection suite in addition to the delivery-focused discovery suite.
+- GitHub Actions run **51074332530** completed **SUCCESS** on commit `b76bcb6eba03bcc3b83d5b29a970fd1d763aaa6a`; the workflow test step completed successfully.
+- The model and CI are not a live SQL implementation. No return inspection table/RPC, inventory restock movement, allocation capacity ledger, transaction lock, RLS or adversarial runtime test has been implemented.
+- Do not alter existing fulfillment history or simply exclude returned rows from assignment totals. Implement a separate verified-return-restock source of truth and reconcile it against stock balances/movements to avoid double counting.
+- Production schema/data remain untouched; no paid branch or seller journal posting. Production COGS remains **NO-GO**.
