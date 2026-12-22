@@ -1,0 +1,29 @@
+name: Isolated Delivery Evidence Model Checks
+
+on:
+  push:
+    branches:
+      - audit/cogs-control-transfer-isolated
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delivery-evidence-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated audit branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run delivery evidence model and SQL source-contract tests
+        run: |
+          python -m unittest discover \
+            -s tests/accounting \
+            -p 'test_*delivery*.py' \
+            -v
