@@ -1,0 +1,114 @@
+# Khan Digital — Dispatch COGS and Control-Transfer Accounting Design
+
+**Status:** isolated design checkpoint; not production implementation  
+**Decision preserved:** Option A — COGS is traceable per dispatch  
+**Production safety:** no production schema, data, RPC, migration, or deployment changes were made.
+
+## 1. Accounting rule
+
+Dispatch is an inventory logistics event. It is not automatically a revenue or COGS recognition event.
+
+The sale contract's control-transfer condition determines when the customer obtains control:
+
+- **Carrier-handoff terms:** recognize the eligible dispatched quantity when the carrier accepts custody, if the contract transfers control at that point.
+- **Customer-receipt terms:** keep the goods as Inventory in Transit until reliable proof of customer receipt/control transfer. Recognize eligible revenue and COGS at that point.
+
+The policy must be stored or resolved per sale/contract and snapshotted for the order. Do not infer it from the delivery partner's status label.
+
+## 2. Required event/accounting flow
+
+### Dispatch (Option A)
+
+For each dispatch, atomically:
+1. Lock the order allocation and dispatch idempotency key.
+2. Validate the dispatch quantity against the un-dispatched allocation.
+3. Allocate exact FIFO cost layers to the dispatched units and persist immutable per-unit/quantity cost allocation against the dispatch.
+4. Reduce sellable on-hand stock and move the same carrying value to Inventory in Transit.
+5. Persist dispatch event, stock movement reference, cost allocation, and balanced journal reference.
+
+For customer-receipt terms, dispatch journal:
+- Dr Inventory in Transit
+- Cr Inventory
+
+No COGS or sales revenue is recognized merely because the carrier has collected the goods.
+
+### Control-transfer event
+
+For the quantity whose control has transferred:
+- Dr COGS
+- Cr Inventory in Transit
+- Dr Receivable / settlement clearing (as applicable)
+- Cr Sales Revenue
+
+Revenue recognition remains subject to the sale's performance obligation and contractual control-transfer evidence; a payment event alone is not proof of delivery/control transfer.
+
+For carrier-handoff terms, this event may be triggered by verified carrier acceptance. For customer-receipt terms, it is triggered by verified customer receipt.
+
+### Damaged or lost goods
+
+Damaged/lost quantities are not sales COGS:
+- Keep them in the dispatch's transit allocation until an exception is confirmed.
+- On confirmed damage/loss, remove their carrying value from Inventory in Transit and post to a separate delivery loss/write-off account, or to a carrier receivable/claim account when the contract and evidence support recovery.
+- Never recognize sales revenue for those quantities unless control actually transferred under the sale terms.
+- Retain evidence, reason, responsible party, and claim status in the immutable event trail.
+
+### Returns and failed delivery
+
+- A failed delivery with no control transfer remains Inventory in Transit until goods are physically returned/reconciled.
+- On verified return, move the returned quantity back to the appropriate inventory location at its original dispatch cost; do not create new FIFO cost.
+- If control had already transferred, process a return/credit-note event with explicit reversal of the relevant revenue and COGS, then restore inventory only for goods actually received and saleable.
+- A cancellation before dispatch releases the remaining reservation. A post-dispatch cancellation cannot silently release dispatched stock; it must follow return/exception reconciliation.
+
+## 3. Data invariants
+
+1. Every dispatched unit belongs to exactly one dispatch and one immutable FIFO cost allocation.
+2. For each dispatch: allocated quantity = good delivered + damaged + lost + still in transit + returned/reconciled quantity, with no negative remainder.
+3. A dispatch retry with the same idempotency key and same canonical payload returns the original result; a changed payload is rejected.
+4. A control-transfer event is unique per dispatch/quantity slice and cannot recognize the same quantity twice.
+5. Journal debits equal credits per journal entry and currency.
+6. Inventory in Transit carrying value equals the sum of cost allocations for quantities not yet transferred, returned, or written off.
+7. COGS is only the carrying cost of quantities whose control transferred; damaged/lost write-offs are separate.
+8. All ledger postings, stock movements, allocation events, and source references commit or roll back atomically.
+9. Delivery status text alone is not accounting evidence. Require the contract's configured proof level (e.g. verified recipient proof or carrier acceptance).
+10. Multi-dispatch orders are reconciled at dispatch/quantity-slice level, not only at order total level.
+
+## 4. Isolated arithmetic checks executed
+
+A deterministic in-memory accounting simulation was run outside the production database. It exercised:
+
+- Three units sold for TSh 150,000 with carrying cost TSh 90,000: dispatch moves TSh 90,000 to Inventory in Transit; before control transfer, revenue = 0 and COGS = 0; after verified receipt, revenue = TSh 150,000 and COGS = TSh 90,000.
+- Duplicate receipt event: no second revenue or COGS posting.
+- Two partial dispatches drawing from FIFO layers at TSh 20,000 and TSh 40,000 per unit: each dispatch retains its own cost allocation; out-of-order delivery does not change the allocated cost.
+- A dispatch split into good, damaged, and lost quantities: only good delivered units enter sales COGS; exception quantities enter a separate write-off path.
+- Journal debit/credit equality and idempotency payload mismatch rejection.
+
+**Simulation result:** PASS for the above deterministic arithmetic/invariant checks.
+
+**Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
+
+## 5. Live-schema read-only findings
+
+The hosted Khan Market project currently exposes:
+- public.inventory_balances and append-only public.inventory_movements;
+- public.order_item_inventory_allocations;
+- private.order_deliveries, private.order_delivery_items, and private.order_delivery_events;
+- public.journal_entries and public.journal_lines;
+- private business POS sales tables.
+
+The read-only schema inspection did not find a dedicated FIFO cost-layer/allocation ledger, a COGS posting RPC, or a complete Inventory-in-Transit accounting subledger. The live delivery records provide a logistics foundation, but they do not by themselves prove control transfer or accounting recognition.
+
+## 6. Remaining integration gates
+
+Do not mark the feature production-ready until all are completed in an isolated database:
+1. Recover and verify the exact migration/source baseline; the previous audit/migration-source-recovery branch was not found during this continuation.
+2. Define tenant-scoped FIFO cost layers and immutable dispatch cost-allocation records, including currency and cost precision.
+3. Add a contract-policy snapshot and explicit verified control-transfer event.
+4. Implement atomic dispatch, receipt, exception, return, and idempotent journal-posting RPCs.
+5. Run partial dispatch, multiple cost layers, out-of-order receipt, damage/loss, failed delivery, return, cancellation, duplicate retry, payload mismatch, concurrent requests, and rollback tests.
+6. Reconcile per dispatch: quantity, carrying value, Inventory in Transit, COGS, revenue, write-offs/claims, and balanced journals.
+7. Run Supabase security/performance/health checks and obtain an explicit release decision before any production migration.
+
+## 7. Release decision
+
+**Design checkpoint: complete. Integration and release: NOT READY.**  
+No production migration is authorized by this document.
