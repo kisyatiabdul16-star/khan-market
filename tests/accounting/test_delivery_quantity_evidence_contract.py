@@ -31,11 +31,13 @@ def reconcile_delivery_item(planned, carrier_accepted, customer_good,
     }
 
 
-def recognized_quantity(policy, evidence):
+def cogs_recognition_quantity(policy, evidence):
+    # Damage/loss after carrier custody is a separate exception/claim path.
+    # Under customer-receipt terms, only verified good units enter sales COGS.
     if policy == "carrier_acceptance":
         return evidence["in_carrier_custody"]
     if policy == "customer_receipt":
-        return evidence["customer_good"] + evidence["customer_damaged"]
+        return evidence["customer_good"]
     raise Reject("unknown control-transfer policy")
 
 
@@ -43,17 +45,18 @@ class DeliveryQuantityEvidenceTests(unittest.TestCase):
     def test_full_delivery_all_good(self):
         result = reconcile_delivery_item(10, 10, 10, 0, 0)
         self.assertEqual(result["not_handed_over"], 0)
-        self.assertEqual(recognized_quantity("customer_receipt", result), 10)
+        self.assertEqual(cogs_recognition_quantity("customer_receipt", result), 10)
 
     def test_partial_handoff_keeps_unhanded_units_out(self):
         result = reconcile_delivery_item(10, 6, 6, 0, 0)
         self.assertEqual(result["not_handed_over"], 4)
-        self.assertEqual(recognized_quantity("carrier_acceptance", result), 6)
+        self.assertEqual(cogs_recognition_quantity("carrier_acceptance", result), 6)
 
     def test_customer_damage_is_separate_from_good_quantity(self):
         result = reconcile_delivery_item(8, 8, 6, 2, 0)
         self.assertEqual(result["customer_good"], 6)
         self.assertEqual(result["customer_damaged"], 2)
+        self.assertEqual(cogs_recognition_quantity("customer_receipt", result), 6)
 
     def test_missing_customer_units_are_not_good_sales(self):
         result = reconcile_delivery_item(8, 8, 6, 0, 2)
@@ -75,7 +78,7 @@ class DeliveryQuantityEvidenceTests(unittest.TestCase):
     def test_unknown_contract_policy_rejected(self):
         result = reconcile_delivery_item(1, 1, 1, 0, 0)
         with self.assertRaisesRegex(Reject, "unknown"):
-            recognized_quantity("assume_delivered", result)
+            cogs_recognition_quantity("assume_delivered", result)
 
 
 if __name__ == "__main__":
