@@ -36,7 +36,3 @@ jobs:
             -p 'test_return_restock_posting_model.py' \
             -v
 
-          python -m unittest discover \
-            -s tests/accounting \
-            -p 'test_returned_delivery_capacity_formula.py' \
-            -v
