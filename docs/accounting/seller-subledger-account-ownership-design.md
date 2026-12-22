@@ -143,3 +143,12 @@ No assumptions should be silently converted into production behavior.
 **Seller subledger implementation:** NOT STARTED.  
 **Migration / database integration:** NOT AUTHORIZED / NOT TESTED.  
 **Production impact:** none.
+
+
+## 10. Isolated mapping-contract tests
+
+A standard-library Python model suite was added at `tests/accounting/test_seller_account_mapping_model.py` and executed locally.
+
+**Result: 10/10 PASS.** Cases cover tenant-scoped mapping resolution, cross-tenant rejection, missing mapping fail-closed behavior, duplicate active mapping rejection, inactive account rejection, account type/normal-balance compatibility, and effective-date enforcement.
+
+This is model-level evidence only. It does not test database constraints, RLS, SQL privileges, concurrent mapping edits, or actual seller journal posting. The release gate remains **NOT READY** until those checks run against an approved non-production database.
