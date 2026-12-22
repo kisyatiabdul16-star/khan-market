@@ -44,6 +44,14 @@ The 94 tests are pure in-memory Python model tests. They do not prove SQL correc
 - Supplier receipt tables persist received/good/damaged/rejected quantities, while PO items contain unit_price/line_total. Receipt item rows do not persist immutable acquisition cost, landed-cost allocation or FX snapshot. FIFO cost layers are not implemented.
 - Detailed read-only evidence: [Live SQL delivery and receipt integration gap audit](live-sql-delivery-receipt-integration-gap-audit.md).
 
+## Live security metadata findings (read-only)
+
+- The inspected six fulfillment, delivery and receipt RPCs are SECURITY DEFINER and executable by authenticated/service_role; each inspected function contains an internal permission check.
+- RLS is enabled on the six inspected private delivery/receipt tables and no direct policies were returned for them. Table access is therefore expected to occur through trusted RPCs.
+- This is not a security pass: cross-store authorization, helper privileges, exposed read RPCs, and adversarial ID substitution have not been tested. SECURITY DEFINER code must enforce tenant scope itself.
+
+Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sql-delivery-receipt-integration-gap-audit.md).
+
 ## Required accounting invariants
 
 1. **One physical stock decrement:** warehouse fulfillment is the quantity issue. Carrier handoff and accounting recognition must not decrement stock again.
