@@ -98,3 +98,15 @@ These tests specify the desired contract only; they do not prove live SQL implem
 **Production change: NOT AUTHORIZED / NONE MADE.**
 
 The correct release decision remains **NO-GO** for automated seller COGS activation.
+
+
+## 7. Read-only security metadata check
+
+Catalog inspection confirmed:
+- All six inspected fulfillment, delivery and supplier-receipt RPCs are SECURITY DEFINER and owned by postgres.
+- Their EXECUTE ACL includes authenticated and service_role. This means authorization depends on the function's internal permission checks; the function grant alone is not tenant authorization.
+- The inspected functions contain explicit checks for orders.manage, delivery.manage, delivery.handoff, delivery.proof.record, goods_receipt.receive and goods_receipt.post as applicable.
+- RLS is enabled on all six inspected private delivery/receipt tables.
+- No policies were returned by pg_policies for those six private tables. Direct authenticated table access therefore appears intentionally closed; trusted SECURITY DEFINER functions are the access path.
+
+**Security gate:** metadata review is not a penetration test. Still required: verify effective grants for anon/authenticated/service_role, test cross-store UUID substitution against every RPC, test that seller A cannot read seller B receipt/proof data through all exposed functions, and verify SECURITY DEFINER owner/search_path assumptions and helper function privileges. RLS not forced means table-owner SECURITY DEFINER code bypasses RLS, so every RPC must enforce tenant and permission boundaries itself.
