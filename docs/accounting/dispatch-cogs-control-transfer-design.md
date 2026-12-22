@@ -84,7 +84,7 @@ A standard-library Python test harness was added at `tests/accounting/test_dispa
 5. Model journal postings satisfy debit/credit equality.
 6. An over-quantity transfer is rejected without mutating the model state.
 
-**Scope limitation:** these are deterministic model/unit tests, not a production database test. The harness uses supplied unit-cost arrays; it does not implement or prove FIFO layer selection, concurrent locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs.
+**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied unit-cost arrays; it does not implement or prove FIFO layer selection, concurrent locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. The test suite was executed in the Python runtime; it is not evidence of a database integration pass.
 
 **Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
 
