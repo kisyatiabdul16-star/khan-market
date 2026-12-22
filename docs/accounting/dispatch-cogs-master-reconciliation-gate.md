@@ -164,3 +164,14 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 
 
 - Live permission catalogue inspection confirms no dedicated return inspection/restock capability exists yet. Current `delivery.handoff` is granted to inventory_manager and warehouse_staff; `inventory.adjust` is granted to inventory_manager. The design now separates `delivery.return.inspect` from `inventory.return.restock` rather than reusing broad inventory adjustment permission.
+
+
+## 2026-12-22 SQL compatibility and stock-posting model checkpoint
+
+- Queried live constraints and triggers read-only. `inventory_movements` accepts `return`, is append-only, and enforces unique store/request IDs and exact before/after deltas. `inventory_balances` requires non-negative stock and `reserved + blocked <= on_hand`.
+- Delivery item composite FKs already scope delivery, allocation, order and store. Allocation fulfillment is constrained by `released + fulfilled <= allocated`; original fulfillment history must remain immutable from the return workflow.
+- Added `docs/accounting/return-inspection-sql-implementation-blueprint.md` and `tests/accounting/test_return_restock_posting_model.py`.
+- Posting model defines: good quantity increases on-hand and available; damaged quantity increases on-hand and blocked (not available); lost quantity creates no stock movement. It checks idempotent replay, changed payload, cross-store actor/reference, overflow and invalid quantities.
+- CI workflow now explicitly includes this posting model suite. Latest run **51075094168** was still in progress/queued at checkpoint time; do not count this newest suite as CI PASS until the run completes successfully.
+- No executable migration was created or applied. The blueprint is not a live SQL implementation. No production DDL/DML or paid Supabase branch was used.
+- Production COGS and return/re-dispatch remain **NO-GO** pending isolated PostgreSQL implementation and runtime tests for transaction rollback, concurrent over-inspection, idempotency, permissions, cross-store substitution, RLS and inventory reconciliation.
