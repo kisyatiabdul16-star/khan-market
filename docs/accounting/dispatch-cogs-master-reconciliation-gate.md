@@ -107,3 +107,4 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - `seller_create_order_delivery` validates planned quantity against fulfilled allocations and does not deduct stock again. Handoff/proof functions do not perform inventory deduction.
 - Delivery-level `delivered` or `returned` status is not sufficient for item-level COGS/return recognition. Item-level immutable evidence remains required.
 - Production COGS gate remains **NO-GO**; no production writes or migrations were performed.
+- Additional live delivery RPC metadata check: **3/3** delivery create/handoff/proof RPCs are SECURITY DEFINER, use empty search_path, grant authenticated EXECUTE, and call `store_has_permission`. This is not a substitute for cross-tenant adversarial runtime tests.
