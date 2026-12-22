@@ -1,0 +1,71 @@
+# Dispatch COGS and seller accounting — master reconciliation gate
+
+**Scope:** design and isolated model verification only. This document is not a production approval, migration, or accounting-policy adoption.
+
+## Executive status
+
+- Isolated model suites: **86/86 PASS** across the recorded suites (74 previous + 12 newly added).
+- Live database schema inspected read-only; no production schema/data changes made.
+- No paid Supabase development branch created.
+- Seller subledger implementation: **NOT STARTED**.
+- Production journal integration: **BLOCKED / NOT AUTHORIZED**.
+- Production release: **NO-GO** until the gates below are closed and approved.
+
+The 86 tests are pure in-memory Python model tests. They do not prove SQL correctness, transaction atomicity, row locking, concurrency, RLS, RPC authorization, migration replay, actual journal posting, or deployment behavior.
+
+## Reconciliation checklist
+
+| Area | Evidence / current result | Status | Remaining release evidence |
+|---|---|---|---|
+| Existing stock issue | Existing seller fulfillment RPC reduces on-hand and reserved stock and writes fulfillment movement | VERIFIED READ-ONLY | Integration test proving downstream dispatch never deducts stock a second time |
+| Carrier handoff | Delivery handoff/event foundation exists | PARTIAL | Persisted, item-level custody evidence; validate actor, timestamp, quantities and evidence |
+| Contractual control transfer | Carrier-acceptance vs customer-receipt policy defined | DESIGN ONLY | Seller-specific signed terms and a deterministic policy snapshot per sale |
+| Dispatch COGS model | 6 model tests pass | MODEL PASS | Database-level FIFO allocation and concurrency tests |
+| FIFO allocator | 8 model tests pass | MODEL PASS | Persisted cost-layer consumption with locking and immutable allocation records |
+| Receipt cost valuation | 7 model tests pass | MODEL PASS | Approved landed-cost allocation, currency/FX source and rounding policy |
+| Dispatch quantity/value reconciliation | 9 model tests pass | MODEL PASS | Live reconciliation against movements, delivery item slices and journal references |
+| Returns and quality | 12 model tests pass | MODEL PASS | Persisted return inspection, quarantine, reclassification and exact FIFO reversal |
+| Seller account mapping | 10 model tests pass | MODEL PASS | Tenant-scoped schema, RLS, effective-date constraints and server-only posting |
+| FIFO-to-seller journal contract | 10 model tests pass | MODEL PASS | Seller-owned ledger implementation and balanced journal integration tests |
+| Refund/settlement bridge | 12 model tests pass | MODEL PASS | Live settlement source completeness, fees and reserve release reconciliation |
+| Refund caps/idempotency | 6 new model tests pass | MODEL PASS | Persisted idempotency keys and cumulative credited amount under concurrent requests |
+| Reconciliation batch uniqueness | 6 new model tests pass | MODEL PASS | Unique DB constraints and atomic source-claim/post transaction |
+| Seller/platform ownership boundary | Two-book design documented | DESIGN PASS | Confirm inventory owner/merchant-of-record semantics in actual order and inventory records |
+| Security / tenant isolation | Risks documented | NOT TESTED | RLS matrix, cross-tenant negative tests, privilege review and adversarial RPC tests |
+| Migration safety | No migration prepared or applied | NOT STARTED | Recover authoritative source migrations, produce forward/rollback plan, replay in isolated environment |
+| Production rollout | No writes or migrations | NOT AUTHORIZED | Explicit approval after all prior gates and backups/monitoring plan |
+
+## Required accounting invariants
+
+1. **One physical stock decrement:** warehouse fulfillment is the quantity issue. Carrier handoff and accounting recognition must not decrement stock again.
+2. **Control-transfer recognition:** move cost from seller inventory to inventory-in-transit or COGS only when verified evidence and the seller's contract policy say control transferred.
+3. **Quantity slices:** accepted, damaged and lost quantities must be explicit per delivery item; delivery-level status alone is insufficient.
+4. **FIFO provenance:** every COGS slice must point to immutable receipt cost layers and the exact consumed quantities/costs.
+5. **Returns reverse original cost:** returned saleable units reverse the exact original FIFO cost slice; damaged/quarantined returns are not silently restored to saleable stock.
+6. **Credit cap:** cumulative sales credits/refunds cannot exceed the originally recognized revenue for the source sale; duplicate event IDs are idempotent and payload mismatches fail closed.
+7. **No duplicate settlement source:** one source transaction can belong to only one posted reconciliation batch for the applicable seller/period; exact batch replay must not post twice.
+8. **Two books:** seller-owned inventory, sales and COGS stay in a seller subledger. Khan's platform GL records platform payables, commissions and expenses. Do not post seller product COGS into the current global platform journal.
+9. **No balancing plug:** any unexplained seller payable or journal difference is a reconciliation exception, not an invented adjustment.
+10. **Minor units:** money is integer minor units with explicit currency; never use binary floating point for posting.
+
+## Blocking design decisions
+
+- Identify legal inventory owner for each SKU/stock location and define consignment/marketplace cases.
+- Approve landed-cost allocation method (direct attribution, quantity, weight, volume or value), treatment of freight, duty, tax, discounts/rebates, FX rate source/time and rounding residuals.
+- Define whether damaged supplier receipts are recognized at acquisition cost, write-down value or claim receivable, and who authorizes reclassification.
+- Define seller contract policy for transfer at carrier custody vs customer receipt, including partial delivery, refusal, failed delivery and carrier loss.
+- Define refund components and caps separately: product price, tax, delivery fee, discount allocation and goodwill credit.
+- Decide seller subledger storage and posting architecture without changing the platform-owned global chart/journal ownership boundary.
+
+## Release sequence
+
+1. Recover and verify authoritative SQL source for existing procurement, receipt and delivery RPCs. Do not reconstruct missing migrations from memory.
+2. Specify seller-owned ledger tables, tenant ownership, immutable source references and unique idempotency constraints.
+3. Implement in a free/local isolated PostgreSQL environment or another already-available no-cost test harness; do not create a billable Supabase branch.
+4. Test concurrency, transaction rollback, duplicate requests, cross-tenant access, partial delivery, damage/loss, returns, refunds and settlement replay.
+5. Reconcile every test case across inventory movements, cost layers, delivery evidence, seller ledger and platform settlement.
+6. Obtain explicit user approval before any production migration or data write.
+
+## Current release decision
+
+**NO-GO for production accounting activation.** The model layer has meaningful coverage, but the live database has no persisted seller cost-layer/subledger foundation and the existing platform journal is not a safe place to post seller COGS. Continue isolated design and evidence recovery only.
