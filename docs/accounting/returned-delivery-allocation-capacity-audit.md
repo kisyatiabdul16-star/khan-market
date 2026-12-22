@@ -2,7 +2,7 @@
 
 ## Finding
 
-The isolated branch migration `supabase/migrations/20261213084500_seller_delivery_creation_rpc.sql` calculates previously assigned quantity using:
+The isolated branch migrations `supabase/migrations/20261213084500_seller_delivery_creation_rpc.sql` and `supabase/migrations/20261213091000_seller_delivery_candidates_rpc.sql` both calculate assigned quantity using:
 
 ```sql
 and d.status not in ('cancelled','returned')
@@ -10,7 +10,7 @@ and d.status not in ('cancelled','returned')
 
 The status migration `supabase/migrations/20261213085000_seller_delivery_status_rpc.sql` permits a delivery to become `returned` after `delivery_failed` or `out_for_delivery`. However, the delivery workflow does not itself restore inventory or increase `order_item_inventory_allocations.fulfilled_quantity`.
 
-This creates a capacity bypass: after a parcel is handed to a carrier and later marked returned, its quantity is excluded from the assigned sum. A new delivery can then be created against the same already-fulfilled allocation, even though no return inspection/restock has restored those units. The delivery-level `returned` status is not proof that saleable stock is back in inventory.
+This creates a capacity bypass in both the dispatch-creation guard and the seller's delivery-candidate list: after a parcel is handed to a carrier and later marked returned, its quantity is excluded from the assigned sum. A new delivery can then be created against the same already-fulfilled allocation, and the UI/API can advertise those units as available, even though no return inspection/restock has restored them. The delivery-level `returned` status is not proof that saleable stock is back in inventory.
 
 ## Required invariant
 
