@@ -161,3 +161,6 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - Live `order_delivery_items` stores planned quantity only; it has no per-item returned/inspected quantities.
 - Added `docs/accounting/return-restock-live-schema-compatibility-audit.md` with the exact integration direction and concurrency/idempotency requirements.
 - Inspection was read-only. No SQL DDL/DML, production migration, or production data change occurred. Production remains **NO-GO** pending isolated implementation and live integration tests.
+
+
+- Live permission catalogue inspection confirms no dedicated return inspection/restock capability exists yet. Current `delivery.handoff` is granted to inventory_manager and warehouse_staff; `inventory.adjust` is granted to inventory_manager. The design now separates `delivery.return.inspect` from `inventory.return.restock` rather than reusing broad inventory adjustment permission.
