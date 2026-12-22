@@ -108,3 +108,12 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - Delivery-level `delivered` or `returned` status is not sufficient for item-level COGS/return recognition. Item-level immutable evidence remains required.
 - Production COGS gate remains **NO-GO**; no production writes or migrations were performed.
 - Additional live delivery RPC metadata check: **3/3** delivery create/handoff/proof RPCs are SECURITY DEFINER, use empty search_path, grant authenticated EXECUTE, and call `store_has_permission`. This is not a substitute for cross-tenant adversarial runtime tests.
+
+## 2026-12-22 item-level evidence engine model checkpoint
+
+- Added `docs/accounting/item-level-delivery-evidence-engine-contract.md` and `tests/accounting/test_item_delivery_evidence_engine.py`.
+- New isolated evidence-ledger prototype: **16/16 PASS** in a local Python unittest run. Coverage includes split/partial carrier handoff, split/partial customer receipt, separate good/damaged/missing/refused quantities, quantity conservation, idempotent replay, changed-payload rejection, immutable event records, and fail-closed policy selection.
+- Found and corrected a real test defect in the prior delivery quantity contract: one test called undefined `recognized_quantity` instead of `cogs_recognition_quantity`. The corrected prior suite was rerun: **8/8 PASS**.
+- Across the previously recorded 86 model tests plus the corrected 8 delivery tests and 16 new evidence-engine tests, the recorded aggregate is now **110/110 PASS**. The prior 86 were not all rerun in this checkpoint; 24 delivery-focused tests were run in this work session.
+- The new evidence engine is a pure in-memory model and design contract only. No persisted evidence table/RPC, PostgreSQL transaction, RLS, concurrency, or cross-tenant test has been implemented.
+- No production schema/data changes, migration execution, paid branch, or seller/platform journal posting occurred. Production COGS remains **NO-GO** pending the live implementation and integration gates.
