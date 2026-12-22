@@ -4,25 +4,25 @@
 
 ## Executive status
 
-- Isolated model suites: **86/86 PASS** across the recorded suites (74 previous + 12 newly added).
+- Isolated model suites: **94/94 PASS** across the recorded suites (86 previous + 8 delivery-evidence tests).
 - Live database schema inspected read-only; no production schema/data changes made.
 - No paid Supabase development branch created.
 - Seller subledger implementation: **NOT STARTED**.
 - Production journal integration: **BLOCKED / NOT AUTHORIZED**.
 - Production release: **NO-GO** until the gates below are closed and approved.
 
-The 86 tests are pure in-memory Python model tests. They do not prove SQL correctness, transaction atomicity, row locking, concurrency, RLS, RPC authorization, migration replay, actual journal posting, or deployment behavior.
+The 94 tests are pure in-memory Python model tests. They do not prove SQL correctness, transaction atomicity, row locking, concurrency, RLS, RPC authorization, migration replay, actual journal posting, or deployment behavior.
 
 ## Reconciliation checklist
 
 | Area | Evidence / current result | Status | Remaining release evidence |
 |---|---|---|---|
 | Existing stock issue | Existing seller fulfillment RPC reduces on-hand and reserved stock and writes fulfillment movement | VERIFIED READ-ONLY | Integration test proving downstream dispatch never deducts stock a second time |
-| Carrier handoff | Delivery handoff/event foundation exists | PARTIAL | Persisted, item-level custody evidence; validate actor, timestamp, quantities and evidence |
+| Carrier handoff | Live status RPC records delivery-level handoff event and timestamp; delivery item table has planned quantity only | GAP VERIFIED | Persisted, item-level custody evidence; validate actor, timestamp, accepted quantity and evidence |
 | Contractual control transfer | Carrier-acceptance vs customer-receipt policy defined | DESIGN ONLY | Seller-specific signed terms and a deterministic policy snapshot per sale |
 | Dispatch COGS model | 6 model tests pass | MODEL PASS | Database-level FIFO allocation and concurrency tests |
 | FIFO allocator | 8 model tests pass | MODEL PASS | Persisted cost-layer consumption with locking and immutable allocation records |
-| Receipt cost valuation | 7 model tests pass | MODEL PASS | Approved landed-cost allocation, currency/FX source and rounding policy |
+| Receipt cost valuation | PO line has unit_price/line_total; receipt line lacks immutable cost/FX/landed-cost snapshot | LIVE GAP | Persist receipt cost layers, landed-cost allocation, currency/FX source and rounding policy |
 | Dispatch quantity/value reconciliation | 9 model tests pass | MODEL PASS | Live reconciliation against movements, delivery item slices and journal references |
 | Returns and quality | 12 model tests pass | MODEL PASS | Persisted return inspection, quarantine, reclassification and exact FIFO reversal |
 | Seller account mapping | 10 model tests pass | MODEL PASS | Tenant-scoped schema, RLS, effective-date constraints and server-only posting |
@@ -30,10 +30,19 @@ The 86 tests are pure in-memory Python model tests. They do not prove SQL correc
 | Refund/settlement bridge | 12 model tests pass | MODEL PASS | Live settlement source completeness, fees and reserve release reconciliation |
 | Refund caps/idempotency | 6 new model tests pass | MODEL PASS | Persisted idempotency keys and cumulative credited amount under concurrent requests |
 | Reconciliation batch uniqueness | 6 new model tests pass | MODEL PASS | Unique DB constraints and atomic source-claim/post transaction |
+| Delivery quantity evidence | 8 new model tests pass; live proof/status RPCs are delivery-level only | MODEL PASS / LIVE GAP | Item-level carrier accepted and customer good/damaged/missing/refused evidence with quantity conservation |
 | Seller/platform ownership boundary | Two-book design documented | DESIGN PASS | Confirm inventory owner/merchant-of-record semantics in actual order and inventory records |
 | Security / tenant isolation | Risks documented | NOT TESTED | RLS matrix, cross-tenant negative tests, privilege review and adversarial RPC tests |
 | Migration safety | No migration prepared or applied | NOT STARTED | Recover authoritative source migrations, produce forward/rollback plan, replay in isolated environment |
 | Production rollout | No writes or migrations | NOT AUTHORIZED | Explicit approval after all prior gates and backups/monitoring plan |
+
+## Live SQL integration findings (read-only)
+
+- The existing fulfillment RPC is the physical stock issue: it decreases on-hand and reserved quantities, writes a fulfillment movement, and increments fulfilled allocation quantities in one transaction. Delivery/COGS must never deduct physical stock again.
+- Delivery creation validates planned quantities against fulfilled allocation quantities and stores delivery item quantity. The handoff RPC records a delivery-level status event and handed_over_at; it does not store accepted quantities per delivery item.
+- Customer proof validates evidence metadata and marks the delivery delivered, but the proof table does not contain per-item good/damaged/missing/refused quantities. Therefore delivered status is not sufficient quantity evidence for COGS.
+- Supplier receipt tables persist received/good/damaged/rejected quantities, while PO items contain unit_price/line_total. Receipt item rows do not persist immutable acquisition cost, landed-cost allocation or FX snapshot. FIFO cost layers are not implemented.
+- Detailed read-only evidence: [Live SQL delivery and receipt integration gap audit](live-sql-delivery-receipt-integration-gap-audit.md).
 
 ## Required accounting invariants
 
