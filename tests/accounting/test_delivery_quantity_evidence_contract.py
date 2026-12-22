@@ -60,7 +60,7 @@ class DeliveryQuantityEvidenceTests(unittest.TestCase):
 
     def test_missing_customer_units_are_not_good_sales(self):
         result = reconcile_delivery_item(8, 8, 6, 0, 2)
-        self.assertEqual(recognized_quantity("customer_receipt", result), 6)
+        self.assertEqual(cogs_recognition_quantity("customer_receipt", result), 6)
 
     def test_customer_outcome_cannot_exceed_carrier_custody(self):
         with self.assertRaisesRegex(Reject, "exceeds"):
