@@ -4,7 +4,7 @@ import unittest
 
 def eligible_quantity(fulfilled, inspected_good_return, delivery_assignments):
     """Assignments include every status except cancelled, including returned."""
-    if min(fulfilled, inspected_good_return, *delivery_assignments.values(), 0) < 0:
+    if min(fulfilled, inspected_good_return, *(qty for _, qty in delivery_assignments), 0) < 0:
         raise ValueError("negative quantity")
     assigned = sum(qty for status, qty in delivery_assignments if status != "cancelled")
     return max(fulfilled + inspected_good_return - assigned, 0)
