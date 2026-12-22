@@ -105,3 +105,104 @@ class DispatchAccountingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@dataclass
+class CostLayer:
+    layer_id: str
+    received_sequence: int
+    remaining_quantity: int
+    unit_cost: int
+
+
+class FIFOAllocator:
+    """Pure model: deterministic FIFO allocation over supplied cost layers."""
+    def __init__(self, layers):
+        self.layers = sorted(layers, key=lambda layer: (layer.received_sequence, layer.layer_id))
+        self.events = {}
+        self.allocations = {}
+
+    def allocate(self, dispatch_id: str, event_id: str, quantity: int):
+        payload = (dispatch_id, quantity)
+        if event_id in self.events:
+            if self.events[event_id] != payload:
+                raise ValueError("IDEMPOTENCY_PAYLOAD_MISMATCH")
+            return self.allocations[event_id]
+        if quantity <= 0:
+            raise ValueError("INVALID_QUANTITY")
+        if sum(layer.remaining_quantity for layer in self.layers) < quantity:
+            raise ValueError("INSUFFICIENT_COSTED_STOCK")
+
+        remaining = quantity
+        slices = []
+        for layer in self.layers:
+            if remaining == 0:
+                break
+            take = min(layer.remaining_quantity, remaining)
+            if take:
+                slices.append((layer.layer_id, take, layer.unit_cost, take * layer.unit_cost))
+                layer.remaining_quantity -= take
+                remaining -= take
+
+        allocation = tuple(slices)
+        self.events[event_id] = payload
+        self.allocations[event_id] = allocation
+        return allocation
+
+
+class FIFOAllocationTests(unittest.TestCase):
+    def setUp(self):
+        self.fifo = FIFOAllocator([
+            CostLayer("L1", 1, 2, 10000),
+            CostLayer("L2", 2, 3, 12000),
+            CostLayer("L3", 3, 5, 15000),
+        ])
+
+    def test_consumes_oldest_layer_first(self):
+        self.assertEqual(
+            self.fifo.allocate("D1", "E1", 3),
+            (("L1", 2, 10000, 20000), ("L2", 1, 12000, 12000)),
+        )
+
+    def test_partial_layer_balance_is_preserved(self):
+        self.fifo.allocate("D1", "E1", 3)
+        self.assertEqual(
+            [(layer.layer_id, layer.remaining_quantity) for layer in self.fifo.layers],
+            [("L1", 0), ("L2", 2), ("L3", 5)],
+        )
+
+    def test_separate_dispatches_consume_remaining_fifo(self):
+        first = self.fifo.allocate("D1", "E1", 2)
+        second = self.fifo.allocate("D2", "E2", 2)
+        self.assertEqual((first[0][0], second[0][0]), ("L1", "L2"))
+        self.assertEqual((sum(row[3] for row in first), sum(row[3] for row in second)), (20000, 24000))
+
+    def test_duplicate_event_replays_identical_allocation(self):
+        first = self.fifo.allocate("D1", "E1", 3)
+        replay = self.fifo.allocate("D1", "E1", 3)
+        self.assertEqual(first, replay)
+        self.assertEqual(sum(layer.remaining_quantity for layer in self.fifo.layers), 7)
+
+    def test_event_key_cannot_be_reused_with_different_payload(self):
+        self.fifo.allocate("D1", "E1", 2)
+        with self.assertRaisesRegex(ValueError, "IDEMPOTENCY_PAYLOAD_MISMATCH"):
+            self.fifo.allocate("D1", "E1", 3)
+
+    def test_insufficient_costed_stock_has_no_partial_mutation(self):
+        before = [layer.remaining_quantity for layer in self.fifo.layers]
+        with self.assertRaisesRegex(ValueError, "INSUFFICIENT_COSTED_STOCK"):
+            self.fifo.allocate("D1", "E1", 11)
+        self.assertEqual([layer.remaining_quantity for layer in self.fifo.layers], before)
+        self.assertNotIn("E1", self.fifo.events)
+
+    def test_zero_or_negative_quantity_is_rejected(self):
+        for quantity in (0, -1):
+            with self.assertRaisesRegex(ValueError, "INVALID_QUANTITY"):
+                self.fifo.allocate("D1", f"E{quantity}", quantity)
+
+    def test_equal_receipt_sequence_uses_deterministic_tiebreak(self):
+        fifo = FIFOAllocator([
+            CostLayer("Z", 7, 1, 900),
+            CostLayer("A", 7, 1, 800),
+        ])
+        self.assertEqual(fifo.allocate("D1", "E1", 1)[0][0], "A")
