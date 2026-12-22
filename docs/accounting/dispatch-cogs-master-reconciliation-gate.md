@@ -129,3 +129,14 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - CI run `51066498816` completed **SUCCESS** for the earlier delivery evidence commit; the newly added returned-capacity test has not yet been included in a completed CI run at the time of this checkpoint.
 - Required fix is not a one-word status filter change: implement a tenant-scoped, idempotent return-inspection/restock transaction that records good/damaged/lost outcomes and restores only verified saleable quantity to both inventory and eligible allocation capacity.
 - Production schema/data remain untouched. Production dispatch COGS and return/re-dispatch remain **NO-GO** pending the persisted lifecycle and adversarial SQL integration tests.
+
+
+## 2026-12-22 return-capacity and tenant-model CI checkpoint
+
+- Added `tests/accounting/test_returned_delivery_allocation_capacity.py` and `tests/accounting/test_delivery_tenant_isolation.py`.
+- Added `docs/accounting/returned-delivery-allocation-capacity-audit.md` and `docs/security/delivery-tenant-isolation-adversarial-model.md`.
+- GitHub Actions run **51071986843** completed **SUCCESS** on commit `889fa64a4344ac946481e9c35fad37cd4fb058fc`. The workflow's unittest discovery step completed successfully for `test_*delivery*.py`, including the new return-capacity and tenant-isolation model files.
+- This is CI execution of pure Python model/source-contract tests. It is not live PostgreSQL/Supabase tenant isolation, RLS, SECURITY DEFINER, locking, or return-restock integration evidence.
+- The returned-delivery issue is a confirmed source-level defect and is now a blocking implementation item. Do not apply a quick status-filter-only patch: return inspection must prove saleable quantity and transactionally restore inventory plus eligible allocation capacity.
+- Current branch remains isolated. No production schema/data writes, migrations, paid Supabase branch, or seller journal posting were performed.
+- Production COGS / return-re-dispatch release remains **NO-GO**.
