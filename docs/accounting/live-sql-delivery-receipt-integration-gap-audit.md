@@ -86,7 +86,7 @@ These tests specify the desired contract only; they do not prove live SQL implem
    - customer outcome quantities sum exactly to carrier accepted quantity when the outcome is finalized;
    - unresolved quantity remains in transit / exception state and is not silently recognized.
 4. Snapshot the seller's control-transfer policy on the sale or fulfillment allocation. Carrier acceptance and customer receipt must be separate policy paths.
-5. COGS recognition consumes the original FIFO cost slices only; it must not issue stock again.
+5. COGS recognition consumes the original FIFO cost slices only; it must not issue stock again. Under carrier-acceptance terms, recognize the quantity verified into carrier custody at that control-transfer point; subsequent carrier damage/loss is a separate exception/claim path. Under customer-receipt terms, only verified good customer-received units enter sales COGS; damaged and missing quantities remain separate damage/loss exceptions.
 6. Create immutable receipt cost layers from accepted-good quantities with a documented landed-cost allocation, currency and FX snapshot. Damaged units need a separate blocked/valuation path.
 7. Add SQL-level tests for row locks, concurrent duplicate evidence, tenant isolation, rollback and unique source/idempotency keys before any production rollout.
 
