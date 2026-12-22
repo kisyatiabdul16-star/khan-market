@@ -53,3 +53,7 @@ The recovered source narrows the unknowns but does not close the COGS gate. The 
 ## Validation boundary
 
 This report is based on read-only catalog queries and source review. No production rows or schema were modified. Existing isolated model test results remain 94/94 PASS; they do not constitute live SQL integration tests.
+
+## Additional live RPC metadata check (2026-12-22)
+
+A read-only catalog aggregation inspected all 13 public procurement/receipt RPCs in this scope. Result: **13/13 SECURITY DEFINER**, **13/13 empty search_path**, **13/13 authenticated EXECUTE**, and **13/13 call the store permission helper**. This verifies the intended permission-check pattern is present in each inspected function definition; it does not prove adversarial cross-store runtime behavior or absence of information side channels.
