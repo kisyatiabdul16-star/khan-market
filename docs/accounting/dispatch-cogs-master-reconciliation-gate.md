@@ -98,3 +98,12 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - No production schema/data changes, paid branch, or migration application performed.
 - Release gate remains **NO-GO for production COGS activation** until immutable receipt valuation, FIFO layer accounting, seller subledger, item-level delivery evidence, and live tenant/concurrency integration tests are implemented and verified.
 - Additional read-only RPC metadata check: 13/13 procurement/receipt RPCs are SECURITY DEFINER, use empty search_path, grant authenticated EXECUTE, and call `store_has_permission`. This is a metadata/source PASS only; adversarial cross-tenant runtime tests remain NOT TESTED.
+
+## 2026-12-22 delivery SQL evidence checkpoint
+
+- Added `docs/accounting/delivery-sql-item-evidence-gap.md` and `tests/accounting/test_delivery_sql_evidence_contract.py`.
+- Six source assertions were executed against the exact branch migration SQL in this review: **6/6 PASS**. The committed Python unittest file itself has not been run in a repository checkout.
+- Live schema confirms delivery items persist planned quantity only; handoff timestamp/event and proof are delivery-level, not item-level accepted/received/damaged/missing quantities.
+- `seller_create_order_delivery` validates planned quantity against fulfilled allocations and does not deduct stock again. Handoff/proof functions do not perform inventory deduction.
+- Delivery-level `delivered` or `returned` status is not sufficient for item-level COGS/return recognition. Item-level immutable evidence remains required.
+- Production COGS gate remains **NO-GO**; no production writes or migrations were performed.
