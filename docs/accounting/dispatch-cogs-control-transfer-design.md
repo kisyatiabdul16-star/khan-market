@@ -72,17 +72,19 @@ Damaged/lost quantities are not sales COGS:
 9. Delivery status text alone is not accounting evidence. Require the contract's configured proof level (e.g. verified recipient proof or carrier acceptance).
 10. Multi-dispatch orders are reconciled at dispatch/quantity-slice level, not only at order total level.
 
-## 4. Isolated arithmetic checks executed
+## 4. Local isolated model tests executed
 
-A deterministic in-memory accounting simulation was run outside the production database. It exercised:
+A standard-library Python test harness was added at `tests/accounting/test_dispatch_cogs_model.py` and run locally. It has no database connection and does not read or write Supabase.
 
-- Three units sold for TSh 150,000 with carrying cost TSh 90,000: dispatch moves TSh 90,000 to Inventory in Transit; before control transfer, revenue = 0 and COGS = 0; after verified receipt, revenue = TSh 150,000 and COGS = TSh 90,000.
-- Duplicate receipt event: no second revenue or COGS posting.
-- Two partial dispatches drawing from FIFO layers at TSh 20,000 and TSh 40,000 per unit: each dispatch retains its own cost allocation; out-of-order delivery does not change the allocated cost.
-- A dispatch split into good, damaged, and lost quantities: only good delivered units enter sales COGS; exception quantities enter a separate write-off path.
-- Journal debit/credit equality and idempotency payload mismatch rejection.
+**Result: 6/6 PASS**
+1. Dispatch remains in Inventory in Transit with zero revenue/COGS until control transfer; the three-unit example carries TSh 90,000 cost and TSh 150,000 sale value.
+2. Duplicate control-transfer event is idempotent; a changed payload using the same event key is rejected.
+3. Separate dispatches retain their supplied per-dispatch cost allocations even when their receipt events are processed out of order.
+4. Damaged/lost quantities go to a separate write-off amount and are excluded from sales COGS.
+5. Model journal postings satisfy debit/credit equality.
+6. An over-quantity transfer is rejected without mutating the model state.
 
-**Simulation result:** PASS for the above deterministic arithmetic/invariant checks.
+**Scope limitation:** these are deterministic model/unit tests, not a production database test. The harness uses supplied unit-cost arrays; it does not implement or prove FIFO layer selection, concurrent locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs.
 
 **Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
 
@@ -99,7 +101,7 @@ The read-only schema inspection did not find a dedicated FIFO cost-layer/allocat
 
 ## 6. Remaining integration gates
 
-Do not mark the feature production-ready until all are completed in an isolated database:
+Do not mark the feature production-ready until all are completed in a non-production test environment using the existing available tooling; do not provision paid database branches without explicit approval:
 1. Recover and verify the exact migration/source baseline; the previous audit/migration-source-recovery branch was not found during this continuation.
 2. Define tenant-scoped FIFO cost layers and immutable dispatch cost-allocation records, including currency and cost precision.
 3. Add a contract-policy snapshot and explicit verified control-transfer event.
