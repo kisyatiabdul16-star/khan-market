@@ -117,3 +117,15 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - Across the previously recorded 86 model tests plus the corrected 8 delivery tests and 16 new evidence-engine tests, the recorded aggregate is now **110/110 PASS**. The prior 86 were not all rerun in this checkpoint; 24 delivery-focused tests were run in this work session.
 - The new evidence engine is a pure in-memory model and design contract only. No persisted evidence table/RPC, PostgreSQL transaction, RLS, concurrency, or cross-tenant test has been implemented.
 - No production schema/data changes, migration execution, paid branch, or seller/platform journal posting occurred. Production COGS remains **NO-GO** pending the live implementation and integration gates.
+
+
+## 2026-12-22 returned-delivery allocation capacity checkpoint
+
+- Read the exact branch source for delivery creation, status transitions, proof storage, fulfillment, procurement and receipt posting.
+- **Source defect confirmed:** `seller_create_order_delivery` excludes both `cancelled` and `returned` deliveries from previously assigned quantity. The status RPC allows a handed-over delivery to become `returned`, but that status transition does not restock inventory or restore fulfilled allocation quantity.
+- Consequence: a returned shipment can release delivery assignment capacity without verified return inspection/restock, permitting another delivery against units that remain physically issued from inventory.
+- Added `docs/accounting/returned-delivery-allocation-capacity-audit.md` and `tests/accounting/test_returned_delivery_allocation_capacity.py`.
+- New regression model covers returned shipment capacity retention, safe pre-handoff cancellation, partial verified restock, uninspected return rejection, delivered quantity retention, and post-handoff cancellation rejection. These are model tests, not live SQL tests.
+- CI run `51066498816` completed **SUCCESS** for the earlier delivery evidence commit; the newly added returned-capacity test has not yet been included in a completed CI run at the time of this checkpoint.
+- Required fix is not a one-word status filter change: implement a tenant-scoped, idempotent return-inspection/restock transaction that records good/damaged/lost outcomes and restores only verified saleable quantity to both inventory and eligible allocation capacity.
+- Production schema/data remain untouched. Production dispatch COGS and return/re-dispatch remain **NO-GO** pending the persisted lifecycle and adversarial SQL integration tests.
