@@ -142,3 +142,16 @@ For the new private event table:
 - explicitly revoke default function execution from `PUBLIC` and `anon`, then grant EXECUTE only to `authenticated`;
 - use an empty search path and schema-qualify every object;
 - test direct table reads/writes, cross-tenant UUID substitution, owner/member roles, and missing permission at database level.
+
+
+## Indexing and FK hardening
+
+Live schema already has `order_delivery_items_allocation_idx(allocation_id, order_id, store_id)`, `order_delivery_items_delivery_fk_idx(delivery_id, order_id, store_id)`, and `order_delivery_events_request_unique(store_id, request_id)`. No extra index is needed on those existing access paths.
+
+For the new inspection event table, add:
+- unique `(store_id, request_id)` for deterministic replay;
+- btree `(store_id, delivery_item_id, created_at)` for cumulative per-item inspection caps;
+- btree `(store_id, allocation_id, delivery_item_id)` for the good-return quantity aggregate used by candidate/create capacity;
+- optionally `(store_id, delivery_id)` for delivery-level audit history.
+
+If using a composite FK from the inspection event to the delivery item, add a matching unique key on the parent `(id, delivery_id, order_id, store_id, allocation_id)`; do not create a composite FK whose referenced column set lacks a matching unique constraint. A simpler single-column FK plus explicit locked scope validation is acceptable, but composite tenant scope is preferred.
