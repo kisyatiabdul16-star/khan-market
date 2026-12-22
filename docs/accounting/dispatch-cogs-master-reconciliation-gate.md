@@ -55,7 +55,7 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 ## Required accounting invariants
 
 1. **One physical stock decrement:** warehouse fulfillment is the quantity issue. Carrier handoff and accounting recognition must not decrement stock again.
-2. **Control-transfer recognition:** move cost from seller inventory to inventory-in-transit or COGS only when verified evidence and the seller's contract policy say control transferred.
+2. **Control-transfer recognition:** move cost from seller inventory to inventory-in-transit or COGS only when verified evidence and the seller's contract policy say control transferred. Under carrier-acceptance terms, recognize verified custody quantity at handoff; later damage/loss is a separate exception/claim. Under customer-receipt terms, only verified good received quantity enters sales COGS; damaged/missing quantities remain separate damage/loss exceptions.
 3. **Quantity slices:** accepted, damaged and lost quantities must be explicit per delivery item; delivery-level status alone is insufficient.
 4. **FIFO provenance:** every COGS slice must point to immutable receipt cost layers and the exact consumed quantities/costs.
 5. **Returns reverse original cost:** returned saleable units reverse the exact original FIFO cost slice; damaged/quarantined returns are not silently restored to saleable stock.
