@@ -178,3 +178,16 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 
 
 - Follow-up CI verification: run **51075110698** completed **SUCCESS** on `169573358b8c7a732239424c1b5bf3797a0926bf`; its `delivery-evidence-tests` job and test step both passed, including the newly added return-restock posting model suite. This is model/contract CI only, not live SQL integration.
+
+
+## 2026-12-22 follow-up: live delivery RPC, generated stock and permission audit
+
+- Read-only inspection recovered the full live definitions of `seller_create_order_delivery`, `seller_get_delivery_candidates`, `seller_update_order_delivery_status`, and `seller_complete_order_with_inventory_fulfillment`.
+- Confirmed the precise capacity defect in both create and candidate RPCs: they exclude `returned` alongside `cancelled`. The status RPC merely records `returned`; it does not prove receipt or restock.
+- Confirmed delivery creation locks allocation rows `FOR UPDATE`. The return inspection RPC must acquire that same allocation lock before counting inspections and posting the stock movement, so a concurrent create/inspection pair serializes on the allocation.
+- Confirmed `inventory_balances.available_units` is GENERATED ALWAYS as `on_hand_units - reserved_units - blocked_units`. The new RPC must not try to write this generated column.
+- Confirmed `seller_complete_order_with_inventory_fulfillment` already performs the original inventory deduction and fulfillment movement; the return path must preserve that history and only post the inspected physical return.
+- Permission catalogue currently has no return-specific keys. RLS is enabled on existing relevant tables but not FORCE RLS; SECURITY DEFINER functions therefore need explicit tenant validation and explicit function/table grants.
+- Added capacity reference tests: `tests/accounting/test_returned_delivery_capacity_formula.py`. CI run **51075807842** completed **SUCCESS** on commit `c3a47092a1813df25634e12a1a8a336b7d5ede36`.
+- Expanded `docs/accounting/return-inspection-sql-implementation-blueprint.md` with exact live function behavior, generated column rule, lock order, permission catalogue, RLS and direct-grant requirements.
+- The above tests are pure reference-model tests. The live SQL still contains the defect and no migration was applied. Production remains **NO-GO** until the implementation is tested in an isolated non-billable PostgreSQL environment and passes rollback, concurrency, tenant isolation, permission, RLS, and reconciliation tests.
