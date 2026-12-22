@@ -76,7 +76,7 @@ Damaged/lost quantities are not sales COGS:
 
 A standard-library Python test harness was added at `tests/accounting/test_dispatch_cogs_model.py` and run locally. It has no database connection and does not read or write Supabase.
 
-**Result: 21/21 model tests PASS** (6 dispatch-accounting model tests, 8 FIFO allocator model tests, and 7 supplier receipt valuation model tests executed locally).
+**Result: 30/30 isolated model tests PASS** (6 dispatch-accounting, 8 FIFO allocator, 7 supplier receipt valuation, and 9 dispatch quantity/value reconciliation tests).
 1. Dispatch remains in Inventory in Transit with zero revenue/COGS until control transfer; the three-unit example carries TSh 90,000 cost and TSh 150,000 sale value.
 2. Duplicate control-transfer event is idempotent; a changed payload using the same event key is rejected.
 3. Separate dispatches retain their supplied per-dispatch cost allocations even when their receipt events are processed out of order.
@@ -84,7 +84,7 @@ A standard-library Python test harness was added at `tests/accounting/test_dispa
 5. Model journal postings satisfy debit/credit equality.
 6. An over-quantity transfer is rejected without mutating the model state.\n7. FIFO allocation consumes the oldest supplied cost layer first, with deterministic tie-breaking.\n8. Partial FIFO layer quantities are preserved after allocation.\n9. Separate dispatches consume the remaining FIFO layer balances in sequence.\n10. Duplicate FIFO allocation events replay the original allocation without consuming stock twice.\n11. Reusing an event key with a different payload is rejected.\n12. Insufficient costed stock is rejected before any layer balance changes.\n13. Zero and negative allocation quantities are rejected.\n14. Equal receipt sequence values use a deterministic layer-ID tie-break.
 
-**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied in-memory cost layers and verifies a pure FIFO allocation algorithm; it does not prove the live database has cost layers or that PostgreSQL performs safe concurrent FIFO locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. All three model test groups were executed locally with Python's standard unittest runner: 6/6 dispatch-accounting tests, 8/8 FIFO allocator tests, and 7/7 supplier receipt valuation tests. The combined result is 21/21 PASS. This is not evidence of a database integration pass.
+**Scope limitation:** these are deterministic in-memory model/unit tests, not a production database test. The harness uses supplied in-memory cost layers and verifies a pure FIFO allocation algorithm; it does not prove the live database has cost layers or that PostgreSQL performs safe concurrent FIFO locking, SQL transaction rollback, real journal-line posting, or integration with Khan Market RPCs. All three model test groups were executed locally with Python's standard unittest runner: 6/6 dispatch-accounting tests, 8/8 FIFO allocator tests, and 7/7 supplier receipt valuation tests. The combined result before dispatch reconciliation was 21/21 PASS. A further 9/9 dispatch reconciliation tests now pass, bringing the isolated model checkpoint to 30/30. These remain in-memory tests and are not evidence of a database integration pass.
 
 **Not tested / not claimed PASS:** live PostgreSQL transaction behavior, row/advisory-lock concurrency, actual Khan Market RPC integration, real FIFO schema integration, RLS/authorization, end-to-end payment settlement, return/refund workflow, or production migration replay.
 
@@ -112,5 +112,12 @@ Do not mark the feature production-ready until all are completed in a non-produc
 
 ## 7. Release decision
 
-**Design and isolated model checkpoint: complete for current scope (21/21 PASS). Integration and release: NOT READY.**  
+**Design and isolated model checkpoint: complete for current scope (30/30 PASS). Integration and release: NOT READY.**  
 No production migration is authorized by this document.
+
+
+## 8. Dispatch reconciliation model (new isolated checkpoint)
+
+Added `tests/accounting/test_dispatch_reconciliation_model.py`. The pure model enforces a mutually exclusive quantity partition per dispatch: delivered-good + damaged + lost + in-transit + returned must equal dispatched quantity. It rejects negative/zero dispatch quantities, under/over-classification, negative carrying values, and any mismatch between the FIFO source cost and allocated dispatch cost. It includes positive cases for full delivery, mixed exceptions/transit, and returns.
+
+**Result: 9/9 tests PASS** using Python standard-library unittest. This validates arithmetic invariants only; it does not establish item-level proof capture, database persistence, SQL concurrency, or ledger integration.
