@@ -27,3 +27,7 @@ jobs:
             -s tests/accounting \
             -p 'test_*delivery*.py' \
             -v
+          python -m unittest discover \
+            -s tests/accounting \
+            -p 'test_return_inspection_restock_lifecycle.py' \
+            -v
