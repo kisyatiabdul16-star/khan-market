@@ -191,3 +191,7 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - Added capacity reference tests: `tests/accounting/test_returned_delivery_capacity_formula.py`. CI run **51075807842** completed **SUCCESS** on commit `c3a47092a1813df25634e12a1a8a336b7d5ede36`.
 - Expanded `docs/accounting/return-inspection-sql-implementation-blueprint.md` with exact live function behavior, generated column rule, lock order, permission catalogue, RLS and direct-grant requirements.
 - The above tests are pure reference-model tests. The live SQL still contains the defect and no migration was applied. Production remains **NO-GO** until the implementation is tested in an isolated non-billable PostgreSQL environment and passes rollback, concurrency, tenant isolation, permission, RLS, and reconciliation tests.
+
+
+- Additional performance audit: the live schema already indexes delivery items by `(allocation_id, order_id, store_id)`, delivery items by delivery scope, and delivery events by unique `(store_id, request_id)`. Blueprint now defines the necessary new inspection-event indexes for cumulative per-item caps and allocation-level good-return aggregation, plus valid composite-FK requirements.
+- Workflow cleanup removed a duplicate capacity-model invocation; run **51076109387** completed **SUCCESS** on `a3cfc6001f482ae34204a0f52ad320932535ef68`.
