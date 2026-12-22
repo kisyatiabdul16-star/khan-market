@@ -10,6 +10,16 @@
 
 The existing platform has useful foundations (inventory balances and immutable movements, order allocations, delivery records/events/proofs, chart of accounts, journal entries/lines, and a balanced-posting validator). However, the current accounting and fulfillment contracts do not yet support safe per-dispatch COGS. The feature must be adapted to the existing schema, not bolted on by treating delivery status as accounting evidence.
 
+## 0. Live migration history checkpoint
+
+The hosted project's migration history was read successfully. It includes the existing procurement sequence:
+- `20261213103548_procurement_supplier_po_foundation`;
+- `20261213104010_supplier_goods_receipt_inventory_posting`;
+- `20261213104212_procurement_detail_reads_and_receipt_cancellation`;
+- `20261216193547_block_cancelled_supplier_receipt_posting`.
+
+The history also includes the fulfillment, delivery handoff/status/proof, and payment/delivery settlement migrations. This confirms the live migration ledger has these feature checkpoints; it does **not** recover or verify the matching SQL source files in the GitHub branch. GitHub code search on the default branch did not return the migration source files. No migration was applied during this audit.
+
 ## 1. Confirmed existing foundations
 
 - Inventory: `public.inventory_balances`, `public.inventory_movements`, and location records.
