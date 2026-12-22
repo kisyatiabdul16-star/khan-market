@@ -151,3 +151,13 @@ Detailed evidence: [Live SQL delivery and receipt integration gap audit](live-sq
 - The model and CI are not a live SQL implementation. No return inspection table/RPC, inventory restock movement, allocation capacity ledger, transaction lock, RLS or adversarial runtime test has been implemented.
 - Do not alter existing fulfillment history or simply exclude returned rows from assignment totals. Implement a separate verified-return-restock source of truth and reconcile it against stock balances/movements to avoid double counting.
 - Production schema/data remain untouched; no paid branch or seller journal posting. Production COGS remains **NO-GO**.
+
+
+## 2026-12-22 live return-restock schema compatibility checkpoint
+
+- Read-only inspection of the live database confirms `inventory_movements.movement_type` already permits `return`, `damage` and `loss`; movement rows are append-only, have store-scoped request idempotency, and enforce exact before/after delta and stock-allocation invariants.
+- The existing `seller_adjust_inventory_stock` RPC is not a safe return-posting API: it only accepts `add/remove/set` and writes `adjustment`, so a dedicated return-inspection posting RPC is required.
+- Live allocation constraint `released_quantity + fulfilled_quantity <= allocated_quantity` means original fulfillment history must not be decremented to make room for returned units. Re-dispatch capacity should be derived from immutable original fulfillment plus verified-good return-restock events, minus all non-cancelled delivery assignments.
+- Live `order_delivery_items` stores planned quantity only; it has no per-item returned/inspected quantities.
+- Added `docs/accounting/return-restock-live-schema-compatibility-audit.md` with the exact integration direction and concurrency/idempotency requirements.
+- Inspection was read-only. No SQL DDL/DML, production migration, or production data change occurred. Production remains **NO-GO** pending isolated implementation and live integration tests.
