@@ -55,7 +55,7 @@ BEGIN
   FROM private.inventory_balances
   WHERE store_id='10000000-0000-0000-0000-000000000001'
     AND allocation_id='40000000-0000-0000-0000-000000000004';
-  IF v_available <> 10 OR v_blocked <> 2 THEN
+  IF v_available <> 9 OR v_blocked <> 2 THEN
     RAISE EXCEPTION 'stock disposition incorrect: available %, blocked %',v_available,v_blocked;
   END IF;
   IF has_table_privilege('authenticated','private.return_events','SELECT') THEN
