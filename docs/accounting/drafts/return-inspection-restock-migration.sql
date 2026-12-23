@@ -136,7 +136,7 @@ BEGIN
      OR (p_good_quantity::numeric + p_damaged_quantity::numeric + p_lost_quantity::numeric) <= 0 THEN
     RAISE EXCEPTION 'INVALID_RETURN_INSPECTION_QUANTITIES' USING ERRCODE = '22023';
   END IF;
-  IF pg_catalog.char_length(pg_catalog.coalesce(p_note,'')) > 1000 THEN
+  IF pg_catalog.char_length(coalesce(p_note,'')) > 1000 THEN
     RAISE EXCEPTION 'RETURN_INSPECTION_NOTE_TOO_LONG' USING ERRCODE = '22023';
   END IF;
   v_normalized_note := NULLIF(pg_catalog.btrim(p_note), '');
@@ -217,7 +217,7 @@ BEGIN
   FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'DELIVERY_ALLOCATION_SCOPE_MISMATCH' USING ERRCODE = '23503'; END IF;
 
-  SELECT pg_catalog.coalesce(
+  SELECT coalesce(
     pg_catalog.sum(i.good_quantity::numeric + i.damaged_quantity::numeric + i.lost_quantity::numeric), 0
   )
   INTO v_prior_inspected
