@@ -117,6 +117,11 @@ BEGIN
     RAISE EXCEPTION 'insufficient FIFO quantity was accepted' USING ERRCODE='P0001';
   EXCEPTION WHEN SQLSTATE '23514' THEN NULL;
   END;
+  SELECT count(*) INTO v_count FROM public.fulfillment_stub_calls
+  WHERE order_id=102 AND request_id='70000000-0000-0000-0000-000000000002';
+  IF v_count<>0 THEN
+    RAISE EXCEPTION 'quantity fulfillment side effect was not rolled back when FIFO posting failed';
+  END IF;
 
   BEGIN
     PERFORM public.seller_complete_order_with_inventory_fulfillment(
