@@ -18,19 +18,15 @@ INSERT INTO private.order_delivery_items(delivery_id,order_id,store_id,allocatio
  ('50000000-0000-0000-0000-000000000005',101,'10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000004',5),
  ('50000000-0000-0000-0000-000000000006',102,'10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000005',2),
  ('50000000-0000-0000-0000-000000000007',103,'10000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-000000000006',3);
--- Seed a verified-good return as the fixture owner; production users cannot write this table directly.
-INSERT INTO private.order_delivery_return_inspections(store_id,order_id,allocation_id,good_quantity)
-VALUES('10000000-0000-0000-0000-000000000001',101,'40000000-0000-0000-0000-000000000004',2);
 
-SET ROLE authenticated;
+-- Initial state: returned delivery is still fully assigned; no return has been inspected.
 SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
 DO $$
-DECLARE v_count integer; v_assigned bigint; v_available bigint;
+DECLARE v_count integer;
 BEGIN
  SELECT count(*) INTO v_count FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
  WHERE allocation_id='40000000-0000-0000-0000-000000000004';
  IF v_count<>0 THEN RAISE EXCEPTION 'returned delivery without inspection must not be a candidate'; END IF;
-
  BEGIN
   PERFORM public.seller_create_order_delivery(
    '10000000-0000-0000-0000-000000000001',101,
@@ -40,7 +36,17 @@ BEGIN
  EXCEPTION WHEN raise_exception THEN
   IF SQLERRM NOT LIKE '%DELIVERY_QUANTITY_EXCEEDS_ELIGIBLE_DISPATCH_QUANTITY%' THEN RAISE; END IF;
  END;
+END $$;
 
+-- Fixture owner seeds two inspected-good units; production users cannot write this table directly.
+INSERT INTO private.order_delivery_return_inspections(store_id,order_id,allocation_id,good_quantity)
+VALUES('10000000-0000-0000-0000-000000000001',101,'40000000-0000-0000-0000-000000000004',2);
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
+DO $$
+DECLARE v_count integer; v_assigned bigint; v_available bigint;
+BEGIN
  SELECT assigned_quantity,available_quantity INTO v_assigned,v_available
  FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
  WHERE allocation_id='40000000-0000-0000-0000-000000000004';
