@@ -97,10 +97,19 @@ BEGIN
     INTO v_debits,v_credits,v_count,v_currency_count,v_currency_mismatch_count
   FROM private.seller_journal_lines l
   WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
-  IF NOT (
-    v_count >= 2 AND v_debits > 0 AND v_debits = v_credits
-    AND v_currency_count = 1 AND v_currency_mismatch_count = 0
-  ) THEN
+  IF v_count < 2 THEN
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
+  END IF;
+  IF v_debits <= 0 THEN
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
+  END IF;
+  IF v_debits <> v_credits THEN
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
+  END IF;
+  IF v_currency_count <> 1 THEN
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
+  END IF;
+  IF v_currency_mismatch_count > 0 THEN
     RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
   END IF;
   NEW.posted_at := pg_catalog.now();
