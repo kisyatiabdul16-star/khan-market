@@ -53,8 +53,8 @@ INSERT INTO public.inventory_balances(store_id,location_id,product_id,on_hand_un
 -- Inventory manager can atomically inspect a returned item and post the corresponding movement.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-DO $$
-DECLARE v_result jsonb;
+DO $
+DECLARE v_result jsonb; v_assigned bigint; v_available bigint; v_count integer;
 BEGIN
   v_result := public.seller_inspect_order_delivery_return(
     '60000000-0000-0000-0000-000000000001',
@@ -63,6 +63,36 @@ BEGIN
   IF (v_result->>'replayed')::boolean IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'first return inspection unexpectedly replayed';
   END IF;
+
+  -- Candidate calculation restores only the two verified-good units, not damaged/lost.
+  SELECT assigned_quantity,available_quantity INTO v_assigned,v_available
+  FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
+  WHERE allocation_id='40000000-0000-0000-0000-000000000001';
+  IF v_assigned<>8 OR v_available<>2 THEN
+    RAISE EXCEPTION 'return-aware candidate capacity mismatch: assigned %, available %',v_assigned,v_available;
+  END IF;
+
+  -- The authoritative create RPC accepts exactly the two verified-good units.
+  PERFORM public.seller_create_order_delivery(
+    '10000000-0000-0000-0000-000000000001',101,
+    '[{"allocation_id":"40000000-0000-0000-0000-000000000001","quantity":2}]'::jsonb,
+    '70000000-0000-0000-0000-000000000010'
+  );
+  SELECT count(*) INTO v_count
+  FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
+  WHERE allocation_id='40000000-0000-0000-0000-000000000001';
+  IF v_count<>0 THEN RAISE EXCEPTION 'candidate still exposes capacity after exact redispatch'; END IF;
+
+  BEGIN
+    PERFORM public.seller_create_order_delivery(
+      '10000000-0000-0000-0000-000000000001',101,
+      '[{"allocation_id":"40000000-0000-0000-0000-000000000001","quantity":1}]'::jsonb,
+      '70000000-0000-0000-0000-000000000011'
+    );
+    RAISE EXCEPTION 'delivery create accepted quantity above verified return capacity' USING ERRCODE='P0001';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'DELIVERY_QUANTITY_EXCEEDS_ELIGIBLE_DISPATCH_QUANTITY' THEN RAISE; END IF;
+  END;
 
   v_result := public.seller_inspect_order_delivery_return(
     '60000000-0000-0000-0000-000000000001',
