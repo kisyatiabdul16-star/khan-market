@@ -387,7 +387,8 @@ BEGIN
   FROM public.order_inventory_allocation_events e
   WHERE e.operation_id=p_operation_id AND e.store_id=v_store_id
     AND e.event_type='fulfilled';
-  IF v_payload->'allocations' IS NULL OR pg_catalog.jsonb_array_length(v_payload->'allocations')=0 THEN
+  IF pg_catalog.jsonb_typeof(v_payload->'allocations') IS DISTINCT FROM 'array'
+     OR pg_catalog.jsonb_array_length(v_payload->'allocations')=0 THEN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_HAS_NO_FULFILLED_ALLOCATIONS'
       USING ERRCODE='55000';
   END IF;
