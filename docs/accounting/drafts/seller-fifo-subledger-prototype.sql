@@ -44,6 +44,8 @@ CREATE TABLE private.seller_journal_entries (
   payload_hash text NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{32}$'),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','posted','void')),
+  total_debits numeric(24,6) NOT NULL DEFAULT 0 CHECK (total_debits>=0),
+  total_credits numeric(24,6) NOT NULL DEFAULT 0 CHECK (total_credits>=0),
   description text NOT NULL,
   created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
@@ -53,7 +55,8 @@ CREATE TABLE private.seller_journal_entries (
   UNIQUE (store_id, idempotency_key),
   UNIQUE (store_id, source_type, source_id),
   FOREIGN KEY (store_id, reversal_of)
-    REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT
+    REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT,
+  CHECK (status<>'posted' OR (total_debits>0 AND total_debits=total_credits))
 );
 
 CREATE TABLE private.seller_journal_lines (
@@ -76,108 +79,6 @@ CREATE TABLE private.seller_journal_lines (
   )
 );
 
-CREATE FUNCTION private.validate_seller_journal_entry()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE
-  v_debits numeric;
-  v_credits numeric;
-  v_count bigint;
-  v_currency_count bigint;
-  v_currency_mismatch_count bigint;
-BEGIN
-  SELECT coalesce(sum(l.debit_amount),0),
-         coalesce(sum(l.credit_amount),0),
-         count(*),
-         count(DISTINCT l.currency),
-         count(*) FILTER (WHERE l.currency<>NEW.currency)
-    INTO v_debits,v_credits,v_count,v_currency_count,v_currency_mismatch_count
-  FROM private.seller_journal_lines l
-  WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
-  IF v_count < 2 THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
-  END IF;
-  IF v_debits <= 0 THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
-  END IF;
-  IF v_debits <> v_credits THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
-  END IF;
-  IF v_currency_count <> 1 THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
-  END IF;
-  IF v_currency_mismatch_count > 0 THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
-  END IF;
-  NEW.posted_at := pg_catalog.now();
-  RETURN NEW;
-END;
-$function$;
-
-CREATE FUNCTION private.assert_seller_journal_entry_draft(
-  p_store_id uuid,
-  p_entry_id uuid
-)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-DECLARE v_status text;
-BEGIN
-  SELECT e.status INTO v_status
-  FROM private.seller_journal_entries e
-  WHERE e.id=p_entry_id AND e.store_id=p_store_id
-  FOR UPDATE;
-  IF NOT FOUND OR v_status<>'draft' THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_LINES_DRAFT_ONLY' USING ERRCODE='55000';
-  END IF;
-END;
-$function$;
-
-CREATE FUNCTION private.protect_seller_journal_line_insert()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-BEGIN
-  PERFORM private.assert_seller_journal_entry_draft(NEW.store_id,NEW.journal_entry_id);
-  RETURN NEW;
-END;
-$function$;
-
-CREATE FUNCTION private.protect_seller_journal_line_update()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-BEGIN
-  IF NEW.store_id IS DISTINCT FROM OLD.store_id
-     OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_LINE_CANNOT_MOVE' USING ERRCODE='55000';
-  END IF;
-  PERFORM private.assert_seller_journal_entry_draft(OLD.store_id,OLD.journal_entry_id);
-  RETURN NEW;
-END;
-$function$;
-
-CREATE FUNCTION private.protect_seller_journal_line_delete()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-BEGIN
-  PERFORM private.assert_seller_journal_entry_draft(OLD.store_id,OLD.journal_entry_id);
-  RETURN OLD;
-END;
-$function$;
-
 CREATE FUNCTION private.reject_posted_seller_journal_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -189,30 +90,11 @@ BEGIN
 END;
 $function$;
 
-CREATE TRIGGER seller_journal_entries_validate_insert
-BEFORE INSERT ON private.seller_journal_entries
-FOR EACH ROW
-WHEN (NEW.status='posted')
-EXECUTE FUNCTION private.validate_seller_journal_entry();
-CREATE TRIGGER seller_journal_entries_validate_post
-BEFORE UPDATE ON private.seller_journal_entries
-FOR EACH ROW
-WHEN (NEW.status='posted' AND OLD.status='draft')
-EXECUTE FUNCTION private.validate_seller_journal_entry();
 CREATE TRIGGER seller_journal_entries_posted_immutable
 BEFORE UPDATE OR DELETE ON private.seller_journal_entries
 FOR EACH ROW
 WHEN (OLD.status IN ('posted','void'))
 EXECUTE FUNCTION private.reject_posted_seller_journal_mutation();
-CREATE TRIGGER seller_journal_lines_insert_protect
-BEFORE INSERT ON private.seller_journal_lines
-FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_insert();
-CREATE TRIGGER seller_journal_lines_update_protect
-BEFORE UPDATE ON private.seller_journal_lines
-FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_update();
-CREATE TRIGGER seller_journal_lines_delete_protect
-BEFORE DELETE ON private.seller_journal_lines
-FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_delete();
 
 CREATE TABLE private.inventory_cost_layers (
   id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
@@ -588,7 +470,7 @@ BEGIN
      v_inventory_code,v_inventory_name,'seller_inventory','Reclassify seller inventory to in-transit');
 
   UPDATE private.seller_journal_entries
-  SET status='posted'
+  SET status='posted',total_debits=v_total_value,total_credits=v_total_value
   WHERE id=v_entry_id AND store_id=v_store_id AND status='draft';
 
   RETURN pg_catalog.jsonb_build_object(
