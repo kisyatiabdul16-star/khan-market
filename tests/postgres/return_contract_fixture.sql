@@ -166,4 +166,5 @@ BEGIN
 END $$;
 
 REVOKE ALL ON FUNCTION private.inspect_delivery_return(uuid,uuid,uuid,uuid,uuid,bigint,bigint,bigint) FROM PUBLIC, anon;
+GRANT USAGE ON SCHEMA private TO authenticated;
 GRANT EXECUTE ON FUNCTION private.inspect_delivery_return(uuid,uuid,uuid,uuid,uuid,bigint,bigint,bigint) TO authenticated;
