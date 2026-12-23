@@ -247,5 +247,5 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.seller_get_delivery_candidates(uuid) FROM PUBLIC,anon;
+REVOKE ALL ON FUNCTION public.seller_get_delivery_candidates(uuid) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.seller_get_delivery_candidates(uuid) TO authenticated;
