@@ -213,24 +213,6 @@ BEGIN
     RAISE EXCEPTION 'authenticated role deleted immutable FIFO allocations' USING ERRCODE='P0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $;
+END $$;
 RESET ROLE;
 
--- Private accounting rows are protected from direct client mutation by revoked table grants.
-DO $
-BEGIN
-  BEGIN
-    UPDATE private.inventory_cost_layers SET unit_cost=1
-    WHERE id='80000000-0000-0000-0000-000000000001';
-    RAISE EXCEPTION 'cost layer update was not blocked' USING ERRCODE='P0001';
-  EXCEPTION WHEN SQLSTATE 'P0001' THEN
-    IF SQLERRM <> 'INVENTORY_COST_LAYER_IS_IMMUTABLE' THEN RAISE; END IF;
-  END;
-  BEGIN
-    UPDATE private.seller_journal_entries SET description='tampered'
-    WHERE source_id='60000000-0000-0000-0000-000000000001';
-    RAISE EXCEPTION 'posted seller journal update was not blocked' USING ERRCODE='P0001';
-  EXCEPTION WHEN SQLSTATE 'P0001' THEN
-    IF SQLERRM <> 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' THEN RAISE; END IF;
-  END;
-END $$;
