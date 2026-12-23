@@ -53,7 +53,7 @@ INSERT INTO public.inventory_balances(store_id,location_id,product_id,on_hand_un
 -- Inventory manager can atomically inspect a returned item and post the corresponding movement.
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-DO $
+DO $$
 DECLARE v_result jsonb; v_assigned bigint; v_available bigint; v_count integer;
 BEGIN
   v_result := public.seller_inspect_order_delivery_return(
