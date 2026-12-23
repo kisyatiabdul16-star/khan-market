@@ -88,9 +88,6 @@ DECLARE
   v_count bigint;
   v_currency_count bigint;
 BEGIN
-  IF coalesce(OLD.status,'')='posted' OR coalesce(OLD.status,'')='void' THEN
-    RAISE EXCEPTION 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' USING ERRCODE='55000';
-  END IF;
   IF NEW.status = 'posted' THEN
     SELECT coalesce(sum(l.debit_amount),0),
            coalesce(sum(l.credit_amount),0),
@@ -146,26 +143,25 @@ BEGIN
 END;
 $function$;
 
-CREATE FUNCTION private.protect_seller_journal_entry_delete()
+CREATE FUNCTION private.reject_posted_seller_journal_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
 BEGIN
-  IF OLD.status IN ('posted','void') THEN
-    RAISE EXCEPTION 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' USING ERRCODE='55000';
-  END IF;
-  RETURN OLD;
+  RAISE EXCEPTION 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' USING ERRCODE='55000';
 END;
 $function$;
 
 CREATE TRIGGER seller_journal_entries_validate
 BEFORE INSERT OR UPDATE ON private.seller_journal_entries
 FOR EACH ROW EXECUTE FUNCTION private.validate_seller_journal_entry();
-CREATE TRIGGER seller_journal_entries_delete_protect
-BEFORE DELETE ON private.seller_journal_entries
-FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_entry_delete();
+CREATE TRIGGER seller_journal_entries_posted_immutable
+BEFORE UPDATE OR DELETE ON private.seller_journal_entries
+FOR EACH ROW
+WHEN (OLD.status IN ('posted','void'))
+EXECUTE FUNCTION private.reject_posted_seller_journal_mutation();
 CREATE TRIGGER seller_journal_lines_protect
 BEFORE INSERT OR UPDATE OR DELETE ON private.seller_journal_lines
 FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_lines();
