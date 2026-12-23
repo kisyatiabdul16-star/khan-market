@@ -56,3 +56,8 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d khan_live_schema_contract -v ON_ERROR_STOP=1 -f tests/postgres/live_schema_return_tests.sql
+
+      - name: Run live-schema-compatible concurrent return race test
+        env:
+          PGPASSWORD: postgres
+        run: bash tests/postgres/test_live_schema_return_concurrency.sh
