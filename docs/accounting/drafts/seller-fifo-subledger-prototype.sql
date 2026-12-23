@@ -400,7 +400,7 @@ BEGIN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_NOT_FOUND' USING ERRCODE='P0002';
   END IF;
   IF v_operation_type<>'fulfill' OR v_operation_request IS DISTINCT FROM p_request_id
-     OR v_operation_result->>'status'<>'completed' THEN
+     OR v_operation_result->>'status' IS DISTINCT FROM 'completed' THEN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_NOT_COMPLETED_OR_REQUEST_MISMATCH'
       USING ERRCODE='55000';
   END IF;
