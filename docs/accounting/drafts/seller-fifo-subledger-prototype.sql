@@ -52,8 +52,8 @@ CREATE TABLE private.seller_journal_entries (
   UNIQUE (store_id, id),
   UNIQUE (store_id, idempotency_key),
   UNIQUE (store_id, source_type, source_id),
-  FOREIGN KEY (reversal_of, store_id)
-    REFERENCES private.seller_journal_entries(id, store_id) ON DELETE RESTRICT
+  FOREIGN KEY (store_id, reversal_of)
+    REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT
 );
 
 CREATE TABLE private.seller_journal_lines (
@@ -65,10 +65,10 @@ CREATE TABLE private.seller_journal_lines (
   debit_amount numeric(24,6) NOT NULL DEFAULT 0 CHECK (debit_amount >= 0),
   credit_amount numeric(24,6) NOT NULL DEFAULT 0 CHECK (credit_amount >= 0),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3} timestamptz NOT NULL DEFAULT pg_catalog.now(),
-  FOREIGN KEY (journal_entry_id, store_id)
-    REFERENCES private.seller_journal_entries(id, store_id) ON DELETE RESTRICT,
-  FOREIGN KEY (account_id, store_id)
-    REFERENCES private.seller_ledger_accounts(id, store_id) ON DELETE RESTRICT,
+  FOREIGN KEY (store_id, journal_entry_id)
+    REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (store_id, account_id)
+    REFERENCES private.seller_ledger_accounts(store_id, id) ON DELETE RESTRICT,
   UNIQUE (journal_entry_id, line_number),
   CHECK (
     (debit_amount > 0 AND credit_amount = 0)
