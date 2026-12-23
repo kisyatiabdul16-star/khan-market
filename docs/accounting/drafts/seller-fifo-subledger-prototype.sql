@@ -97,9 +97,11 @@ BEGIN
     INTO v_debits,v_credits,v_count,v_currency_count,v_currency_mismatch_count
   FROM private.seller_journal_lines l
   WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
-  IF v_count < 2 OR v_debits <= 0 OR v_debits <> v_credits
-     OR v_currency_count <> 1 OR v_currency_mismatch_count > 0 THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED' USING ERRCODE='23514';
+  IF NOT (
+    v_count >= 2 AND v_debits > 0 AND v_debits = v_credits
+    AND v_currency_count = 1 AND v_currency_mismatch_count = 0
+  ) THEN
+    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'SELLER_JOURNAL_NOT_BALANCED';
   END IF;
   NEW.posted_at := pg_catalog.now();
   RETURN NEW;
