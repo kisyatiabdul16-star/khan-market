@@ -56,7 +56,7 @@ CREATE TABLE private.seller_journal_entries (
   UNIQUE (store_id, source_type, source_id),
   FOREIGN KEY (store_id, reversal_of)
     REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT,
-  CHECK (status<>'posted' OR (total_debits>0 AND total_debits=total_credits))
+  CHECK (status<>'posted' OR (total_debits>0 AND total_debits=total_credits AND posted_at IS NOT NULL))
 );
 
 CREATE TABLE private.seller_journal_lines (
@@ -470,7 +470,7 @@ BEGIN
      v_inventory_code,v_inventory_name,'seller_inventory','Reclassify seller inventory to in-transit');
 
   UPDATE private.seller_journal_entries
-  SET status='posted',total_debits=v_total_value,total_credits=v_total_value
+  SET status='posted',total_debits=v_total_value,total_credits=v_total_value,posted_at=pg_catalog.now()
   WHERE id=v_entry_id AND store_id=v_store_id AND status='draft';
 
   RETURN pg_catalog.jsonb_build_object(
