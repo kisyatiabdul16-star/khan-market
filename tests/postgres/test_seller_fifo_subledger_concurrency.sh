@@ -13,7 +13,7 @@ run_issue() {
   psql -v ON_ERROR_STOP=1 <<SQL
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-SELECT public.seller_post_dispatch_inventory_issue('$order_id','$request_id');
+SELECT public.seller_complete_order_with_inventory_fulfillment('$order_id','$request_id');
 SQL
 }
 
