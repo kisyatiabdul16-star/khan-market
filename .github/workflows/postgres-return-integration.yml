@@ -90,6 +90,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d khan_return_inspection -v ON_ERROR_STOP=1 -f docs/accounting/drafts/return-inspection-restock-migration.sql
+      - name: Compile return-aware delivery candidate and creation RPCs
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_inspection -v ON_ERROR_STOP=1 -f docs/accounting/drafts/return-capacity-rpc-patch.sql
       - name: Exercise atomic return inspection and inventory posting
         env:
           PGPASSWORD: postgres
