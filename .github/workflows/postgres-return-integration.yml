@@ -77,3 +77,28 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d khan_return_capacity_rpc -v ON_ERROR_STOP=1 -f tests/postgres/return_capacity_rpc_tests.sql
+
+      - name: Create disposable return-inspection restock database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres khan_return_inspection
+      - name: Build live-schema-compatible return-inspection fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_inspection -v ON_ERROR_STOP=1 -f tests/postgres/return_inspection_restock_fixture.sql
+      - name: Compile exact return-inspection/restock SQL draft
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_inspection -v ON_ERROR_STOP=1 -f docs/accounting/drafts/return-inspection-restock-migration.sql
+      - name: Exercise atomic return inspection and inventory posting
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_inspection -v ON_ERROR_STOP=1 -f tests/postgres/return_inspection_restock_tests.sql
+      - name: Run concurrent return-inspection/restock race test
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: khan_return_inspection
+        run: bash tests/postgres/test_return_inspection_restock_concurrency.sh
