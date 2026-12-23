@@ -58,6 +58,8 @@ CREATE TABLE public.inventory_balances(
   reserved_units bigint NOT NULL CHECK(reserved_units>=0),
   blocked_units bigint NOT NULL CHECK(blocked_units>=0),
   available_units bigint GENERATED ALWAYS AS (on_hand_units-reserved_units-blocked_units) STORED,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(location_id,product_id),
   FOREIGN KEY(store_id,location_id) REFERENCES public.inventory_locations(store_id,id),
   FOREIGN KEY(store_id,product_id) REFERENCES public.products(store_id,id),
