@@ -88,25 +88,23 @@ DECLARE
   v_count bigint;
   v_currency_count bigint;
 BEGIN
-  IF NEW.status = 'posted' THEN
-    SELECT coalesce(sum(l.debit_amount),0),
-           coalesce(sum(l.credit_amount),0),
-           count(*),
-           count(DISTINCT l.currency)
-      INTO v_debits,v_credits,v_count,v_currency_count
-    FROM private.seller_journal_lines l
-    WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
-    IF v_count < 2 OR v_debits <= 0 OR v_debits <> v_credits
-       OR v_currency_count <> 1
-       OR EXISTS (
-         SELECT 1 FROM private.seller_journal_lines l
-         WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id
-           AND l.currency<>NEW.currency
-       ) THEN
-      RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED' USING ERRCODE='23514';
-    END IF;
-    NEW.posted_at := pg_catalog.now();
+  SELECT coalesce(sum(l.debit_amount),0),
+         coalesce(sum(l.credit_amount),0),
+         count(*),
+         count(DISTINCT l.currency)
+    INTO v_debits,v_credits,v_count,v_currency_count
+  FROM private.seller_journal_lines l
+  WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
+  IF v_count < 2 OR v_debits <= 0 OR v_debits <> v_credits
+     OR v_currency_count <> 1
+     OR EXISTS (
+       SELECT 1 FROM private.seller_journal_lines l
+       WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id
+         AND l.currency<>NEW.currency
+     ) THEN
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED' USING ERRCODE='23514';
   END IF;
+  NEW.posted_at := pg_catalog.now();
   RETURN NEW;
 END;
 $function$;
@@ -154,9 +152,16 @@ BEGIN
 END;
 $function$;
 
-CREATE TRIGGER seller_journal_entries_validate
-BEFORE INSERT OR UPDATE ON private.seller_journal_entries
-FOR EACH ROW EXECUTE FUNCTION private.validate_seller_journal_entry();
+CREATE TRIGGER seller_journal_entries_validate_insert
+BEFORE INSERT ON private.seller_journal_entries
+FOR EACH ROW
+WHEN (NEW.status='posted')
+EXECUTE FUNCTION private.validate_seller_journal_entry();
+CREATE TRIGGER seller_journal_entries_validate_post
+BEFORE UPDATE ON private.seller_journal_entries
+FOR EACH ROW
+WHEN (NEW.status='posted' AND OLD.status='draft')
+EXECUTE FUNCTION private.validate_seller_journal_entry();
 CREATE TRIGGER seller_journal_entries_posted_immutable
 BEFORE UPDATE OR DELETE ON private.seller_journal_entries
 FOR EACH ROW
