@@ -303,7 +303,7 @@ VALUES ('inventory_manager','accounting.cost_layer.post')
 ON CONFLICT (role_name,permission_key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.seller_post_dispatch_inventory_issue(
-  p_operation_id uuid,
+  p_order_id bigint,
   p_request_id uuid
 )
 RETURNS jsonb
@@ -314,6 +314,7 @@ AS $function$
 DECLARE
   v_actor uuid := auth.uid();
   v_store_id uuid;
+  v_operation_id uuid;
   v_operation_request uuid;
   v_operation_type text;
   v_operation_result jsonb;
@@ -342,14 +343,23 @@ DECLARE
   v_allocations jsonb := '[]'::jsonb;
 BEGIN
   IF v_actor IS NULL THEN RAISE EXCEPTION 'AUTHENTICATION_REQUIRED' USING ERRCODE='42501'; END IF;
-  IF p_operation_id IS NULL OR p_request_id IS NULL THEN
+  IF p_order_id IS NULL OR p_order_id<=0 OR p_request_id IS NULL THEN
     RAISE EXCEPTION 'DISPATCH_COST_POST_PARAMETERS_REQUIRED' USING ERRCODE='22023';
   END IF;
 
-  SELECT op.store_id,op.request_id,op.operation_type,op.result
-    INTO v_store_id,v_operation_request,v_operation_type,v_operation_result
+  SELECT o.store_id INTO v_store_id
+  FROM public.orders o
+  WHERE o.id=p_order_id
+  FOR SHARE;
+  IF NOT FOUND OR v_store_id IS NULL THEN
+    RAISE EXCEPTION 'ORDER_NOT_FOUND' USING ERRCODE='P0002';
+  END IF;
+
+  SELECT op.id,op.request_id,op.operation_type,op.result
+    INTO v_operation_id,v_operation_request,v_operation_type,v_operation_result
   FROM public.order_inventory_operations op
-  WHERE op.id=p_operation_id
+  WHERE op.store_id=v_store_id AND op.request_id=p_request_id
+    AND op.request_payload->>'order_id'=p_order_id::text
   FOR UPDATE;
   IF NOT FOUND OR v_store_id IS NULL THEN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_NOT_FOUND' USING ERRCODE='P0002';
@@ -376,7 +386,7 @@ BEGIN
   END IF;
 
   SELECT pg_catalog.jsonb_build_object(
-    'operation_id',p_operation_id,
+    'operation_id',v_operation_id,
     'request_id',p_request_id,
     'allocations',pg_catalog.jsonb_agg(
       pg_catalog.jsonb_build_object(
@@ -418,7 +428,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM private.seller_journal_entries e
     WHERE e.store_id=v_store_id AND e.source_type='dispatch_issue'
-      AND e.source_id=p_operation_id
+      AND e.source_id=v_operation_id
   ) THEN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_ALREADY_COSTED_WITH_DIFFERENT_KEY'
       USING ERRCODE='22023';
@@ -488,7 +498,7 @@ BEGIN
         store_id,dispatch_operation_id,order_id,allocation_id,cost_layer_id,
         quantity,allocated_value,currency,request_id,created_by
       ) VALUES (
-        v_store_id,p_operation_id,v_event.order_id,v_event.allocation_id,v_layer.id,
+        v_store_id,v_operation_id,v_event.order_id,v_event.allocation_id,v_layer.id,
         v_take,v_take_value,v_currency,p_request_id,v_actor
       ) RETURNING id INTO v_cost_allocation_id;
 
@@ -538,23 +548,23 @@ BEGIN
   WHERE id=v_entry_id AND store_id=v_store_id AND status='draft';
 
   RETURN pg_catalog.jsonb_build_object(
-    'success',true,'journal_entry_id',v_entry_id,'operation_id',p_operation_id,
+    'success',true,'journal_entry_id',v_entry_id,'operation_id',v_operation_id,
     'currency',v_currency,'total_value',v_total_value,
     'allocations',v_allocations,'replayed',false
   );
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.seller_post_dispatch_inventory_issue(uuid,uuid)
+REVOKE ALL ON FUNCTION public.seller_post_dispatch_inventory_issue(bigint,uuid)
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.seller_post_dispatch_inventory_issue(uuid,uuid)
+GRANT EXECUTE ON FUNCTION public.seller_post_dispatch_inventory_issue(bigint,uuid)
   TO authenticated;
 
 COMMENT ON TABLE private.inventory_cost_layers IS
   'Immutable seller-owned FIFO receipt valuation layers. Only saleable layers may be issued to inventory-in-transit.';
 COMMENT ON TABLE private.inventory_cost_allocations IS
   'Immutable exact FIFO slices issued from receipt cost layers to a fulfilled order allocation.';
-COMMENT ON FUNCTION public.seller_post_dispatch_inventory_issue(uuid,uuid) IS
+COMMENT ON FUNCTION public.seller_post_dispatch_inventory_issue(bigint,uuid) IS
   'Reclassifies FIFO carrying value from seller inventory to inventory-in-transit after physical fulfillment. It does not recognize COGS or change physical stock quantities.';
 
 COMMIT;
@@ -855,7 +865,7 @@ BEGIN
   END IF;
 
   SELECT pg_catalog.jsonb_build_object(
-    'operation_id',p_operation_id,
+    'operation_id',v_operation_id,
     'request_id',p_request_id,
     'allocations',pg_catalog.jsonb_agg(
       pg_catalog.jsonb_build_object(
@@ -896,7 +906,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM private.seller_journal_entries e
     WHERE e.store_id=v_store_id AND e.source_type='dispatch_issue'
-      AND e.source_id=p_operation_id
+      AND e.source_id=v_operation_id
   ) THEN
     RAISE EXCEPTION 'FULFILLMENT_OPERATION_ALREADY_COSTED_WITH_DIFFERENT_KEY'
       USING ERRCODE='22023';
@@ -964,7 +974,7 @@ BEGIN
         store_id,dispatch_operation_id,order_id,allocation_id,cost_layer_id,
         quantity,allocated_value,currency,request_id,created_by
       ) VALUES (
-        v_store_id,p_operation_id,v_event.order_id,v_event.allocation_id,v_layer.id,
+        v_store_id,v_operation_id,v_event.order_id,v_event.allocation_id,v_layer.id,
         v_take,v_take_value,v_currency,p_request_id,v_actor
       ) RETURNING id INTO v_cost_allocation_id;
 
@@ -1011,7 +1021,7 @@ BEGIN
   WHERE id=v_entry_id AND store_id=v_store_id AND status='draft';
 
   RETURN pg_catalog.jsonb_build_object(
-    'success',true,'journal_entry_id',v_entry_id,'operation_id',p_operation_id,
+    'success',true,'journal_entry_id',v_entry_id,'operation_id',v_operation_id,
     'currency',v_currency,'total_value',v_total_value,
     'allocations',v_allocations,'replayed',false
   );
