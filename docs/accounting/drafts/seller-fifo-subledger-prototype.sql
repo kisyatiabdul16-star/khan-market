@@ -88,7 +88,7 @@ DECLARE
   v_count bigint;
   v_currency_count bigint;
 BEGIN
-  IF TG_OP = 'UPDATE' AND OLD.status IN ('posted','void') THEN
+  IF OLD.status IN ('posted','void') THEN
     RAISE EXCEPTION 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' USING ERRCODE='55000';
   END IF;
   IF NEW.status = 'posted' THEN
@@ -125,14 +125,14 @@ DECLARE
   v_entry_id uuid;
   v_status text;
 BEGIN
-  IF TG_OP='DELETE' THEN
+  IF OLD.id IS NOT NULL THEN
     v_store_id:=OLD.store_id; v_entry_id:=OLD.journal_entry_id;
+    IF NEW.id IS NOT NULL AND
+       (NEW.store_id IS DISTINCT FROM OLD.store_id OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id) THEN
+      RAISE EXCEPTION 'SELLER_JOURNAL_LINE_CANNOT_MOVE' USING ERRCODE='55000';
+    END IF;
   ELSE
     v_store_id:=NEW.store_id; v_entry_id:=NEW.journal_entry_id;
-  END IF;
-  IF TG_OP='UPDATE' AND
-     (NEW.store_id IS DISTINCT FROM OLD.store_id OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id) THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_LINE_CANNOT_MOVE' USING ERRCODE='55000';
   END IF;
   SELECT e.status INTO v_status
   FROM private.seller_journal_entries e
@@ -141,7 +141,7 @@ BEGIN
   IF NOT FOUND OR v_status<>'draft' THEN
     RAISE EXCEPTION 'SELLER_JOURNAL_LINES_DRAFT_ONLY' USING ERRCODE='55000';
   END IF;
-  IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+  IF NEW.id IS NULL THEN RETURN OLD; END IF;
   RETURN NEW;
 END;
 $function$;
