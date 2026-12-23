@@ -76,8 +76,6 @@ INSERT INTO private.inventory_cost_layer_balances(store_id,cost_layer_id,remaini
  ('10000000-0000-0000-0000-000000000001','80000000-0000-0000-0000-000000000003',3,150);
 
 -- Permission catalog and inventory_manager grant are seeded by the SQL prototype.
-INSERT INTO private.store_role_permissions(role_name,permission_key)
-VALUES('inventory_manager','accounting.cost_layer.post');
 
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
