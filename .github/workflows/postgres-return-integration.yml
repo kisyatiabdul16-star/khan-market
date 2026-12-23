@@ -43,3 +43,16 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: bash tests/postgres/test_return_inspection_concurrency.sh
+
+      - name: Create live-schema-compatible disposable database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres khan_live_schema_contract
+      - name: Build live-schema-compatible return fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_live_schema_contract -v ON_ERROR_STOP=1 -f tests/postgres/live_schema_return_fixture.sql
+      - name: Run live-schema-compatible return integration checks
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_live_schema_contract -v ON_ERROR_STOP=1 -f tests/postgres/live_schema_return_tests.sql
