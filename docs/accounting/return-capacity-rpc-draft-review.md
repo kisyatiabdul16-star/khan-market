@@ -36,9 +36,10 @@ Both call one shared private helper, `private.delivery_allocation_dispatch_capac
 - Existing return-inspection disposable PostgreSQL suite: PASS on run [51362291009](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362291009). This includes return event/movement atomicity, idempotency, over-inspection, permissions, generated balance column, and concurrent inspection.
 - SQL-source contract tests: PASS in [51362959674](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362959674); the same checks also passed on later commits.
 - Exact draft SQL compilation in disposable PostgreSQL: PASS in [51363266981](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363266981).
-- First end-to-end RPC exercise: FAIL. The first fixture version seeded inspection at the wrong point relative to the pre-inspection assertion; a subsequent version also exposed a role-boundary mistake in the test setup. The test was rewritten into separate pre-inspection and post-inspection phases, with the inspection seed performed by the fixture owner.
-- Retest of the corrected RPC exercise is pending in [51363570944](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363570944).
-- The fixture is intentionally minimal and not a full live Supabase schema. No SQL runtime PASS is claimed until the corrected end-to-end exercise succeeds.
+- First end-to-end RPC exercise exposed fixture sequencing/role setup errors; both were corrected by separating the pre-inspection and post-inspection phases and seeding the immutable inspection row as the fixture owner.
+- Corrected end-to-end exercise: PASS in [51363570944](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363570944). The job completed successfully, including all earlier return-inspection tests, concurrent inspection race test, SQL draft compilation, and both candidate/create RPC behavior checks.
+- Verified cases in the exact draft runtime fixture: returned-without-inspection yields zero capacity; create rejects before inspection; two verified-good units restore exactly two units; candidate and create agree; exact available quantity can be created; additional quantity is rejected; cancelled delivery releases assignment; delivered delivery remains assigned.
+- The fixture is intentionally minimal and not a full live Supabase schema. This PASS proves the draft against the disposable RPC fixture, not against the complete production schema or live Supabase.
 
 ## Blocking prerequisites before this can become a migration
 
