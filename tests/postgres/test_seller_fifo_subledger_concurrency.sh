@@ -8,19 +8,19 @@ set -euo pipefail
 : "${PGDATABASE:=khan_seller_fifo}"
 
 run_issue() {
-  local operation_id="$1"
+  local order_id="$1"
   local request_id="$2"
   psql -v ON_ERROR_STOP=1 <<SQL
 SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
-SELECT public.seller_post_dispatch_inventory_issue('$operation_id','$request_id');
+SELECT public.seller_post_dispatch_inventory_issue('$order_id','$request_id');
 SQL
 }
 
 set +e
-run_issue "60000000-0000-0000-0000-000000000003" "70000000-0000-0000-0000-000000000003" >/tmp/seller-fifo-race-a.log 2>&1 &
+run_issue "103" "70000000-0000-0000-0000-000000000003" >/tmp/seller-fifo-race-a.log 2>&1 &
 pid_a=$!
-run_issue "60000000-0000-0000-0000-000000000004" "70000000-0000-0000-0000-000000000004" >/tmp/seller-fifo-race-b.log 2>&1 &
+run_issue "104" "70000000-0000-0000-0000-000000000004" >/tmp/seller-fifo-race-b.log 2>&1 &
 pid_b=$!
 wait "$pid_a"
 status_a=$?
