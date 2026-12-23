@@ -1,10 +1,10 @@
 -- Minimal live-schema-compatible PostgreSQL fixture. TEST ONLY; never a production migration.
-DO $
+DO $role$
 BEGIN
   CREATE ROLE authenticated NOLOGIN;
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $role$;
-DO $
+DO $role$
 BEGIN
   CREATE ROLE anon NOLOGIN;
 EXCEPTION WHEN duplicate_object THEN NULL;
