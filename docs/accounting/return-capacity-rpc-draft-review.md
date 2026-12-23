@@ -34,12 +34,11 @@ Both call one shared private helper, `private.delivery_allocation_dispatch_capac
 ## Verification status
 
 - Existing return-inspection disposable PostgreSQL suite: PASS on run [51362291009](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362291009). This includes return event/movement atomicity, idempotency, over-inspection, permissions, generated balance column, and concurrent inspection.
-- SQL-source contract tests: PASS in [51362959674](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362959674); the same checks also passed on later commits.
-- Exact draft SQL compilation in disposable PostgreSQL: PASS in [51363266981](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363266981).
-- First end-to-end RPC exercise exposed fixture sequencing/role setup errors; both were corrected by separating the pre-inspection and post-inspection phases and seeding the immutable inspection row as the fixture owner.
-- Corrected end-to-end exercise: PASS in [51363570944](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363570944). The job completed successfully, including all earlier return-inspection tests, concurrent inspection race test, SQL draft compilation, and both candidate/create RPC behavior checks.
-- Verified cases in the exact draft runtime fixture: returned-without-inspection yields zero capacity; create rejects before inspection; two verified-good units restore exactly two units; candidate and create agree; exact available quantity can be created; additional quantity is rejected; cancelled delivery releases assignment; delivered delivery remains assigned.
-- The fixture is intentionally minimal and not a full live Supabase schema. This PASS proves the draft against the disposable RPC fixture, not against the complete production schema or live Supabase.
+- Earlier isolated RPC exercise: PASS in [51363570944](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363570944).
+- Final integrated return-inspection + capacity suite: PASS in [51366511580](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511580), commit `15af1660e89170e383a971ad3b8f140499199146`.
+- Static SQL-source and model tests: PASS in [51366511347](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511347).
+- Verified cases: returned-without-inspection yields zero capacity; only good quantities restore capacity; damaged/lost quantities do not; candidate and create agree; exact available quantity can be created; excess and NULL item payloads are rejected; cancelled delivery releases assignment; returned and delivered deliveries remain assigned.
+- The fixture is intentionally minimal and not a full live Supabase schema. This PASS proves the drafts against the disposable compatibility fixture, not against the complete production schema or live Supabase.
 
 ## Blocking prerequisites before this can become a migration
 
