@@ -101,7 +101,7 @@ BEGIN
     v_count >= 2 AND v_debits > 0 AND v_debits = v_credits
     AND v_currency_count = 1 AND v_currency_mismatch_count = 0
   ) THEN
-    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'SELLER_JOURNAL_NOT_BALANCED';
+    RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED';
   END IF;
   NEW.posted_at := pg_catalog.now();
   RETURN NEW;
