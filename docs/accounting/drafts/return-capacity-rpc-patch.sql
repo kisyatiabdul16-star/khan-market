@@ -51,7 +51,7 @@ $capacity$;
 
 -- Internal helper: only SECURITY DEFINER RPC owners should invoke it.
 REVOKE ALL ON FUNCTION private.delivery_allocation_dispatch_capacity(uuid,bigint,uuid,bigint)
-FROM PUBLIC, anon, authenticated;
+FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.seller_create_order_delivery(
   p_store_id uuid,
@@ -208,7 +208,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.seller_create_order_delivery(uuid,bigint,jsonb,uuid,uuid,text,text,text,text,text,timestamptz)
-FROM PUBLIC, anon;
+FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.seller_create_order_delivery(uuid,bigint,jsonb,uuid,uuid,text,text,text,text,text,timestamptz)
 TO authenticated;
 
