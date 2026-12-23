@@ -61,7 +61,13 @@ CREATE TABLE private.seller_journal_lines (
   line_number integer NOT NULL CHECK (line_number > 0),
   debit_amount numeric(24,6) NOT NULL DEFAULT 0 CHECK (debit_amount >= 0),
   credit_amount numeric(24,6) NOT NULL DEFAULT 0 CHECK (credit_amount >= 0),
-  currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}
+  currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  account_code_snapshot text NOT NULL,
+  account_name_snapshot text NOT NULL,
+  semantic_key_snapshot text NOT NULL,
+  description text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
+  FOREIGN KEY (store_id, journal_entry_id)
     REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT,
   FOREIGN KEY (store_id, account_id)
     REFERENCES private.seller_ledger_accounts(store_id, id) ON DELETE RESTRICT,
