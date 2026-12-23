@@ -85,23 +85,25 @@ SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002'
 DO $$
 DECLARE v_result jsonb; v_replay jsonb; v_count bigint; v_remaining bigint; v_value numeric;
 BEGIN
-  v_result:=public.seller_post_dispatch_inventory_issue(
+  v_result:=public.seller_complete_order_with_inventory_fulfillment(
     101,'70000000-0000-0000-0000-000000000001'
   );
-  IF (v_result->>'total_value')::numeric<>740 OR (v_result->>'replayed')::boolean THEN
+  IF (v_result #>> '{seller_inventory_issue,total_value}')::numeric<>740
+     OR (v_result #>> '{seller_inventory_issue,replayed}')::boolean THEN
     RAISE EXCEPTION 'FIFO dispatch value/result incorrect: %',v_result;
   END IF;
 
-  v_replay:=public.seller_post_dispatch_inventory_issue(
+  v_replay:=public.seller_complete_order_with_inventory_fulfillment(
     101,'70000000-0000-0000-0000-000000000001'
   );
-  IF (v_replay->>'replayed')::boolean IS DISTINCT FROM true
-     OR v_replay->>'journal_entry_id' IS DISTINCT FROM v_result->>'journal_entry_id' THEN
+  IF (v_replay #>> '{seller_inventory_issue,replayed}')::boolean IS DISTINCT FROM true
+     OR (v_replay #>> '{seller_inventory_issue,journal_entry_id}')
+        IS DISTINCT FROM (v_result #>> '{seller_inventory_issue,journal_entry_id}') THEN
     RAISE EXCEPTION 'exact seller dispatch replay did not return original journal';
   END IF;
 
   BEGIN
-    PERFORM public.seller_post_dispatch_inventory_issue(
+    PERFORM public.seller_complete_order_with_inventory_fulfillment(
       102,'70000000-0000-0000-0000-000000000001'
     );
     RAISE EXCEPTION 'request ID from another order was accepted' USING ERRCODE='P0001';
@@ -109,7 +111,7 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.seller_post_dispatch_inventory_issue(
+    PERFORM public.seller_complete_order_with_inventory_fulfillment(
       102,'70000000-0000-0000-0000-000000000002'
     );
     RAISE EXCEPTION 'insufficient FIFO quantity was accepted' USING ERRCODE='P0001';
@@ -117,7 +119,7 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.seller_post_dispatch_inventory_issue(
+    PERFORM public.seller_complete_order_with_inventory_fulfillment(
       201,'70000000-0000-0000-0000-000000000005'
     );
     RAISE EXCEPTION 'cross-store dispatch posting was accepted' USING ERRCODE='P0001';
