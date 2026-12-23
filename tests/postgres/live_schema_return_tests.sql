@@ -190,3 +190,25 @@ BEGIN
   NULL;
  END;
 END $$;
+
+-- Capacity contract: returned deliveries remain assigned until inspected-good quantity is posted.
+DO $$
+DECLARE v_capacity bigint;
+BEGIN
+ SELECT greatest(a.fulfilled_quantity
+   + coalesce((SELECT sum(i.good_quantity)
+       FROM private.order_delivery_return_inspections i
+       WHERE i.store_id=a.store_id AND i.allocation_id=a.id),0)
+   - coalesce((SELECT sum(di.quantity)
+       FROM private.order_delivery_items di
+       JOIN private.order_deliveries d
+         ON d.id=di.delivery_id AND d.order_id=di.order_id AND d.store_id=di.store_id
+       WHERE di.store_id=a.store_id AND di.order_id=a.order_id
+         AND di.allocation_id=a.id AND d.status<>'cancelled'),0),0)
+ INTO v_capacity
+ FROM public.order_item_inventory_allocations a
+ WHERE a.id='40000000-0000-0000-0000-000000000004';
+ IF v_capacity<>2 THEN
+  RAISE EXCEPTION 'returned assignment capacity must count only verified good return units; got %',v_capacity;
+ END IF;
+END $$;
