@@ -79,24 +79,6 @@ CREATE TABLE private.seller_journal_lines (
   )
 );
 
-CREATE FUNCTION private.reject_posted_seller_journal_mutation()
-RETURNS trigger
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $function$
-BEGIN
-  RAISE 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE';
-  RETURN NULL;
-END;
-$function$;
-
-CREATE TRIGGER seller_journal_entries_posted_immutable
-BEFORE UPDATE OR DELETE ON private.seller_journal_entries
-FOR EACH ROW
-WHEN (OLD.status IN ('posted','void'))
-EXECUTE FUNCTION private.reject_posted_seller_journal_mutation();
-
 CREATE TABLE private.inventory_cost_layers (
   id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
   store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE RESTRICT,
@@ -136,20 +118,6 @@ CREATE TABLE private.inventory_cost_layers (
   )
 );
 
-CREATE FUNCTION private.prevent_cost_layer_mutation()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $function$
-BEGIN
-  RAISE 'INVENTORY_COST_LAYER_IS_IMMUTABLE';
-  RETURN NULL;
-END;
-$function$;
-CREATE TRIGGER inventory_cost_layers_append_only
-BEFORE UPDATE OR DELETE ON private.inventory_cost_layers
-FOR EACH ROW EXECUTE FUNCTION private.prevent_cost_layer_mutation();
-
 CREATE TABLE private.inventory_cost_layer_balances (
   store_id uuid NOT NULL,
   cost_layer_id uuid NOT NULL,
@@ -183,20 +151,6 @@ CREATE TABLE private.inventory_cost_allocations (
   UNIQUE (store_id,request_id,allocation_id,cost_layer_id),
   UNIQUE (id,store_id)
 );
-
-CREATE FUNCTION private.prevent_cost_allocation_mutation()
-RETURNS trigger
-LANGUAGE plpgsql
-SET search_path = ''
-AS $function$
-BEGIN
-  RAISE 'INVENTORY_COST_ALLOCATION_IS_IMMUTABLE';
-  RETURN NULL;
-END;
-$function$;
-CREATE TRIGGER inventory_cost_allocations_append_only
-BEFORE UPDATE OR DELETE ON private.inventory_cost_allocations
-FOR EACH ROW EXECUTE FUNCTION private.prevent_cost_allocation_mutation();
 
 CREATE TABLE private.inventory_cost_allocation_balances (
   store_id uuid NOT NULL,
