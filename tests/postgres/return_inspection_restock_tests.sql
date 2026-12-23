@@ -64,6 +64,17 @@ BEGIN
     RAISE EXCEPTION 'first return inspection unexpectedly replayed';
   END IF;
 
+  -- Null item payload must fail closed instead of creating an empty delivery.
+  BEGIN
+    PERFORM public.seller_create_order_delivery(
+      '10000000-0000-0000-0000-000000000001',101,NULL,
+      '70000000-0000-0000-0000-000000000012'
+    );
+    RAISE EXCEPTION 'delivery create accepted a null item payload' USING ERRCODE='P0001';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM <> 'DELIVERY_ITEMS_REQUIRED' THEN RAISE; END IF;
+  END;
+
   -- Candidate calculation restores only the two verified-good units, not damaged/lost.
   SELECT assigned_quantity,available_quantity INTO v_assigned,v_available
   FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
