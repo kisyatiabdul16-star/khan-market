@@ -232,6 +232,14 @@ BEGIN
 
   -- Lost-only returns are recorded without changing inventory or creating a zero-delta movement.
   IF p_good_quantity::numeric + p_damaged_quantity::numeric > 0 THEN
+    IF EXISTS (
+      SELECT 1 FROM public.inventory_movements m
+      WHERE m.store_id = v_store_id AND m.request_id = p_request_id
+    ) THEN
+      RAISE EXCEPTION 'RETURN_REQUEST_ID_ALREADY_USED_BY_INVENTORY_MOVEMENT'
+        USING ERRCODE = '22023';
+    END IF;
+
     SELECT b.on_hand_units, b.reserved_units, b.blocked_units
       INTO v_on_hand, v_reserved, v_blocked
     FROM public.inventory_balances b
