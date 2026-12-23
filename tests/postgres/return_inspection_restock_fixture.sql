@@ -77,7 +77,7 @@ CREATE TABLE private.store_delivery_partners(
   UNIQUE(id,store_id)
 );
 CREATE TABLE private.order_deliveries(
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id bigint NOT NULL,
   store_id uuid NOT NULL,
   partner_id uuid,
