@@ -25,15 +25,6 @@ BEGIN
     '50000000-0000-0000-0000-000000000005','40000000-0000-0000-0000-000000000004',
     '60000000-0000-0000-0000-000000000006',2,1,1);
   IF v_id <> v_again THEN RAISE EXCEPTION 'idempotent replay returned a different event'; END IF;
-  SELECT count(*) INTO v_count FROM private.return_events;
-  IF v_count <> 1 THEN RAISE EXCEPTION 'duplicate event on replay'; END IF;
-  SELECT available_units,blocked_units INTO v_available,v_blocked
-  FROM private.inventory_balances
-  WHERE store_id='10000000-0000-0000-0000-000000000001'
-    AND allocation_id='40000000-0000-0000-0000-000000000004';
-  IF v_available <> 10 OR v_blocked <> 2 THEN
-    RAISE EXCEPTION 'stock disposition incorrect: available %, blocked %',v_available,v_blocked;
-  END IF;
   BEGIN
     PERFORM private.inspect_delivery_return(
       '10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003',
@@ -56,12 +47,26 @@ END $$;
 
 DO $$
 BEGIN
-  IF has_table_privilege(current_user,'private.return_events','SELECT') THEN
+  IF has_table_privilege('authenticated','private.return_events','SELECT') THEN
     RAISE EXCEPTION 'authenticated role can read private return events directly';
   END IF;
-  IF NOT has_function_privilege(current_user,
+  IF NOT has_function_privilege('authenticated',
     'private.inspect_delivery_return(uuid,uuid,uuid,uuid,uuid,bigint,bigint,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'authenticated role cannot execute inspection RPC';
   END IF;
-END $$;
+END $;
 RESET ROLE;
+
+DO $
+DECLARE v_count integer; v_available bigint; v_blocked bigint;
+BEGIN
+  SELECT count(*) INTO v_count FROM private.return_events;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'duplicate event on replay'; END IF;
+  SELECT available_units,blocked_units INTO v_available,v_blocked
+  FROM private.inventory_balances
+  WHERE store_id='10000000-0000-0000-0000-000000000001'
+    AND allocation_id='40000000-0000-0000-0000-000000000004';
+  IF v_available <> 10 OR v_blocked <> 2 THEN
+    RAISE EXCEPTION 'stock disposition incorrect: available %, blocked %',v_available,v_blocked;
+  END IF;
+END $;
