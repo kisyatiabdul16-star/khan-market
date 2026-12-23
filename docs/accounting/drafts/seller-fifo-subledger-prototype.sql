@@ -237,7 +237,8 @@ CREATE TABLE private.inventory_cost_allocations (
     REFERENCES public.order_item_inventory_allocations(id,order_id,store_id) ON DELETE RESTRICT,
   FOREIGN KEY (store_id,cost_layer_id)
     REFERENCES private.inventory_cost_layers(store_id,id) ON DELETE RESTRICT,
-  UNIQUE (store_id,request_id,allocation_id,cost_layer_id)
+  UNIQUE (store_id,request_id,allocation_id,cost_layer_id),
+  UNIQUE (id,store_id)
 );
 
 CREATE FUNCTION private.prevent_cost_allocation_mutation()
@@ -255,11 +256,13 @@ FOR EACH ROW EXECUTE FUNCTION private.prevent_cost_allocation_mutation();
 
 CREATE TABLE private.inventory_cost_allocation_balances (
   store_id uuid NOT NULL,
-  allocation_id uuid NOT NULL REFERENCES private.inventory_cost_allocations(id) ON DELETE RESTRICT,
+  allocation_id uuid NOT NULL,
   remaining_quantity bigint NOT NULL CHECK (remaining_quantity >= 0),
   remaining_value numeric(24,6) NOT NULL CHECK (remaining_value >= 0),
   updated_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
-  PRIMARY KEY (allocation_id)
+  PRIMARY KEY (allocation_id),
+  FOREIGN KEY (allocation_id,store_id)
+    REFERENCES private.inventory_cost_allocations(id,store_id) ON DELETE RESTRICT
 );
 
 ALTER TABLE private.seller_accounting_profiles ENABLE ROW LEVEL SECURITY;
@@ -307,6 +310,7 @@ DECLARE
   v_payload jsonb;
   v_payload_hash text;
   v_existing record;
+  v_cost_allocation_id uuid;
   v_event record;
   v_layer record;
   v_remaining bigint;
@@ -415,7 +419,7 @@ BEGIN
 
   -- Stable order: product/location/allocation first, then FIFO layer received_at/id.
   FOR v_event IN
-    SELECT e.allocation_id,e.order_id,e.quantity,a.location_id,a.product_id
+    SELECT e.allocation_id,e.order_id,e.quantity,a.location_id,a.product_id,a.fulfilled_quantity
     FROM public.order_inventory_allocation_events e
     JOIN public.order_item_inventory_allocations a
       ON a.id=e.allocation_id AND a.order_id=e.order_id AND a.store_id=e.store_id
@@ -423,7 +427,9 @@ BEGIN
     ORDER BY a.product_id,a.location_id,e.allocation_id
     FOR UPDATE OF a
   LOOP
-    IF v_event.quantity<=0 THEN RAISE EXCEPTION 'INVALID_FULFILLED_ALLOCATION_QUANTITY'; END IF;
+    IF v_event.quantity<=0 OR v_event.quantity>v_event.fulfilled_quantity THEN
+      RAISE EXCEPTION 'INVALID_FULFILLED_ALLOCATION_QUANTITY';
+    END IF;
     v_remaining:=v_event.quantity;
 
     FOR v_layer IN
@@ -463,11 +469,11 @@ BEGIN
       ) VALUES (
         v_store_id,p_operation_id,v_event.order_id,v_event.allocation_id,v_layer.id,
         v_take,v_take_value,v_currency,p_request_id,v_actor
-      ) RETURNING id INTO v_existing.id;
+      ) RETURNING id INTO v_cost_allocation_id;
 
       INSERT INTO private.inventory_cost_allocation_balances(
         store_id,allocation_id,remaining_quantity,remaining_value
-      ) VALUES (v_store_id,v_existing.id,v_take,v_take_value);
+      ) VALUES (v_store_id,v_cost_allocation_id,v_take,v_take_value);
 
       v_total_value:=v_total_value+v_take_value;
       v_remaining:=v_remaining-v_take;
