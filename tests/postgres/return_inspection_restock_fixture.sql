@@ -70,13 +70,32 @@ CREATE TABLE public.order_item_inventory_allocations(
   FOREIGN KEY(store_id,product_id) REFERENCES public.products(store_id,id),
   CHECK(released_quantity+fulfilled_quantity<=allocated_quantity)
 );
+CREATE TABLE private.store_delivery_partners(
+  id uuid PRIMARY KEY,
+  store_id uuid NOT NULL REFERENCES public.stores(id),
+  is_active boolean NOT NULL DEFAULT true,
+  UNIQUE(id,store_id)
+);
 CREATE TABLE private.order_deliveries(
   id uuid PRIMARY KEY,
   order_id bigint NOT NULL,
   store_id uuid NOT NULL,
+  partner_id uuid,
   status text NOT NULL CHECK(status IN ('planned','assigned','handed_over','in_transit','out_for_delivery','delivered','delivery_failed','returned','cancelled')),
+  tracking_reference text,
+  tracking_url text,
+  driver_name text,
+  driver_phone text,
+  dispatch_note text,
+  estimated_delivery_at timestamptz,
+  handed_over_at timestamptz,
+  delivered_at timestamptz,
+  created_by uuid REFERENCES auth.users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(id,order_id,store_id),
-  FOREIGN KEY(order_id,store_id) REFERENCES public.orders(id,store_id)
+  FOREIGN KEY(order_id,store_id) REFERENCES public.orders(id,store_id),
+  FOREIGN KEY(partner_id,store_id) REFERENCES private.store_delivery_partners(id,store_id)
 );
 CREATE TABLE private.order_delivery_items(
   id uuid PRIMARY KEY,
@@ -89,6 +108,25 @@ CREATE TABLE private.order_delivery_items(
   UNIQUE(delivery_id,allocation_id),
   FOREIGN KEY(delivery_id,order_id,store_id) REFERENCES private.order_deliveries(id,order_id,store_id),
   FOREIGN KEY(allocation_id,order_id,store_id) REFERENCES public.order_item_inventory_allocations(id,order_id,store_id)
+);
+
+CREATE TABLE private.order_delivery_events(
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  delivery_id uuid NOT NULL,
+  order_id bigint NOT NULL,
+  store_id uuid NOT NULL,
+  request_id uuid NOT NULL,
+  event_type text NOT NULL,
+  from_status text,
+  to_status text,
+  note text,
+  location_label text,
+  occurred_at timestamptz NOT NULL DEFAULT now(),
+  performed_by uuid REFERENCES auth.users(id),
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(store_id,request_id),
+  FOREIGN KEY(delivery_id,order_id,store_id) REFERENCES private.order_deliveries(id,order_id,store_id)
 );
 
 CREATE TABLE public.inventory_balances(
@@ -163,6 +201,10 @@ CREATE TABLE public.store_members(
   status text NOT NULL,
   PRIMARY KEY(store_id,user_id)
 );
+INSERT INTO private.store_permission_catalog(permission_key,description,is_active)
+VALUES ('delivery.manage','Manage delivery assignments',true);
+INSERT INTO private.store_role_permissions(role_name,permission_key)
+VALUES ('inventory_manager','delivery.manage');
 
 CREATE FUNCTION private.store_has_permission(p_store_id uuid,p_permission text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
