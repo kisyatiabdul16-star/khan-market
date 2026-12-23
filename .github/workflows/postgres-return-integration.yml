@@ -56,8 +56,24 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d khan_live_schema_contract -v ON_ERROR_STOP=1 -f tests/postgres/live_schema_return_tests.sql
-
       - name: Run live-schema-compatible concurrent return race test
         env:
           PGPASSWORD: postgres
         run: bash tests/postgres/test_live_schema_return_concurrency.sh
+
+      - name: Create disposable return-capacity RPC database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres khan_return_capacity_rpc
+      - name: Build return-capacity RPC fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_capacity_rpc -v ON_ERROR_STOP=1 -f tests/postgres/return_capacity_rpc_fixture.sql
+      - name: Compile exact return-capacity SQL draft
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_capacity_rpc -v ON_ERROR_STOP=1 -f docs/accounting/drafts/return-capacity-rpc-patch.sql
+      - name: Exercise delivery candidate and creation RPCs
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_return_capacity_rpc -v ON_ERROR_STOP=1 -f tests/postgres/return_capacity_rpc_tests.sql
