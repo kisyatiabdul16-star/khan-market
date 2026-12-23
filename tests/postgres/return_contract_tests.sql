@@ -66,3 +66,77 @@ BEGIN
     RAISE EXCEPTION 'authenticated role cannot execute inspection RPC';
   END IF;
 END $$;
+
+-- Permission denial and transactional rollback checks.
+CREATE FUNCTION private.fail_return_movement_insert() RETURNS trigger
+LANGUAGE plpgsql SET search_path = ''
+AS $$ BEGIN RAISE EXCEPTION 'forced movement write failure'; END $$;
+CREATE TRIGGER force_return_movement_failure
+BEFORE INSERT ON private.inventory_movements
+FOR EACH ROW EXECUTE FUNCTION private.fail_return_movement_insert();
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
+DO $$
+DECLARE v_count integer; v_on_hand bigint;
+BEGIN
+  BEGIN
+    PERFORM private.inspect_delivery_return(
+      '10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003',
+      '50000000-0000-0000-0000-000000000005','40000000-0000-0000-0000-000000000004',
+      '80000000-0000-0000-0000-000000000008',1,0,0);
+    RAISE EXCEPTION 'forced movement failure unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%forced movement write failure%' THEN RAISE; END IF;
+  END;
+END $$;
+RESET ROLE;
+DROP TRIGGER force_return_movement_failure ON private.inventory_movements;
+DROP FUNCTION private.fail_return_movement_insert();
+
+DO $$
+DECLARE v_count integer; v_on_hand bigint;
+BEGIN
+  SELECT count(*) INTO v_count FROM private.return_events
+  WHERE request_id='80000000-0000-0000-0000-000000000008';
+  IF v_count <> 0 THEN RAISE EXCEPTION 'return event survived failed movement transaction'; END IF;
+  SELECT on_hand_units INTO v_on_hand FROM private.inventory_balances
+  WHERE store_id='10000000-0000-0000-0000-000000000001'
+    AND allocation_id='40000000-0000-0000-0000-000000000004';
+  IF v_on_hand <> 13 THEN RAISE EXCEPTION 'stock changed despite failed movement: %',v_on_hand; END IF;
+END $$;
+
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','90000000-0000-0000-0000-000000000009',false);
+DO $$
+BEGIN
+  BEGIN
+    PERFORM private.inspect_delivery_return(
+      '10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003',
+      '50000000-0000-0000-0000-000000000005','40000000-0000-0000-0000-000000000004',
+      '90000000-0000-0000-0000-000000000010',1,0,0);
+    RAISE EXCEPTION 'unauthorized actor unexpectedly inspected return';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%return permission denied%' THEN RAISE; END IF;
+  END;
+END $$;
+RESET ROLE;
+
+DO $$
+BEGIN
+  BEGIN
+    UPDATE private.inventory_movements SET on_hand_delta=999
+    WHERE request_id='60000000-0000-0000-0000-000000000006';
+    RAISE EXCEPTION 'append-only movement unexpectedly updated';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%inventory movements are append-only%' THEN RAISE; END IF;
+  END;
+  BEGIN
+    UPDATE private.inventory_balances SET available_units=999
+    WHERE store_id='10000000-0000-0000-0000-000000000001'
+      AND allocation_id='40000000-0000-0000-0000-000000000004';
+    RAISE EXCEPTION 'generated available_units unexpectedly writable';
+  EXCEPTION WHEN generated_always THEN
+    NULL;
+  END;
+END $$;
