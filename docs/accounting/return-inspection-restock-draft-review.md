@@ -85,8 +85,16 @@ Coverage includes:
 - excess re-dispatch and NULL item payload rejection;
 - concurrent inspection of the same delivery item.
 
+## Verification results
+
+<badge>CI PASS</badge> PostgreSQL 16 end-to-end disposable suite completed successfully on commit `15af1660e89170e383a971ad3b8f140499199146`:
+- [PostgreSQL integration run 51366511580 — SUCCESS](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511580)
+- [Static model and SQL-source contract run 51366511347 — SUCCESS](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511347)
+
+The passing job executed both SQL drafts and all database-level assertions, including the concurrent same-item race. Exactly one concurrent inspection posted, with the accepted quantity and balance movement reconciled. Delivery candidate and create RPCs agreed after the return inspection; the exact eligible quantity was accepted and excess quantity was rejected.
+
 The fixture is a focused compatibility subset, not a full pg_dump of the live database. A passing fixture run does not by itself prove production deployment safety.
 
 ## Release gate
 
-**Production: NO-GO.** No live Supabase DDL/DML, migration, seller journal, merge to main, or paid branch has been executed or created. This draft requires final CI PASS, full-schema review, and explicit production authorization before it can be moved into the migration chain.
+**Production: NO-GO.** No live Supabase DDL/DML, migration, seller journal, merge to main, or paid branch has been executed or created. Before production, the draft still needs full-schema migration-chain review, migration/rollback rehearsal, live project backup confirmation, and explicit production authorization.
