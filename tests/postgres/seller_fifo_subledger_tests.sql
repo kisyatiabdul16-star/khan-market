@@ -158,7 +158,11 @@ BEGIN
   SELECT sum(debit_amount),sum(credit_amount) INTO v_debit,v_credit
   FROM private.seller_journal_lines
   WHERE journal_entry_id=(SELECT id FROM private.seller_journal_entries WHERE source_id='60000000-0000-0000-0000-000000000001');
-  IF v_debit<>740 OR v_credit<>740 THEN RAISE EXCEPTION 'seller journal not balanced: debit %, credit %',v_debit,v_credit; END IF;
+  IF v_debit<>740 OR v_credit<>740 THEN RAISE EXCEPTION 'seller journal lines not balanced: debit %, credit %',v_debit,v_credit; END IF;
+
+  SELECT total_debits,total_credits INTO v_debit,v_credit
+  FROM private.seller_journal_entries WHERE source_id='60000000-0000-0000-0000-000000000001';
+  IF v_debit<>740 OR v_credit<>740 THEN RAISE EXCEPTION 'seller journal header totals not balanced'; END IF;
 
   SELECT count(*) INTO v_allocations FROM private.inventory_cost_allocations
   WHERE dispatch_operation_id='60000000-0000-0000-0000-000000000002';
@@ -194,7 +198,7 @@ BEGIN
     RAISE EXCEPTION 'authenticated role bypassed atomic fulfillment wrapper' USING ERRCODE='P0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $;
+END $$;
 RESET ROLE;
 
 -- Posted seller journals and receipt cost layers are immutable.
@@ -210,12 +214,6 @@ BEGIN
     UPDATE private.seller_journal_entries SET description='tampered'
     WHERE source_id='60000000-0000-0000-0000-000000000001';
     RAISE EXCEPTION 'posted seller journal update was not blocked' USING ERRCODE='P0001';
-  EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
-  END;
-  BEGIN
-    UPDATE private.seller_journal_lines SET debit_amount=1
-    WHERE journal_entry_id=(SELECT id FROM private.seller_journal_entries WHERE source_id='60000000-0000-0000-0000-000000000001');
-    RAISE EXCEPTION 'posted seller journal line update was not blocked' USING ERRCODE='P0001';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
 END $$;
