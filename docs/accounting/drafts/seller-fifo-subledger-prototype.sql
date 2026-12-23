@@ -88,7 +88,7 @@ DECLARE
   v_count bigint;
   v_currency_count bigint;
 BEGIN
-  IF OLD.status IN ('posted','void') THEN
+  IF coalesce(OLD.status,'')='posted' OR coalesce(OLD.status,'')='void' THEN
     RAISE EXCEPTION 'POSTED_SELLER_JOURNAL_IS_IMMUTABLE' USING ERRCODE='55000';
   END IF;
   IF NEW.status = 'posted' THEN
