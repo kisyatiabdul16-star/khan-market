@@ -54,9 +54,11 @@ The current generic ephemeral PostgreSQL fixture validates transaction principle
 
 ## Gate
 
-- Ephemeral fixture SQL tests: PASS as of the successful run recorded in the branch workflow.
-- Live schema compatibility inspection: PASS for read-only discovery; implementation compatibility is NOT YET PASS.
-- Live RPC integration, adversarial tenant tests and concurrent production-equivalent tests: PENDING.
+- Ephemeral generic return fixture: PASS.
+- Live-schema-compatible return inspection/restock SQL draft compilation and integration tests: PASS in [51366511580](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511580).
+- Return-aware delivery candidate/create RPC draft compilation and integrated behavior tests: PASS in the same run.
+- Static SQL source-contract/model tests: PASS in [51366511347](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51366511347).
+- The passing fixture is a focused live-schema-compatible subset, not a complete production schema snapshot. Full-schema migration-chain replay, live adversarial tenant tests with real store identities, and production backup/rollback rehearsal remain pending.
 - Production release: NO-GO. No production changes were made.
 
 ## Additional exact live constraints and role assignments
