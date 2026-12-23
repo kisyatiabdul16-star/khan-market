@@ -39,3 +39,7 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d khan_contract_test -v ON_ERROR_STOP=1 -f tests/postgres/return_contract_tests.sql
+      - name: Run concurrent return inspection race test
+        env:
+          PGPASSWORD: postgres
+        run: bash tests/postgres/test_return_inspection_concurrency.sh
