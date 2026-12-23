@@ -56,6 +56,15 @@ BEGIN
  SELECT count(*) INTO v_count FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
  WHERE allocation_id='40000000-0000-0000-0000-000000000004';
  IF v_count<>0 THEN RAISE EXCEPTION 'candidate still shows capacity after exact re-dispatch'; END IF;
+ BEGIN
+  PERFORM public.seller_create_order_delivery(
+   '10000000-0000-0000-0000-000000000001',101,
+   '[{"allocation_id":"40000000-0000-0000-0000-000000000004","quantity":1}]'::jsonb,
+   '60000000-0000-0000-0000-000000000003');
+  RAISE EXCEPTION 'create RPC accepted more than candidate capacity';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%DELIVERY_QUANTITY_EXCEEDS_ELIGIBLE_DISPATCH_QUANTITY%' THEN RAISE; END IF;
+ END;
 
  SELECT assigned_quantity,available_quantity INTO v_assigned,v_available
  FROM public.seller_get_delivery_candidates('10000000-0000-0000-0000-000000000001')
