@@ -395,7 +395,7 @@ BEGIN
     )
   ) INTO v_payload
   FROM public.order_inventory_allocation_events e
-  WHERE e.operation_id=p_operation_id AND e.store_id=v_store_id
+  WHERE e.operation_id=v_operation_id AND e.store_id=v_store_id
     AND e.event_type='fulfilled';
   IF pg_catalog.jsonb_typeof(v_payload->'allocations') IS DISTINCT FROM 'array'
      OR pg_catalog.jsonb_array_length(v_payload->'allocations')=0 THEN
@@ -454,7 +454,7 @@ BEGIN
     FROM public.order_inventory_allocation_events e
     JOIN public.order_item_inventory_allocations a
       ON a.id=e.allocation_id AND a.order_id=e.order_id AND a.store_id=e.store_id
-    WHERE e.operation_id=p_operation_id AND e.store_id=v_store_id AND e.event_type='fulfilled'
+    WHERE e.operation_id=v_operation_id AND e.store_id=v_store_id AND e.event_type='fulfilled'
     ORDER BY a.product_id,a.location_id,e.allocation_id
     FOR UPDATE OF a
   LOOP
@@ -530,7 +530,7 @@ BEGIN
     id,store_id,source_type,source_id,idempotency_key,payload_hash,currency,
     status,description,created_by
   ) VALUES (
-    v_entry_id,v_store_id,'dispatch_issue',p_operation_id,p_request_id,v_payload_hash,
+    v_entry_id,v_store_id,'dispatch_issue',v_operation_id,p_request_id,v_payload_hash,
     v_currency,'draft','Warehouse issue to seller inventory in transit',v_actor
   );
 
