@@ -34,9 +34,11 @@ Both call one shared private helper, `private.delivery_allocation_dispatch_capac
 ## Verification status
 
 - Existing return-inspection disposable PostgreSQL suite: PASS on run [51362291009](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362291009). This includes return event/movement atomicity, idempotency, over-inspection, permissions, generated balance column, and concurrent inspection.
-- New SQL-source contract tests: added and queued in workflow run [51362959674](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362959674).
-- Existing disposable PostgreSQL return suite was also triggered again by the new commit: [51362959442](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362959442).
-- The RPC draft itself has NOT yet been executed against PostgreSQL. The current disposable return fixture does not include the full live delivery creation/candidate RPC dependencies. No claim of SQL runtime PASS is made for this draft.
+- SQL-source contract tests: PASS in [51362959674](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51362959674); the same checks also passed on later commits.
+- Exact draft SQL compilation in disposable PostgreSQL: PASS in [51363266981](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363266981).
+- First end-to-end RPC exercise: FAIL. The first fixture version seeded inspection at the wrong point relative to the pre-inspection assertion; a subsequent version also exposed a role-boundary mistake in the test setup. The test was rewritten into separate pre-inspection and post-inspection phases, with the inspection seed performed by the fixture owner.
+- Retest of the corrected RPC exercise is pending in [51363570944](https://github.com/kisyatiabdul16-star/khan-market/actions/runs/51363570944).
+- The fixture is intentionally minimal and not a full live Supabase schema. No SQL runtime PASS is claimed until the corrected end-to-end exercise succeeds.
 
 ## Blocking prerequisites before this can become a migration
 
