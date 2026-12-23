@@ -1,6 +1,14 @@
 -- Minimal live-schema-compatible PostgreSQL fixture. TEST ONLY; never a production migration.
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE anon NOLOGIN;
+DO $
+BEGIN
+  CREATE ROLE authenticated NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $;
+DO $
+BEGIN
+  CREATE ROLE anon NOLOGIN;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
 
