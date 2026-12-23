@@ -101,6 +101,11 @@ CREATE TABLE public.order_inventory_allocation_events(
  FOREIGN KEY(allocation_id,order_id,store_id) REFERENCES public.order_item_inventory_allocations(id,order_id,store_id)
 );
 
+CREATE TABLE public.fulfillment_stub_calls(
+ order_id bigint NOT NULL,
+ request_id uuid NOT NULL,
+ PRIMARY KEY(order_id,request_id)
+);
 CREATE FUNCTION public.seller_complete_order_with_inventory_fulfillment(
  p_order_id bigint,p_request_id uuid
 )
@@ -120,6 +125,9 @@ BEGIN
  IF NOT FOUND THEN
   RAISE EXCEPTION 'FULFILLMENT_OPERATION_NOT_FOUND' USING ERRCODE='P0002';
  END IF;
+ INSERT INTO public.fulfillment_stub_calls(order_id,request_id)
+ VALUES(p_order_id,p_request_id)
+ ON CONFLICT(order_id,request_id) DO NOTHING;
  RETURN v_result;
 END;
 $$;
