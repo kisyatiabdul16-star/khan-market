@@ -98,7 +98,7 @@ CREATE TABLE private.order_deliveries(
   FOREIGN KEY(partner_id,store_id) REFERENCES private.store_delivery_partners(id,store_id)
 );
 CREATE TABLE private.order_delivery_items(
-  id uuid PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   delivery_id uuid NOT NULL,
   order_id bigint NOT NULL,
   store_id uuid NOT NULL,
