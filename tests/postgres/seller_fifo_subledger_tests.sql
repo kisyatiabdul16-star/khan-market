@@ -179,7 +179,17 @@ BEGIN
     RAISE EXCEPTION 'authenticated role read private cost layers directly' USING ERRCODE='P0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $$;
+  BEGIN
+    EXECUTE 'SELECT public.seller_post_dispatch_inventory_issue(101,''70000000-0000-0000-0000-000000000001'')';
+    RAISE EXCEPTION 'authenticated role directly called internal seller cost posting RPC' USING ERRCODE='P0001';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    EXECUTE 'SELECT public.seller_complete_order_with_inventory_fulfillment_quantity_only(101,''70000000-0000-0000-0000-000000000001'')';
+    RAISE EXCEPTION 'authenticated role bypassed atomic fulfillment wrapper' USING ERRCODE='P0001';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $;
 RESET ROLE;
 
 -- Posted seller journals and receipt cost layers are immutable.
