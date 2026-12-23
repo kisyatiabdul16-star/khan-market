@@ -86,14 +86,14 @@ DO $$
 DECLARE v_result jsonb; v_replay jsonb; v_count bigint; v_remaining bigint; v_value numeric;
 BEGIN
   v_result:=public.seller_post_dispatch_inventory_issue(
-    '60000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001'
+    101,'70000000-0000-0000-0000-000000000001'
   );
   IF (v_result->>'total_value')::numeric<>740 OR (v_result->>'replayed')::boolean THEN
     RAISE EXCEPTION 'FIFO dispatch value/result incorrect: %',v_result;
   END IF;
 
   v_replay:=public.seller_post_dispatch_inventory_issue(
-    '60000000-0000-0000-0000-000000000001','70000000-0000-0000-0000-000000000001'
+    101,'70000000-0000-0000-0000-000000000001'
   );
   IF (v_replay->>'replayed')::boolean IS DISTINCT FROM true
      OR v_replay->>'journal_entry_id' IS DISTINCT FROM v_result->>'journal_entry_id' THEN
@@ -102,15 +102,15 @@ BEGIN
 
   BEGIN
     PERFORM public.seller_post_dispatch_inventory_issue(
-      '60000000-0000-0000-0000-000000000002','70000000-0000-0000-0000-000000000001'
+      102,'70000000-0000-0000-0000-000000000001'
     );
-    RAISE EXCEPTION 'same idempotency key with changed source was accepted' USING ERRCODE='P0001';
-  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+    RAISE EXCEPTION 'request ID from another order was accepted' USING ERRCODE='P0001';
+  EXCEPTION WHEN SQLSTATE 'P0002' THEN NULL;
   END;
 
   BEGIN
     PERFORM public.seller_post_dispatch_inventory_issue(
-      '60000000-0000-0000-0000-000000000002','70000000-0000-0000-0000-000000000002'
+      102,'70000000-0000-0000-0000-000000000002'
     );
     RAISE EXCEPTION 'insufficient FIFO quantity was accepted' USING ERRCODE='P0001';
   EXCEPTION WHEN SQLSTATE '23514' THEN NULL;
@@ -118,7 +118,7 @@ BEGIN
 
   BEGIN
     PERFORM public.seller_post_dispatch_inventory_issue(
-      '60000000-0000-0000-0000-000000000005','70000000-0000-0000-0000-000000000005'
+      201,'70000000-0000-0000-0000-000000000005'
     );
     RAISE EXCEPTION 'cross-store dispatch posting was accepted' USING ERRCODE='P0001';
   EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
