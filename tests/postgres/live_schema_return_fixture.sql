@@ -3,12 +3,12 @@ DO $
 BEGIN
   CREATE ROLE authenticated NOLOGIN;
 EXCEPTION WHEN duplicate_object THEN NULL;
-END $;
+END $role$;
 DO $
 BEGIN
   CREATE ROLE anon NOLOGIN;
 EXCEPTION WHEN duplicate_object THEN NULL;
-END $;
+END $role$;
 CREATE SCHEMA auth;
 CREATE SCHEMA private;
 
