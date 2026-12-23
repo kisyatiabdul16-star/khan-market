@@ -106,6 +106,8 @@ CREATE TABLE public.fulfillment_stub_calls(
  request_id uuid NOT NULL,
  PRIMARY KEY(order_id,request_id)
 );
+-- Test-only visibility for rollback assertions while exercising the authenticated wrapper.
+GRANT SELECT ON public.fulfillment_stub_calls TO authenticated;
 CREATE FUNCTION public.seller_complete_order_with_inventory_fulfillment(
  p_order_id bigint,p_request_id uuid
 )
