@@ -108,35 +108,64 @@ BEGIN
 END;
 $function$;
 
-CREATE FUNCTION private.protect_seller_journal_lines()
+CREATE FUNCTION private.assert_seller_journal_entry_draft(
+  p_store_id uuid,
+  p_entry_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE v_status text;
+BEGIN
+  SELECT e.status INTO v_status
+  FROM private.seller_journal_entries e
+  WHERE e.id=p_entry_id AND e.store_id=p_store_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_status<>'draft' THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='SELLER_JOURNAL_LINES_DRAFT_ONLY';
+  END IF;
+END;
+$function$;
+
+CREATE FUNCTION private.protect_seller_journal_line_insert()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-DECLARE
-  v_store_id uuid;
-  v_entry_id uuid;
-  v_status text;
 BEGIN
-  IF OLD.id IS NOT NULL THEN
-    v_store_id:=OLD.store_id; v_entry_id:=OLD.journal_entry_id;
-    IF NEW.id IS NOT NULL AND
-       (NEW.store_id IS DISTINCT FROM OLD.store_id OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id) THEN
-      RAISE EXCEPTION 'SELLER_JOURNAL_LINE_CANNOT_MOVE' USING ERRCODE='55000';
-    END IF;
-  ELSE
-    v_store_id:=NEW.store_id; v_entry_id:=NEW.journal_entry_id;
-  END IF;
-  SELECT e.status INTO v_status
-  FROM private.seller_journal_entries e
-  WHERE e.id=v_entry_id AND e.store_id=v_store_id
-  FOR UPDATE;
-  IF NOT FOUND OR v_status<>'draft' THEN
-    RAISE EXCEPTION 'SELLER_JOURNAL_LINES_DRAFT_ONLY' USING ERRCODE='55000';
-  END IF;
-  IF NEW.id IS NULL THEN RETURN OLD; END IF;
+  PERFORM private.assert_seller_journal_entry_draft(NEW.store_id,NEW.journal_entry_id);
   RETURN NEW;
+END;
+$function$;
+
+CREATE FUNCTION private.protect_seller_journal_line_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.store_id IS DISTINCT FROM OLD.store_id
+     OR NEW.journal_entry_id IS DISTINCT FROM OLD.journal_entry_id THEN
+    RAISE EXCEPTION USING ERRCODE='55000', MESSAGE='SELLER_JOURNAL_LINE_CANNOT_MOVE';
+  END IF;
+  PERFORM private.assert_seller_journal_entry_draft(OLD.store_id,OLD.journal_entry_id);
+  RETURN NEW;
+END;
+$function$;
+
+CREATE FUNCTION private.protect_seller_journal_line_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  PERFORM private.assert_seller_journal_entry_draft(OLD.store_id,OLD.journal_entry_id);
+  RETURN OLD;
 END;
 $function$;
 
@@ -166,9 +195,15 @@ BEFORE UPDATE OR DELETE ON private.seller_journal_entries
 FOR EACH ROW
 WHEN (OLD.status IN ('posted','void'))
 EXECUTE FUNCTION private.reject_posted_seller_journal_mutation();
-CREATE TRIGGER seller_journal_lines_protect
-BEFORE INSERT OR UPDATE OR DELETE ON private.seller_journal_lines
-FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_lines();
+CREATE TRIGGER seller_journal_lines_insert_protect
+BEFORE INSERT ON private.seller_journal_lines
+FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_insert();
+CREATE TRIGGER seller_journal_lines_update_protect
+BEFORE UPDATE ON private.seller_journal_lines
+FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_update();
+CREATE TRIGGER seller_journal_lines_delete_protect
+BEFORE DELETE ON private.seller_journal_lines
+FOR EACH ROW EXECUTE FUNCTION private.protect_seller_journal_line_delete();
 
 CREATE TABLE private.inventory_cost_layers (
   id uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid(),
