@@ -43,12 +43,18 @@ CREATE TABLE private.seller_journal_entries (
   idempotency_key uuid NOT NULL,
   payload_hash text NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{32}$'),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  account_code_snapshot text NOT NULL,
-  account_name_snapshot text NOT NULL,
-  semantic_key_snapshot text NOT NULL,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','posted','void')),
+  total_debits numeric(24,6) NOT NULL DEFAULT 0 CHECK (total_debits>=0),
+  total_credits numeric(24,6) NOT NULL DEFAULT 0 CHECK (total_credits>=0),
   description text NOT NULL,
+  created_by uuid NOT NULL REFERENCES auth.users(id),
   created_at timestamptz NOT NULL DEFAULT pg_catalog.now(),
-  FOREIGN KEY (store_id, journal_entry_id)
+  posted_at timestamptz,
+  reversal_of uuid,
+  UNIQUE (store_id, id),
+  UNIQUE (store_id, idempotency_key),
+  UNIQUE (store_id, source_type, source_id),
+  FOREIGN KEY (store_id, reversal_of)
     REFERENCES private.seller_journal_entries(store_id, id) ON DELETE RESTRICT,
   CHECK (status<>'posted' OR (total_debits>0 AND total_debits=total_credits AND posted_at IS NOT NULL))
 );
