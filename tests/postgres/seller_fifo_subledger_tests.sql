@@ -198,11 +198,26 @@ BEGIN
     RAISE EXCEPTION 'authenticated role bypassed atomic fulfillment wrapper' USING ERRCODE='P0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
-END $$;
+  BEGIN
+    EXECUTE 'UPDATE private.inventory_cost_layers SET unit_cost=1 WHERE id=''80000000-0000-0000-0000-000000000001''';
+    RAISE EXCEPTION 'authenticated role updated immutable cost layer' USING ERRCODE='P0001';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    EXECUTE 'UPDATE private.seller_journal_entries SET description=''tampered'' WHERE source_id=''60000000-0000-0000-0000-000000000001''';
+    RAISE EXCEPTION 'authenticated role updated private seller journal' USING ERRCODE='P0001';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    EXECUTE 'DELETE FROM private.inventory_cost_allocations WHERE dispatch_operation_id=''60000000-0000-0000-0000-000000000001''';
+    RAISE EXCEPTION 'authenticated role deleted immutable FIFO allocations' USING ERRCODE='P0001';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+END $;
 RESET ROLE;
 
--- Posted seller journals and receipt cost layers are immutable.
-DO $$
+-- Private accounting rows are protected from direct client mutation by revoked table grants.
+DO $
 BEGIN
   BEGIN
     UPDATE private.inventory_cost_layers SET unit_cost=1
