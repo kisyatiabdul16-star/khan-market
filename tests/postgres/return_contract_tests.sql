@@ -14,7 +14,7 @@ SET ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
 
 DO $$
-DECLARE v_id uuid; v_again uuid; v_count integer; v_available bigint; v_blocked bigint;
+DECLARE v_id uuid; v_again uuid;
 BEGIN
   v_id := private.inspect_delivery_return(
     '10000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003',
@@ -44,20 +44,9 @@ BEGIN
     IF SQLERRM NOT LIKE '%inspection exceeds delivered quantity%' THEN RAISE; END IF;
   END;
 END $$;
-
-DO $$
-BEGIN
-  IF has_table_privilege('authenticated','private.return_events','SELECT') THEN
-    RAISE EXCEPTION 'authenticated role can read private return events directly';
-  END IF;
-  IF NOT has_function_privilege('authenticated',
-    'private.inspect_delivery_return(uuid,uuid,uuid,uuid,uuid,bigint,bigint,bigint)','EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated role cannot execute inspection RPC';
-  END IF;
-END $;
 RESET ROLE;
 
-DO $
+DO $$
 DECLARE v_count integer; v_available bigint; v_blocked bigint;
 BEGIN
   SELECT count(*) INTO v_count FROM private.return_events;
@@ -69,4 +58,11 @@ BEGIN
   IF v_available <> 10 OR v_blocked <> 2 THEN
     RAISE EXCEPTION 'stock disposition incorrect: available %, blocked %',v_available,v_blocked;
   END IF;
-END $;
+  IF has_table_privilege('authenticated','private.return_events','SELECT') THEN
+    RAISE EXCEPTION 'authenticated role can read private return events directly';
+  END IF;
+  IF NOT has_function_privilege('authenticated',
+    'private.inspect_delivery_return(uuid,uuid,uuid,uuid,uuid,bigint,bigint,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated role cannot execute inspection RPC';
+  END IF;
+END $$;
