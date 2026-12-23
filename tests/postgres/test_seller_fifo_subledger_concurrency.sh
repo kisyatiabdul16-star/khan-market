@@ -41,11 +41,12 @@ fi
 
 journal_count=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM private.seller_journal_entries WHERE source_type='dispatch_issue' AND source_id IN ('60000000-0000-0000-0000-000000000003','60000000-0000-0000-0000-000000000004')")
 allocation_count=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM private.inventory_cost_allocations WHERE dispatch_operation_id IN ('60000000-0000-0000-0000-000000000003','60000000-0000-0000-0000-000000000004')")
+fulfillment_calls=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM public.fulfillment_stub_calls WHERE request_id IN ('70000000-0000-0000-0000-000000000003','70000000-0000-0000-0000-000000000004')")
 remaining_qty=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT remaining_quantity FROM private.inventory_cost_layer_balances WHERE cost_layer_id='80000000-0000-0000-0000-000000000003'")
 remaining_value=$(psql -v ON_ERROR_STOP=1 -Atc "SELECT remaining_value FROM private.inventory_cost_layer_balances WHERE cost_layer_id='80000000-0000-0000-0000-000000000003'")
 
-if [[ "$journal_count" != "1" || "$allocation_count" != "1" || "$remaining_qty" != "1" || "$remaining_value" != "50.000000" ]]; then
-  echo "FIFO race reconciliation failed: journals=$journal_count allocations=$allocation_count qty=$remaining_qty value=$remaining_value"
+if [[ "$journal_count" != "1" || "$allocation_count" != "1" || "$fulfillment_calls" != "1" || "$remaining_qty" != "1" || "$remaining_value" != "50.000000" ]]; then
+  echo "FIFO race reconciliation failed: journals=$journal_count allocations=$allocation_count fulfillment_calls=$fulfillment_calls qty=$remaining_qty value=$remaining_value"
   cat /tmp/seller-fifo-race-a.log
   cat /tmp/seller-fifo-race-b.log
   exit 1
