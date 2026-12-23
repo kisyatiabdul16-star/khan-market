@@ -100,3 +100,26 @@ CREATE TABLE public.order_inventory_allocation_events(
  FOREIGN KEY(operation_id,store_id) REFERENCES public.order_inventory_operations(id,store_id),
  FOREIGN KEY(allocation_id,order_id,store_id) REFERENCES public.order_item_inventory_allocations(id,order_id,store_id)
 );
+
+CREATE FUNCTION public.seller_complete_order_with_inventory_fulfillment(
+ p_order_id bigint,p_request_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=''
+AS $$
+DECLARE v_result jsonb;
+BEGIN
+ SELECT op.result INTO v_result
+ FROM public.orders o
+ JOIN public.order_inventory_operations op ON op.store_id=o.store_id
+ WHERE o.id=p_order_id AND op.request_id=p_request_id
+   AND op.request_payload->>'order_id'=p_order_id::text
+   AND op.operation_type='fulfill';
+ IF NOT FOUND THEN
+  RAISE EXCEPTION 'FULFILLMENT_OPERATION_NOT_FOUND' USING ERRCODE='P0002';
+ END IF;
+ RETURN v_result;
+END;
+$$;
