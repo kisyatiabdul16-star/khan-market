@@ -557,7 +557,45 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.seller_post_dispatch_inventory_issue(bigint,uuid)
   FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.seller_post_dispatch_inventory_issue(bigint,uuid)
+
+-- Preserve the existing client RPC name while making physical fulfillment and seller
+-- value reclassification one database transaction. A cost-layer failure rolls back
+-- the original quantity fulfillment as well.
+ALTER FUNCTION public.seller_complete_order_with_inventory_fulfillment(bigint,uuid)
+  RENAME TO seller_complete_order_with_inventory_fulfillment_quantity_only;
+
+CREATE OR REPLACE FUNCTION public.seller_complete_order_with_inventory_fulfillment(
+  p_order_id bigint,
+  p_request_id uuid
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $wrapper$
+DECLARE
+  v_fulfillment_result jsonb;
+  v_cost_result jsonb;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'AUTHENTICATION_REQUIRED' USING ERRCODE='42501';
+  END IF;
+
+  v_fulfillment_result :=
+    public.seller_complete_order_with_inventory_fulfillment_quantity_only(p_order_id,p_request_id);
+  v_cost_result :=
+    public.seller_post_dispatch_inventory_issue(p_order_id,p_request_id);
+
+  RETURN v_fulfillment_result ||
+    pg_catalog.jsonb_build_object('seller_inventory_issue',v_cost_result);
+END;
+$wrapper$;
+
+REVOKE ALL ON FUNCTION public.seller_complete_order_with_inventory_fulfillment_quantity_only(bigint,uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.seller_complete_order_with_inventory_fulfillment(bigint,uuid)
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.seller_complete_order_with_inventory_fulfillment(bigint,uuid)
   TO authenticated;
 
 COMMENT ON TABLE private.inventory_cost_layers IS
