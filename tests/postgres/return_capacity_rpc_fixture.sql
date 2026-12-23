@@ -45,13 +45,9 @@ CREATE TABLE private.order_delivery_events(
 CREATE TABLE private.order_delivery_return_inspections(
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), store_id uuid NOT NULL,
  order_id bigint NOT NULL, allocation_id uuid NOT NULL,
- good_quantity bigint NOT NULL CHECK(good_quantity>=0),
- UNIQUE(store_id,id)
+ good_quantity bigint NOT NULL CHECK(good_quantity>=0)
 );
 CREATE FUNCTION private.store_has_permission(p_store_id uuid,p_permission text)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=''
 AS $$ SELECT auth.uid() IS NOT NULL AND p_store_id IS NOT NULL
  AND p_permission='delivery.manage' $$;
-
-INSERT INTO auth.users(id) SELECT '20000000-0000-0000-0000-000000000002'
-WHERE to_regclass('auth.users') IS NULL;
