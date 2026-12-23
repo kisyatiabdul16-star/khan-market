@@ -13,7 +13,7 @@
 
 ## Proposed persisted objects
 
-### `private.order_delivery_item_return_events`
+### `private.order_delivery_return_inspections`
 
 Append-only event rows:
 - `id uuid primary key`
