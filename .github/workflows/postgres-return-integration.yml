@@ -106,3 +106,28 @@ jobs:
           PGUSER: postgres
           PGDATABASE: khan_return_inspection
         run: bash tests/postgres/test_return_inspection_restock_concurrency.sh
+
+      - name: Create disposable seller FIFO subledger database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres khan_seller_fifo
+      - name: Build seller FIFO subledger fixture
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_seller_fifo -v ON_ERROR_STOP=1 -f tests/postgres/seller_fifo_subledger_fixture.sql
+      - name: Compile seller FIFO and subledger SQL prototype
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_seller_fifo -v ON_ERROR_STOP=1 -f docs/accounting/drafts/seller-fifo-subledger-prototype.sql
+      - name: Exercise FIFO allocation and seller inventory-in-transit journal
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_seller_fifo -v ON_ERROR_STOP=1 -f tests/postgres/seller_fifo_subledger_tests.sql
+      - name: Run concurrent FIFO final-layer race test
+        env:
+          PGPASSWORD: postgres
+          PGHOST: localhost
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: khan_seller_fifo
+        run: bash tests/postgres/test_seller_fifo_subledger_concurrency.sh
