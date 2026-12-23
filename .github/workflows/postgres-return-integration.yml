@@ -1,0 +1,41 @@
+name: Ephemeral PostgreSQL Return Integration Contract
+
+on:
+  push:
+    branches:
+      - audit/cogs-control-transfer-isolated
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-return-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: khan_contract_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d khan_contract_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out isolated audit branch
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Build ephemeral return-contract schema
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_contract_test -v ON_ERROR_STOP=1 -f tests/postgres/return_contract_fixture.sql
+      - name: Run SQL integration contract checks
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d khan_contract_test -v ON_ERROR_STOP=1 -f tests/postgres/return_contract_tests.sql
