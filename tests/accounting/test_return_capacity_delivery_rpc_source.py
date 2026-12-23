@@ -45,10 +45,15 @@ class ReturnCapacityRpcDraftTests(unittest.TestCase):
         self.assertIn("IF v_quantity > v_available THEN", self.sql)
         self.assertIn("DELIVERY_QUANTITY_EXCEEDS_ELIGIBLE_DISPATCH_QUANTITY", self.sql)
 
-    def test_security_definer_functions_keep_empty_search_path(self):
+    def test_null_item_payload_is_rejected(self):
+        self.assertIn("jsonb_typeof(p_items) IS DISTINCT FROM 'array'", self.sql)
+
+    def test_security_definer_functions_keep_empty_search_path_and_restricted_grants(self):
         self.assertGreaterEqual(self.sql.count("SECURITY DEFINER"), 3)
         self.assertGreaterEqual(self.sql.count("SET search_path = ''"), 3)
-        self.assertIn("FROM PUBLIC, anon;", self.sql)
+        self.assertGreaterEqual(
+            self.sql.count("FROM PUBLIC, anon, authenticated, service_role;"), 3
+        )
         self.assertIn("TO authenticated;", self.sql)
 
     def test_capacity_is_tenant_and_order_scoped(self):
