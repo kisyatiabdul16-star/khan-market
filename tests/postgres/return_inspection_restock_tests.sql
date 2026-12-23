@@ -84,7 +84,7 @@ BEGIN
   BEGIN
     PERFORM public.seller_inspect_order_delivery_return(
       '60000000-0000-0000-0000-000000000001',
-      '70000000-0000-0000-0000-000000000002',1,0,0,'Over inspection'
+      '70000000-0000-0000-0000-000000000002',2,0,0,'Over inspection'
     );
     RAISE EXCEPTION 'over-inspection was accepted' USING ERRCODE='P0001';
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
