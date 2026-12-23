@@ -147,3 +147,46 @@ BEGIN
   IF SQLERRM NOT LIKE '%inventory movements are append-only%' THEN RAISE; END IF;
  END;
 END $$;
+
+-- A delivery status alone is insufficient unless it is actually returned; historical fulfillment stays intact.
+INSERT INTO private.order_deliveries(id,order_id,store_id,status) VALUES
+('74000000-0000-0000-0000-000000000074',101,'10000000-0000-0000-0000-000000000001','planned');
+INSERT INTO private.order_delivery_items(id,delivery_id,order_id,store_id,allocation_id,quantity) VALUES
+('75000000-0000-0000-0000-000000000075',
+ '74000000-0000-0000-0000-000000000074',101,
+ '10000000-0000-0000-0000-000000000001',
+ '40000000-0000-0000-0000-000000000004',1);
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','20000000-0000-0000-0000-000000000002',false);
+DO $$
+BEGIN
+ BEGIN
+  PERFORM public.seller_inspect_order_delivery_return(
+   '74000000-0000-0000-0000-000000000074',
+   '75000000-0000-0000-0000-000000000075',
+   '76000000-0000-0000-0000-000000000076',1,0,0);
+  RAISE EXCEPTION 'planned delivery unexpectedly accepted for return inspection';
+ EXCEPTION WHEN raise_exception THEN
+  IF SQLERRM NOT LIKE '%DELIVERY_NOT_RETURNED%' THEN RAISE; END IF;
+ END;
+END $$;
+RESET ROLE;
+
+DO $$
+DECLARE v_fulfilled bigint; v_reserved bigint;
+BEGIN
+ SELECT fulfilled_quantity INTO v_fulfilled FROM public.order_item_inventory_allocations
+ WHERE id='40000000-0000-0000-0000-000000000004';
+ SELECT reserved_units INTO v_reserved FROM public.inventory_balances
+ WHERE id='60000000-0000-0000-0000-000000000006';
+ IF v_fulfilled<>5 OR v_reserved<>2 THEN
+  RAISE EXCEPTION 'return inspection changed original fulfillment/reservation history';
+ END IF;
+ BEGIN
+  UPDATE public.inventory_balances SET available_units=0
+  WHERE id='60000000-0000-0000-0000-000000000006';
+  RAISE EXCEPTION 'generated available_units unexpectedly writable';
+ EXCEPTION WHEN generated_always THEN
+  NULL;
+ END;
+END $$;
