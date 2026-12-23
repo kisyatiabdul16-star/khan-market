@@ -92,7 +92,7 @@ BEGIN
   IF NOT private.store_has_permission(p_store_id, 'delivery.manage') THEN
     RAISE EXCEPTION 'DELIVERY_MANAGE_PERMISSION_REQUIRED';
   END IF;
-  IF jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'DELIVERY_ITEMS_REQUIRED';
   END IF;
   IF p_tracking_url IS NOT NULL AND p_tracking_url !~ '^https://' THEN
