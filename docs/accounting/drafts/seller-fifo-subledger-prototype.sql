@@ -87,21 +87,18 @@ DECLARE
   v_credits numeric;
   v_count bigint;
   v_currency_count bigint;
+  v_currency_mismatch_count bigint;
 BEGIN
   SELECT coalesce(sum(l.debit_amount),0),
          coalesce(sum(l.credit_amount),0),
          count(*),
-         count(DISTINCT l.currency)
-    INTO v_debits,v_credits,v_count,v_currency_count
+         count(DISTINCT l.currency),
+         count(*) FILTER (WHERE l.currency<>NEW.currency)
+    INTO v_debits,v_credits,v_count,v_currency_count,v_currency_mismatch_count
   FROM private.seller_journal_lines l
   WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id;
   IF v_count < 2 OR v_debits <= 0 OR v_debits <> v_credits
-     OR v_currency_count <> 1
-     OR EXISTS (
-       SELECT 1 FROM private.seller_journal_lines l
-       WHERE l.store_id=NEW.store_id AND l.journal_entry_id=NEW.id
-         AND l.currency<>NEW.currency
-     ) THEN
+     OR v_currency_count <> 1 OR v_currency_mismatch_count > 0 THEN
     RAISE EXCEPTION 'SELLER_JOURNAL_NOT_BALANCED' USING ERRCODE='23514';
   END IF;
   NEW.posted_at := pg_catalog.now();
